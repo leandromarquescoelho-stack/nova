@@ -545,7 +545,7 @@ body.vp-full-on{overflow:hidden;}
 .vp.bf .vp-logo{background:transparent; opacity:1;} .vp.bf .vp-logo::after{inset:0; background:var(--bf2);}
 .vp-rel{display:flex; flex-direction:column; align-items:flex-end; line-height:1.15;} .vp-rel b{font-family:'JetBrains Mono',monospace; font-size:26px; font-weight:700;} .vp-rel span{font-size:11px; color:var(--text-muted);}
 .vp-rel span.novo{color:var(--good); font-weight:700;}
-.vp-bts{display:flex; gap:6px;}
+.vp-bts{display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:6px;}
 .vp-kpis{display:grid; grid-template-columns:1.4fr repeat(5,1fr); gap:var(--vp-gap); margin-bottom:var(--vp-gap);}
 .vp-k{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 16px; position:relative; overflow:hidden; min-width:0;}
 .vp-k::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--vh-c, var(--vx-cy));}
@@ -600,6 +600,9 @@ body.vp-full-on{overflow:hidden;}
 /* Visual 2 (Black Friday) */
 .vp-loja{font:inherit; font-size:12px; font-weight:700; padding:6px 8px; border-radius:9px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); max-width:170px;}
 .vp-loja.on{border-color:#f5b400; color:#f5b400;}
+.vp-cx{display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px; font-size:12px; color:var(--text-muted);} .vp-cx[hidden]{display:none;} .vp-cx span{margin-right:2px;}
+.vp-cx button{font:inherit; font-size:12px; font-weight:700; padding:5px 9px; border-radius:9px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-2); cursor:pointer;}
+.vp-cx button[aria-pressed="true"]{border-color:#f5b400; background:#f5b400; color:#111;}
 .vp-vis{display:inline-flex; border:1px solid var(--border-strong); border-radius:9px; overflow:hidden;} .vp-vis button{white-space:nowrap; border:0; background:transparent; color:var(--text-2); font:inherit; font-size:12px; font-weight:700; padding:5px 11px; cursor:pointer;}
 .vp-vis button[aria-pressed="true"]{background:var(--accent); color:#06121a;}
 .vp.bf{--surface:#141414; --surface-2:#1c1c1c; --surface-3:#2b2b2b; --border:rgba(245,180,0,.26); --border-strong:rgba(245,180,0,.45); --text:#fff; --text-2:#d6d6d6; --text-muted:#9b9b9b; --bf:#f5b400; --bf2:#ffd75a;
@@ -717,7 +720,7 @@ body.vp-full-on{overflow:hidden;}
 .vp-dl small{display:block; font-size:12.5px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 @media (max-width:1100px){ .vp-kpis{grid-template-columns:repeat(3,1fr);} .vp-k.g{grid-column:1 / -1;} .vp-dest{grid-template-columns:1fr;} .vp-dpg{grid-template-columns:1fr;} }
 @media (max-width:700px){ .vp-lojas{grid-template-columns:repeat(2,minmax(0,1fr));} .vp-l .v{font-size:20px;} .vp-kpis{grid-template-columns:repeat(2,1fr);} .vp-canais{grid-template-columns:repeat(var(--vp-nm,2),1fr);} .vp-rel{align-items:flex-start;} .vp-tit{font-size:18px;} }
-@media (max-width:600px){ .vp-bts{flex-wrap:wrap; width:100%;} .vp-vis{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:100%;} .vp-vis button{padding:7px 2px; text-align:center;} .vp-bts .vp-loja{flex:1 1 100%; max-width:none;} .vp-bts .tbtn{flex:1 1 0;} .vp-kpis{grid-template-columns:minmax(0,1fr);} .vp-canais{grid-template-columns:minmax(0,1fr);} }
+@media (max-width:600px){ .vp-bts{flex-wrap:wrap; width:100%;} .vp-vis{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:100%;} .vp-vis button{padding:7px 2px; text-align:center;} .vp-bts .vp-loja{flex:1 1 100%; max-width:none;} .vp-bts .vp-cx{flex:1 1 100%; flex-wrap:nowrap;} .vp-cx span{display:none;} .vp-cx button{flex:1 1 0; padding:6px 2px; font-size:11.5px;} .vp-bts .tbtn{flex:1 1 0;} .vp-kpis{grid-template-columns:minmax(0,1fr);} .vp-canais{grid-template-columns:minmax(0,1fr);} }
 .u-subs{display:flex; flex-direction:column; gap:8px;} .u-sub{display:flex; gap:8px; align-items:flex-start;} .u-sub-g{flex:0 0 96px; font-size:11.5px; font-weight:700; color:var(--text-2); padding-top:6px;}
 .u-sub.off{opacity:.4;}
 @media (max-width:600px){ .u-sub{flex-direction:column; gap:4px;} .u-sub-g{flex-basis:auto; padding-top:0;} }
@@ -10640,9 +10643,19 @@ function vpLojasLista(){
   });
   return out;
 }
+// quem tem "Todas" (e o BI) marca os canais que quer somar: VH.loja = "CX:ATACADO,ECOMMERCE"
+var VP_CX = [['ATACADO','Atacado'], ['ECOMMERCE','E-commerce'], ['OFICINA','Oficina'], ['ACESSORIOS','Acessórios']];
+function vlojasTodas(p){ return !!p && (p.role==='bi' || vlojasMarcadas(p).indexOf('todas')!==-1); }
+function vpCxLista(){ var mc = DIMI.canal || {}; return VP_CX.filter(function(c){ return mc[c[0]]!==undefined; }); }
 function vpLojaSel(){
   if(VH.loja===undefined){ try{ VH.loja = localStorage.getItem('nc_vp_loja') || null; }catch(e){ VH.loja = null; } }
   if(!VH.loja) return null;
+  if(VH.loja.indexOf('CX:')===0){
+    var vn = visNums(); if(!vlojasTodas(CURRENT_PROFILE) || (vn.indexOf(1)===-1 && vn.indexOf(3)===-1)) return null;
+    var nm = VH.loja.slice(3).split(','), mc = DIMI.canal || {}, C = vpCxLista().filter(function(c){ return nm.indexOf(c[0])!==-1; });
+    if(!C.length) return null;
+    return {k:VH.loja, nome:C.map(function(c){ return c[1]; }).join(' + '), f:{canal:C.map(function(c){ return mc[c[0]]; })}, cx:C.map(function(c){ return c[0]; })};
+  }
   var L = vpLojasOk(); for(var i = 0; i < L.length; i++) if(L[i].k===VH.loja) return L[i];
   return null;
 }
@@ -10669,10 +10682,24 @@ function vpVisTrocar(v){
 }
 function vpLojaMarcar(){
   var sel = document.getElementById('vpLoja'); if(!sel) return;
-  var L = CURRENT_PROFILE ? vpLojasOk() : [];
-  sel.hidden = !L.length; if(!L.length) return;
-  var a = vpLojaSel(), atual = a && (VH.vis===1 || VH.vis===3) ? a.k : '';
-  var op = function(o){ return '<option value="'+o.k+'">'+escapeHtml(o.nome)+'</option>'; }, Lj = L.filter(function(o){ return !o.canal; }), Lc = L.filter(function(o){ return o.canal; });
+  var L = CURRENT_PROFILE ? vpLojasOk() : [], tdas = L.length && vlojasTodas(CURRENT_PROFILE);
+  var cx = document.getElementById('vpCx');
+  if(!cx){ cx = document.createElement('div'); cx.id = 'vpCx'; cx.className = 'vp-cx'; cx.setAttribute('role', 'group'); cx.setAttribute('aria-label', 'Canais somados no visual'); sel.parentNode.insertBefore(cx, sel.nextSibling);
+    cx.addEventListener('click', function(e){
+      var b = e.target.closest('[data-cx]'); if(!b) return;
+      var a0 = vpLojaSel(), m = a0 && a0.cx ? a0.cx.slice() : [], k = b.getAttribute('data-cx'), i = m.indexOf(k);
+      if(i===-1) m.push(k); else m.splice(i, 1);
+      var tot = vpCxLista(); m = tot.map(function(c){ return c[0]; }).filter(function(n){ return m.indexOf(n)!==-1; });
+      vpLojaTrocar(m.length && m.length < tot.length ? 'CX:'+m.join(',') : null);   // nenhum ou todos marcados = todas as vendas
+    }); }
+  sel.hidden = !L.length; cx.hidden = !tdas; if(!L.length) return;
+  var a = vpLojaSel(), vok = VH.vis===1 || VH.vis===3, atual = a && vok && !a.cx ? a.k : '', marc = a && vok && a.cx ? a.cx : [];
+  if(tdas){
+    var hc = '<span>Canais:</span>' + vpCxLista().map(function(c){ return '<button type="button" data-cx="'+c[0]+'" aria-pressed="'+(marc.indexOf(c[0])!==-1)+'">'+c[1]+'</button>'; }).join('');
+    if(cx.getAttribute('data-h')!==hc){ cx.innerHTML = hc; cx.setAttribute('data-h', hc); }
+    cx.classList.toggle('on', marc.length > 0);
+  }
+  var op = function(o){ return '<option value="'+o.k+'">'+escapeHtml(o.nome)+'</option>'; }, Lj = L.filter(function(o){ return !o.canal; }), Lc = tdas ? [] : L.filter(function(o){ return o.canal; });   // com "Todas", os canais são marcados nas caixas
   var html = '<option value="">Todas as lojas</option>' + (Lj.length ? '<optgroup label="Lojas">'+Lj.map(op).join('')+'</optgroup>' : '') + (Lc.length ? '<optgroup label="Canais">'+Lc.map(op).join('')+'</optgroup>' : '');
   if(sel.getAttribute('data-h')!==html){ sel.innerHTML = html; sel.setAttribute('data-h', html); }
   sel.value = atual; sel.classList.toggle('on', !!atual);
