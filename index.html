@@ -603,9 +603,15 @@ body.vp-full-on{overflow:hidden;}
 .vp-tip{position:fixed; z-index:9999; pointer-events:none; background:#0f1115; color:#f3f4f6; border:1px solid #2f3540; border-radius:8px; padding:6px 9px; font-size:12.5px; font-weight:600; line-height:1.3; max-width:320px; box-shadow:0 6px 18px rgba(0,0,0,.45); white-space:normal;}
 .vp-tip[hidden]{display:none;} .vp-sp .vp-hit{cursor:crosshair;} .vp-sp .vp-hit:hover{fill:rgba(255,255,255,.06);}
 .vp-cx{display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--text-muted);} .vp-cx[hidden]{display:none;}
-.vp-cx .vp-cx-bt{display:none; gap:4px;} .vp-cx:hover .vp-cx-bt, .vp-cx:focus-within .vp-cx-bt, .vp-cx.aberto .vp-cx-bt{display:inline-flex;}
-.vp-cx .vp-cx-ic{display:inline-flex; align-items:center; gap:4px; padding:5px 8px;} .vp-cx .vp-cx-ic svg{width:15px; height:15px;} .vp-cx .vp-cx-ic b{font-size:11px;}
-.vp-cx.on .vp-cx-ic{border-color:#f5b400; color:#f5b400;}
+.vp-cx .vp-cx-bt{display:inline-flex; gap:4px;}
+/* botões do painel (visuais, loja, canais, atualizar, tela cheia): recolhidos num ícone discreto; ao passar o mouse (ou focar/clicar) descem todos de uma vez */
+.vp-menu{position:relative; display:flex; align-items:center;} .vp-top .vp-rel{margin-left:auto;}
+.vp-menu-ic{width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; border:1px solid transparent; background:transparent; color:var(--text-muted); cursor:pointer; opacity:.55; transition:opacity .2s, border-color .2s;}
+.vp-menu-ic svg{width:17px; height:17px;} .vp-menu:hover .vp-menu-ic, .vp-menu.aberto .vp-menu-ic, .vp-menu-ic:focus-visible{opacity:1; border-color:var(--border-strong);}
+.vp-menu .vp-bts{position:absolute; top:50%; right:100%; z-index:60; margin-right:4px; padding:10px; width:max-content; max-width:min(1100px, calc(100vw - 32px)); background:var(--surface-1, #12151b); border:1px solid var(--border-strong); border-radius:12px; box-shadow:0 12px 30px rgba(0,0,0,.45);
+  opacity:0; visibility:hidden; transform:translateY(calc(-50% - 14px)); transition:opacity .18s ease, transform .18s ease, visibility 0s .18s;}
+.vp-menu::after{content:""; position:absolute; top:0; right:100%; width:8px; height:100%;}   /* ponte para o mouse não perder o hover entre o ícone e o bloco (que abre por cima do relógio) */
+.vp-menu:hover .vp-bts, .vp-menu:has(:focus-visible) .vp-bts, .vp-menu:has(select:focus) .vp-bts, .vp-menu.aberto .vp-bts{opacity:1; visibility:visible; transform:translateY(-50%); transition:opacity .18s ease, transform .18s ease, visibility 0s;}
 .vp-cx button{font:inherit; font-size:12px; font-weight:700; padding:5px 9px; border-radius:9px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-2); cursor:pointer;}
 .vp-cx button[aria-pressed="true"]{border-color:#f5b400; background:#f5b400; color:#111;}
 .vp-vis{display:inline-flex; border:1px solid var(--border-strong); border-radius:9px; overflow:hidden;} .vp-vis button{white-space:nowrap; border:0; background:transparent; color:var(--text-2); font:inherit; font-size:12px; font-weight:700; padding:5px 11px; cursor:pointer;}
@@ -725,7 +731,7 @@ body.vp-full-on{overflow:hidden;}
 .vp-dl small{display:block; font-size:12.5px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 @media (max-width:1100px){ .vp-kpis{grid-template-columns:repeat(3,1fr);} .vp-k.g{grid-column:1 / -1;} .vp-dest{grid-template-columns:1fr;} .vp-dpg{grid-template-columns:1fr;} }
 @media (max-width:700px){ .vp-lojas{grid-template-columns:repeat(2,minmax(0,1fr));} .vp-l .v{font-size:20px;} .vp-kpis{grid-template-columns:repeat(2,1fr);} .vp-canais{grid-template-columns:repeat(var(--vp-nm,2),1fr);} .vp-rel{align-items:flex-start;} .vp-tit{font-size:18px;} }
-@media (max-width:600px){ .vp-bts{flex-wrap:wrap; width:100%;} .vp-vis{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:100%;} .vp-vis button{padding:7px 2px; text-align:center;} .vp-bts .vp-loja{flex:1 1 100%; max-width:none;} .vp-bts .vp-cx{flex:1 1 100%;} .vp-cx .vp-cx-ic{display:none;} .vp-cx .vp-cx-bt{display:flex; flex:1 1 100%;} .vp-cx-bt button{flex:1 1 0; padding:6px 2px; font-size:11px; white-space:nowrap;} .vp-bts .tbtn{flex:1 1 0;} .vp-kpis{grid-template-columns:minmax(0,1fr);} .vp-canais{grid-template-columns:minmax(0,1fr);} }
+@media (max-width:600px){ .vp-bts{flex-wrap:wrap; width:100%;} .vp-vis{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:100%;} .vp-vis button{padding:7px 2px; text-align:center;} .vp-bts .vp-loja{flex:1 1 100%; max-width:none;} .vp-menu{width:100%; margin-left:0;} .vp-menu-ic{display:none;} .vp-menu::after{display:none;} .vp-menu .vp-bts{position:static; opacity:1; visibility:visible; transform:none; margin:0; padding:0; width:100%; max-width:none; background:none; border:0; box-shadow:none;} .vp-bts .vp-cx{flex:1 1 100%;} .vp-cx .vp-cx-r{display:none;} .vp-cx .vp-cx-bt{display:flex; flex:1 1 100%;} .vp-cx-bt button{flex:1 1 0; padding:6px 2px; font-size:11px; white-space:nowrap;} .vp-bts .tbtn{flex:1 1 0;} .vp-kpis{grid-template-columns:minmax(0,1fr);} .vp-canais{grid-template-columns:minmax(0,1fr);} }
 .u-subs{display:flex; flex-direction:column; gap:8px;} .u-sub{display:flex; gap:8px; align-items:flex-start;} .u-sub-g{flex:0 0 96px; font-size:11.5px; font-weight:700; color:var(--text-2); padding-top:6px;}
 .u-sub.off{opacity:.4;}
 @media (max-width:600px){ .u-sub{flex-direction:column; gap:4px;} .u-sub-g{flex-basis:auto; padding-top:0;} }
@@ -2713,7 +2719,7 @@ table.data-table.vp-tbl{min-width:720px;}
         <div id="vhModoPainel" class="vp">
           <div class="vp-top"><div class="vp-tt"><div class="vp-tr"><span class="vp-logo" aria-hidden="true"></span><div class="vp-tit" id="vpTit">Vendas de hoje</div></div><div class="vp-sub" id="vpSub"></div></div>
             <div class="vp-rel"><b id="vpHora">--:--</b><span id="vpProx">atualiza sozinho</span></div>
-            <div class="vp-bts"><div class="vp-vis" id="vpVis" role="group" aria-label="Escolher o visual do painel"><button type="button" data-vis="3" aria-pressed="false" title="Painel do dia com os cards maiores, sem os destaques (para TV)">Visual 1</button><button type="button" data-vis="1" aria-pressed="false" title="Painel geral do dia, com os destaques">Visual 2</button><button type="button" data-vis="2" aria-pressed="false" title="Painel da Black Friday: venda do dia × meta de cada loja">Visual BF</button><button type="button" data-vis="4" aria-pressed="false" title="Black Friday com o top 10 de lojas, vendedores, clientes e produtos, 10 segundos cada, e as metas por unidade por 20 segundos">Visual BF2</button></div><select id="vpLoja" class="vp-loja" hidden aria-label="Visual de uma loja" title="Visual 1 ou Visual 2 de uma loja só (ou do e-commerce)"></select><button type="button" class="tbtn" id="vpAgora" title="Procurar uma nova carga agora">Atualizar</button><button type="button" class="tbtn" id="vpTela" title="Abrir o painel em tela cheia (Esc para sair)">Tela cheia</button></div></div>
+            <div class="vp-menu"><button type="button" class="vp-menu-ic" aria-label="Opções do painel" title="Opções do painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="vp-bts"><div class="vp-vis" id="vpVis" role="group" aria-label="Escolher o visual do painel"><button type="button" data-vis="3" aria-pressed="false" title="Painel do dia com os cards maiores, sem os destaques (para TV)">Visual 1</button><button type="button" data-vis="1" aria-pressed="false" title="Painel geral do dia, com os destaques">Visual 2</button><button type="button" data-vis="2" aria-pressed="false" title="Painel da Black Friday: venda do dia × meta de cada loja">Visual BF</button><button type="button" data-vis="4" aria-pressed="false" title="Black Friday com o top 10 de lojas, vendedores, clientes e produtos, 10 segundos cada, e as metas por unidade por 20 segundos">Visual BF2</button></div><select id="vpLoja" class="vp-loja" hidden aria-label="Visual de uma loja" title="Visual 1 ou Visual 2 de uma loja só (ou do e-commerce)"></select><button type="button" class="tbtn" id="vpAgora" title="Procurar uma nova carga agora">Atualizar</button><button type="button" class="tbtn" id="vpTela" title="Abrir o painel em tela cheia (Esc para sair)">Tela cheia</button></div></div></div>
           <div id="vpBody"><p class="note-muted status-txt">Carregando o painel…</p></div>
         </div>
       </section>
@@ -10729,7 +10735,6 @@ function vpLojaMarcar(){
   var cx = document.getElementById('vpCx');
   if(!cx){ cx = document.createElement('div'); cx.id = 'vpCx'; cx.className = 'vp-cx'; cx.setAttribute('role', 'group'); cx.setAttribute('aria-label', 'Canais somados no visual'); sel.parentNode.insertBefore(cx, sel.nextSibling);
     cx.addEventListener('click', function(e){
-      if(e.target.closest('.vp-cx-ic')){ cx.classList.toggle('aberto'); return; }
       var b = e.target.closest('[data-cx]'); if(!b) return;
       var a0 = vpLojaSel(), m = a0 && a0.cx ? a0.cx.slice() : [], k = b.getAttribute('data-cx'), i = m.indexOf(k);
       if(i===-1) m.push(k); else m.splice(i, 1);
@@ -10740,8 +10745,7 @@ function vpLojaMarcar(){
   var a = vpLojaSel(), vok = VH.vis===1 || VH.vis===3, atual = a && vok && !a.cx ? a.k : '', marc = a && vok && a.cx ? a.cx : [];
   if(tdas){
     // recolhido num ícone (abre ao passar o mouse ou ao focar/clicar); com canais marcados, o ícone mostra quantos
-    var hc = '<button type="button" class="vp-cx-ic" title="Canais somados no visual" aria-label="Canais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>'+(marc.length ? '<b>'+marc.length+'</b>' : '')+'</button>' +
-      '<span class="vp-cx-bt">' + vpCxLista().map(function(c){ return '<button type="button" data-cx="'+c[0]+'" aria-pressed="'+(marc.indexOf(c[0])!==-1)+'">'+c[1]+'</button>'; }).join('') + '</span>';
+    var hc = '<span class="vp-cx-r">Canais:</span><span class="vp-cx-bt">' + vpCxLista().map(function(c){ return '<button type="button" data-cx="'+c[0]+'" aria-pressed="'+(marc.indexOf(c[0])!==-1)+'">'+c[1]+'</button>'; }).join('') + '</span>';
     if(cx.getAttribute('data-h')!==hc){ cx.innerHTML = hc; cx.setAttribute('data-h', hc); }
     cx.classList.toggle('on', marc.length > 0);
   }
@@ -10749,7 +10753,7 @@ function vpLojaMarcar(){
   var html = '<option value="">Todas as lojas</option>' + (Lj.length ? '<optgroup label="Lojas">'+Lj.map(op).join('')+'</optgroup>' : '') + (Lc.length ? '<optgroup label="Canais">'+Lc.map(op).join('')+'</optgroup>' : '');
   if(sel.getAttribute('data-h')!==html){ sel.innerHTML = html; sel.setAttribute('data-h', html); }
   sel.value = atual; sel.classList.toggle('on', !!atual);
-  if(!sel.dataset.lig){ sel.dataset.lig = 1; sel.addEventListener('change', function(){ vpLojaTrocar(this.value); }); }
+  if(!sel.dataset.lig){ sel.dataset.lig = 1; sel.addEventListener('change', function(){ vpLojaTrocar(this.value); this.blur(); }); }
 }
 function vpVisMarcar(){
   var v = vpVis(), el = document.getElementById('vhModoPainel');
@@ -10960,6 +10964,12 @@ setInterval(function(){
   if(vpVis()!==4 || !vpVisivel() || document.hidden || bf2Fixo()) return;
   if(Date.now() - (VH.bf2t || 0) >= bf2Dur(VH.bf2i || 0) - 300) bf2Mostrar((VH.bf2i || 0) + 1);
 }, 500);
+// ícone dos botões do painel: clique abre/fecha (TV e toque); clique fora fecha
+document.addEventListener('click', function(e){
+  var m = document.querySelector('#vhModoPainel .vp-menu'); if(!m || !e.target.closest) return;
+  if(e.target.closest('.vp-menu-ic')){ m.classList.toggle('aberto'); if(!m.classList.contains('aberto') && document.activeElement) document.activeElement.blur(); return; }
+  if(!e.target.closest('.vp-menu')) m.classList.remove('aberto');
+});
 document.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('[data-bf2pin]')){ bf2FixoTrocar(); return; } var b = e.target.closest && e.target.closest('[data-bf2]'); if(b) bf2Mostrar(+b.getAttribute('data-bf2')); });
 function vhPainel(){
   var S = VH.sum, box = document.getElementById('vpBody'); if(!S || !box) return;
