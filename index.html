@@ -10625,11 +10625,18 @@ function vpVis(){
   return VH.vis;
 }
 /* visuais por loja: o Visual 1 ou o Visual 2 com uma loja do atacado só (ou só o e-commerce). O BI vê todos; os demais, os liberados no cadastro ("vloja.<k>" ou "vloja.todas"). */
+// visuais por canal (no mesmo seletor, depois das lojas): canais juntos ou sozinhos
+var VP_CANAIS = [['C_AT_EC','Atacado + E-commerce',['ATACADO','ECOMMERCE']], ['C_OF_EC','Oficina + E-commerce',['OFICINA','ECOMMERCE']],
+  ['C_AT','Atacado',['ATACADO']], ['C_OF','Oficina',['OFICINA']], ['C_AC','Acessórios',['ACESSORIOS']]];
 function vpLojasLista(){
   var out = [], ml = DIMI.loja || {}, mc = DIMI.canal || {};
   BF_METAS.forEach(function(m){
     if(m[0]==='ECOMMERCE'){ if(mc[CANAL_ONLINE]!==undefined) out.push({k:'ECOMMERCE', nome:'E-commerce', f:{canal:[mc[CANAL_ONLINE]]}}); return; }
     if(ml[m[0]]!==undefined) out.push({k:m[0], nome:m[1], f:{loja:[ml[m[0]]]}});
+  });
+  VP_CANAIS.forEach(function(c){
+    var ids = c[2].map(function(n){ return mc[n]; }).filter(function(i){ return i!==undefined; });
+    if(ids.length===c[2].length) out.push({k:c[0], nome:c[1], f:{canal:ids}, canal:true});
   });
   return out;
 }
@@ -10665,7 +10672,8 @@ function vpLojaMarcar(){
   var L = CURRENT_PROFILE ? vpLojasOk() : [];
   sel.hidden = !L.length; if(!L.length) return;
   var a = vpLojaSel(), atual = a && (VH.vis===1 || VH.vis===3) ? a.k : '';
-  var html = '<option value="">Todas as lojas</option>' + L.map(function(o){ return '<option value="'+o.k+'">'+escapeHtml(o.nome)+'</option>'; }).join('');
+  var op = function(o){ return '<option value="'+o.k+'">'+escapeHtml(o.nome)+'</option>'; }, Lj = L.filter(function(o){ return !o.canal; }), Lc = L.filter(function(o){ return o.canal; });
+  var html = '<option value="">Todas as lojas</option>' + (Lj.length ? '<optgroup label="Lojas">'+Lj.map(op).join('')+'</optgroup>' : '') + (Lc.length ? '<optgroup label="Canais">'+Lc.map(op).join('')+'</optgroup>' : '');
   if(sel.getAttribute('data-h')!==html){ sel.innerHTML = html; sel.setAttribute('data-h', html); }
   sel.value = atual; sel.classList.toggle('on', !!atual);
   if(!sel.dataset.lig){ sel.dataset.lig = 1; sel.addEventListener('change', function(){ vpLojaTrocar(this.value); }); }
@@ -13694,17 +13702,17 @@ function visDoPerfil(p){
 // números internos dos visuais liberados ao usuário logado, na ordem dos botões
 function visNums(){ var ok = visDoPerfil(CURRENT_PROFILE); return VISUAIS.filter(function(a){ return ok.indexOf(a.k)!==-1; }).map(function(a){ return a.n; }); }
 // visuais por loja liberados no cadastro: "vloja.<k>" por loja ou "vloja.todas" (inclui as que entrarem depois); sem nenhum = não vê o seletor de loja
-function vlojasItens(){ return [{k:'todas', t:'Todas'}].concat(BF_METAS.map(function(m){ return {k:m[0], t:m[1]}; })); }
+function vlojasItens(){ return [{k:'todas', t:'Todas'}].concat(BF_METAS.map(function(m){ return {k:m[0], t:m[1]}; }), VP_CANAIS.map(function(c){ return {k:c[0], t:c[1]}; })); }
 function vlojasMarcadas(p){ return p && Array.isArray(p.abas) ? p.abas.filter(function(x){ return String(x).indexOf('vloja.')===0; }).map(function(x){ return String(x).slice(6); }) : []; }
 function vlojasDoPerfil(p){
-  var todas = BF_METAS.map(function(m){ return m[0]; });
+  var todas = BF_METAS.map(function(m){ return m[0]; }).concat(VP_CANAIS.map(function(c){ return c[0]; }));
   if(p && p.role==='bi') return todas;
   var a = vlojasMarcadas(p);
   return a.indexOf('todas')!==-1 ? todas : todas.filter(function(k){ return a.indexOf(k)!==-1; });
 }
 function visChipsHtml(p, disabled){
   return '<div class="u-sub" data-sg="dashboard"><span class="u-sub-g">Visuais do painel</span><div class="u-abas" data-grp="vis">'+chipsHtml(VISUAIS, visDoPerfil(p), disabled)+'</div></div>' +
-    '<div class="u-sub" data-sg="dashboard"><span class="u-sub-g">Visuais por loja</span><div class="u-abas" data-grp="vloja">'+chipsHtml(vlojasItens(), p && p.role==='bi' ? ['todas'] : vlojasMarcadas(p), disabled)+'</div></div>';
+    '<div class="u-sub" data-sg="dashboard"><span class="u-sub-g">Visuais por loja e canal</span><div class="u-abas" data-grp="vloja">'+chipsHtml(vlojasItens(), p && p.role==='bi' ? ['todas'] : vlojasMarcadas(p), disabled)+'</div></div>';
 }
 function subBotaoOk(g, k){ return subOk(g, k); }
 function subabasAplicar(){
