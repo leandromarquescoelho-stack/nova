@@ -1475,6 +1475,8 @@ table.data-table td.prodcell{color:var(--text); font-weight:600;}
 .cp-fgrid{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px;} .cp-fgrid[hidden]{display:none;}
 .cp-fgrid label,.cp-prod{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--text-muted); font-weight:700;} .cp-prod{margin-top:10px;}
 .cp-fgrid input,.cp-fgrid textarea,.cp-prod textarea,#cpDimV{font:inherit; font-size:13px; padding:7px 9px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text);}
+.cp-vms{display:flex; flex-direction:column; gap:6px; margin-top:8px;} .cp-vm{display:grid; grid-template-columns:minmax(0,1fr) 150px auto; gap:8px; align-items:end; max-width:640px;} .cp-vm label{display:flex; flex-direction:column; gap:4px; font-size:11.5px; color:var(--text-muted); font-weight:700;}
+.cp-vm input{font:inherit; font-size:13px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text);}
 .cp-seg{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,2.4fr) minmax(0,.8fr) minmax(0,.8fr) auto; gap:8px; align-items:end; margin-bottom:8px;}
 .cp-seg-x{grid-column:2 / span 2;}
 .cp-niv{margin-top:8px;} .cp-niv:empty{display:none;}
@@ -3317,8 +3319,19 @@ table.data-table.vp-tbl{min-width:720px;}
             <div class="seg" id="cpNivel"><button type="button" data-v="todo" aria-pressed="true">Campanha toda</button><button type="button" data-v="canal" aria-pressed="false">Por canal</button><button type="button" data-v="loja" aria-pressed="false">Por loja</button><button type="button" data-v="divisao" aria-pressed="false">Por divisão</button></div>
             <div id="cpNiv" class="cp-niv"></div>
             <div class="ra-l">Bônus atrelado a</div>
-            <div class="seg" id="cpRegra"><button type="button" data-v="nivel" aria-pressed="false">Meta do nível</button><button type="button" data-v="todo" aria-pressed="true">Meta geral</button><button type="button" data-v="livre" aria-pressed="false">Independente da meta</button></div>
+            <div class="seg" id="cpRegra"><button type="button" data-v="nivel" aria-pressed="false">Meta do nível</button><button type="button" data-v="todo" aria-pressed="true">Meta geral</button><button type="button" data-v="livre" aria-pressed="false">Independente da meta</button><button type="button" data-v="vend" aria-pressed="false">Meta do vendedor</button></div>
             <div class="note-muted" id="cpRegraTxt" style="font-size:11.5px; margin-top:4px;"></div>
+            <div class="ra-l">Meta individual dos vendedores</div>
+            <div class="seg" id="cpVM"><button type="button" data-v="nao" aria-pressed="true">Sem meta individual</button><button type="button" data-v="sim" aria-pressed="false">Meta por vendedor</button></div>
+            <div id="cpVMBox" hidden>
+              <div class="cp-fgrid" style="margin-top:8px;"><label>Meta de cada vendedor <span id="cpVMUn"></span><input type="number" id="cpVMeta" min="0" step="any" placeholder="em branco = só as individuais"></label></div>
+              <div id="cpVMs" class="cp-vms"></div>
+              <div class="ra-add"><button type="button" class="btn-sm" id="cpVMAdd">+ Meta individual</button><span class="note-muted" style="font-size:11.5px;">Vendedor com meta própria (diferente da meta de cada vendedor).</span></div>
+              <datalist id="cpVendL"></datalist>
+            </div>
+            <div class="ra-l">Bônus vai para</div>
+            <div class="seg" id="cpPara"><button type="button" data-v="vend" aria-pressed="true">Vendedores</button><button type="button" data-v="vend_gestor" aria-pressed="false">Vendedores e gestor da unidade</button></div>
+            <div class="cp-fgrid" id="cpBGBox" style="margin-top:8px;" hidden><label>Bônus do gestor: R$ por peça bonificada da loja<input type="number" id="cpBGest" min="0" step="any" placeholder="em branco = o mesmo dos vendedores"></label></div>
             <div class="ra-l">Linhas da campanha (opcional): cada linha com os próprios produtos, meta e bônus por unidade, apurada separadamente</div>
             <div id="cpSegs"></div>
             <div class="ra-add"><button type="button" class="btn-sm" id="cpSegAdd">+ Adicionar linha</button><span class="note-muted" style="font-size:11.5px;">O Excel da campanha com uma coluna de linha (ou família/segmento) e outra de código cria as linhas sozinho.</span></div>
@@ -12639,7 +12652,9 @@ function cpPainel(){
   var h = '<div class="cp-head"><div><h2>'+escapeHtml(c.nome)+'</h2><div class="psub">'+cpDtBR(c.ini)+' a '+cpDtBR(c.fim)+' · '+status+' · '+CP_MET[m]+'</div></div>' +
     (cpPode() ? '<div class="cp-bts"><button type="button" class="btn-sm" data-cpa="ed">Editar</button><button type="button" class="btn-sm" data-cpa="ex">Excluir</button></div>' : '')+'</div>' +
     '<div class="cp-filt"><b>Filtros:</b> '+escapeHtml(cpFiltrosTxt(c.f||{}))+((c.cfg||{}).bonif && c.cfg.bonif.length ? ' · <b>Bonificados:</b> '+c.cfg.bonif.length+' produto'+(c.cfg.bonif.length>1?'s':'') : '')+
-      ((c.cfg||{}).nivel && c.cfg.nivel!=='todo' ? ' · <b>Nível:</b> '+{canal:'por canal', loja:'por loja', divisao:'por divisão'}[c.cfg.nivel]+' · bônus pela '+{nivel:'meta do nível', todo:'meta geral', livre:'venda, independente da meta'}[c.cfg.regra||'todo'] : '')+'</div>' + (c.descricao ? '<div class="cp-desc">'+escapeHtml(c.descricao).replace(/\n/g,'<br>')+'</div>' : '');
+      ((c.cfg||{}).nivel && c.cfg.nivel!=='todo' ? ' · <b>Nível:</b> '+{canal:'por canal', loja:'por loja', divisao:'por divisão'}[c.cfg.nivel]+' · bônus pela '+{nivel:'meta do nível', todo:'meta geral', livre:'venda, independente da meta', vend:'meta do vendedor'}[c.cfg.regra||'todo'] : '')+
+      ((c.cfg||{}).vmeta || ((c.cfg||{}).vmetas||[]).length ? ' · <b>Meta por vendedor</b>'+(+c.cfg.vmeta ? ' '+cpVal(c.metrica, +c.cfg.vmeta) : '')+((c.cfg.vmetas||[]).length ? ' ('+c.cfg.vmetas.length+' individua'+(c.cfg.vmetas.length>1?'is':'l')+')' : '')+((c.cfg.nivel||'todo')==='todo' && c.cfg.regra==='vend' ? ' · bônus pela meta do vendedor' : '') : '')+
+      ((c.cfg||{}).para==='vend_gestor' ? ' · <b>Bônus também para o gestor da unidade</b>' : '')+'</div>' + (c.descricao ? '<div class="cp-desc">'+escapeHtml(c.descricao).replace(/\n/g,'<br>')+'</div>' : '');
   h += '<div class="cp-kpis">' +
     k('var(--vx-cy)', 'Realizado', cpVal(m, real), meta ? '<b style="color:'+cor(at)+'">'+vhP(at)+'</b> da meta' : 'sem meta', vpMetaInd(real, meta, 'Atingido', '', fu)) +
     k('var(--vx-pu)', 'Meta', meta ? cpVal(m, meta) : '—', c.meta_tipo==='base' ? (baseTot>0 ? 'base '+cpVal(m, baseTot)+' ('+cpDtBR(c.base_ini)+' a '+cpDtBR(c.base_fim)+') + '+String(+c.cresc||0).replace('.',',')+'%' : 'sem venda no período de comparação') : 'número definido') +
@@ -12650,6 +12665,7 @@ function cpPainel(){
   if(U) h += cpUnidTabela(c, U, P, m);
   if(segs.length) h += cpSegsTabela(c, D, segs, real, proj, ix, cv, m, P);
   else if(P.temBon) h += '<div class="cp-filt"><b>Prêmio:</b> '+fmtMoney2(+c.cfg.bonus)+' por peça bonificada · garantido <b class="vh-up">'+fmtMoney(P.T.gar)+'</b> · previsto no fim <b>'+fmtMoney(P.T.prev)+'</b></div>';
+  if(D.vlc && (P.temVM || P.temBon)) h += cpVendTabela(c, D, P, m, cv, ix);
   h += '<div class="vx-card"><div class="vx-ct">Evolução acumulada</div><div class="vx-cs">Realizado (linha cheia) · meta acumulada pelos dias úteis (tracejado) · projeção (tracejado colorido)'+(c.meta_tipo==='base' ? ' · base anterior (cinza)' : '')+'</div>'+cpGrafico(dias, meta, pTot, proj, c, D, ix, cv)+'</div>';
   // lojas
   var lj = (D.lojas||[]).map(function(r){ return {nome: dimNome('loja', r[0]) || 'N/D', v: cv(r[ix]), b: c.meta_tipo==='base' ? cv(r[ix+3]) : null}; }).filter(function(o){ return o.v || o.b; });
@@ -12685,22 +12701,38 @@ function cpPremio(c, D, U, real, proj, meta, cv, ix){
     return {v:v, b:b, mt:mt, ok: mt ? v >= mt : null, okP: mt && fat!==null ? v*fat >= mt : null, gar:0, prev:0}; });
   var nU = U ? U.us.length : 0, PU = []; for(var k = 0; k < nU; k++) PU.push({gar:0, prev:0});
   var geralOk = meta ? real >= meta : null, geralP = meta && proj!==null ? proj >= meta : null;
-  function paga(i, k, proj_){   // a linha i da unidade k paga?
+  // vendedores: realizado de cada um (mesma métrica) e a meta (individual ou a de cada vendedor)
+  var vmI = {}; (cf.vmetas||[]).forEach(function(v){ vmI[v.id] = +v.meta || 0; });
+  var vMeta = function(id){ return vmI[id] || +cf.vmeta || 0; }, temVM = !!(+cf.vmeta || (cf.vmetas||[]).length);
+  var vReal = {}; (D.vlc||[]).forEach(function(r){ vReal[r[0]] = (vReal[r[0]]||0) + cv(r[ix+2]); });
+  if(regra==='vend' && !D.vlc) regra = 'todo';
+  function paga(i, k, proj_, vid){   // a linha i da unidade k (do vendedor vid) paga?
     if(regra==='livre') return true;
+    if(regra==='vend'){ var mt = vMeta(vid); if(!mt) return false; var vv = vReal[vid]||0; return proj_ ? (fat!==null && vv*fat >= mt) : vv >= mt; }
     if(regra==='nivel'){ var u = k >= 0 ? U.us[k] : null; if(!u || !u.mt) return false; return proj_ ? (fat!==null && u.v*fat >= u.mt) : u.v >= u.mt; }
     if(i >= 0 && L[i].mt) return proj_ ? !!L[i].okP : !!L[i].ok;
     if(geralOk===null) return true;
     return proj_ ? !!geralP : geralOk;
   }
-  function soma(i, k, din){
+  var gest = cf.para==='vend_gestor', BG = +cf.bgestor || 0, PV = {}, PG = {}, TG = {gar:0, prev:0};
+  function soma(i, k, din, vid, loja, qb){
     if(!(din > 0)) return;
-    var g = paga(i, k, false) ? din : 0, p = g ? din*(fat!==null ? fat : 1) : (paga(i, k, true) && fat!==null ? din*fat : 0);
+    var g = paga(i, k, false, vid) ? din : 0, p = g ? din*(fat!==null ? fat : 1) : (paga(i, k, true, vid) && fat!==null ? din*fat : 0);
     if(i >= 0){ L[i].gar += g; L[i].prev += p; } if(k >= 0 && PU[k]){ PU[k].gar += g; PU[k].prev += p; }
     T.gar += g; T.prev += p;
+    if(vid!==undefined){ var pv = PV[vid] = PV[vid] || {gar:0, prev:0, qb:0}; pv.gar += g; pv.prev += p; pv.qb += qb||0; }
+    if(gest && loja!==undefined){   // gestor da unidade: sobre as peças pagas da loja (o mesmo bônus dos vendedores, ou o valor próprio por peça)
+      var gd = BG > 0 ? (qb||0)*BG : din, pg = PG[loja] = PG[loja] || {gar:0, prev:0, qb:0}, rg = gd/din;
+      pg.gar += g*rg; pg.prev += p*rg; if(g) pg.qb += qb||0; TG.gar += g*rg; TG.prev += p*rg; }
   }
   var T = {gar:0, prev:0}, temBon = B > 0 || segs.some(function(g){ return +g.bonus > 0 || (g.extra && +g.extra.bonus > 0); });
   var kOf = function(r0, r1){ return U ? U.chave(r0, r1) : -1; };
-  if(segs.length && !D.slc){   // consulta antiga (sem loja × canal): total de cada linha
+  if(segs.length && D.svlc){   // por vendedor × loja × canal
+    D.svlc.forEach(function(r){ var g = segs[r[0]]; if(!g) return; var xb = g.extra && +g.extra.bonus || 0;
+      soma(r[0], kOf(r[2], r[3]), (+r[7]||0)*(+g.bonus||0) + (+r[8]||0)*xb, r[1], r[2], (+r[7]||0)); });
+  } else if(!segs.length && B > 0 && D.vlc){
+    D.vlc.forEach(function(r){ soma(-1, kOf(r[1], r[2]), (+r[6]||0)*B, r[0], r[1], (+r[6]||0)); });
+  } else if(segs.length && !D.slc){   // consulta antiga (sem loja × canal): total de cada linha
     (D.segs||[]).forEach(function(r){ var g = segs[r[0]]; if(!g) return; soma(r[0], -1, (+r[2]||0)*(+g.bonus||0) + (+r[7]||0)*(g.extra && +g.extra.bonus || 0)); });
   } else if(segs.length){
     (D.slc||[]).forEach(function(r){ var g = segs[r[0]]; if(!g) return; var xb = g.extra && +g.extra.bonus || 0;
@@ -12708,7 +12740,7 @@ function cpPremio(c, D, U, real, proj, meta, cv, ix){
   } else if(B > 0){
     (D.lc||[]).forEach(function(r){ soma(-1, kOf(r[0], r[1]), (+r[8]||0)*B); });
   }
-  return {regra:regra, L:L, U:PU, T:T, temBon:temBon, fat:fat};
+  return {regra:regra, L:L, U:PU, T:T, temBon:temBon, fat:fat, V:PV, G:PG, TG:TG, gest:gest, vReal:vReal, vMeta:vMeta, temVM:temVM};
 }
 // linhas da campanha: cada uma apurada separadamente, com prêmio = unidades × bônus quando a linha bate a meta
 function cpSegsTabela(c, D, segs, real, proj, ix, cv, m, P){
@@ -12727,6 +12759,32 @@ function cpSegsTabela(c, D, segs, real, proj, ix, cv, m, P){
     (P.temBon ? ' · bônus pela '+RG[P.regra]+' · prêmio garantido <b class="vh-up">'+fmtMoney(P.T.gar)+'</b> · previsto no fim <b>'+fmtMoney(P.T.prev)+'</b>' : '')+'</div>' +
     '<div class="vx-scroll"><table class="vx-tbl cp-tbl cp-segt"><thead><tr><th>Linha</th>'+(c.meta_tipo==='base' ? '<th>Base</th>' : '')+'<th>Meta</th><th>Realizado</th><th>Atingido</th><th>Projeção</th><th>Bônus/un.</th><th>Prêmio</th></tr></thead><tbody>'+linhas.join('')+'</tbody></table></div>' +
     (P.temBon ? '<p class="note-muted" style="font-size:11px; margin:6px 0 0;">Prêmio = peças bonificadas vendidas × bônus por peça. A GM limita o pagamento ao estoque informado no formulário dela, que não está no painel.</p>' : '')+'</div>';
+}
+// vendedores (meta individual e prêmio de cada um) e gestores das unidades
+function cpVendTabela(c, D, P, m, cv, ix){
+  var lj = {}; (D.vlc||[]).forEach(function(r){ var o = lj[r[0]] = lj[r[0]] || {}; o[r[1]] = (o[r[1]]||0) + cv(r[ix+2]); });
+  var ids = Object.keys(P.vReal).filter(function(id){ return P.vReal[id] || (P.V[id] && P.V[id].qb); }).sort(function(a, b){ return P.vReal[b] - P.vReal[a]; });
+  var ljP = function(id){ var o = lj[id] || {}, k = Object.keys(o).sort(function(a, b){ return o[b] - o[a]; })[0]; return k ? dimNome('loja', +k) || '' : ''; };
+  var nOk = 0;
+  var rows = ids.map(function(id){
+    var v = P.vReal[id], mt = P.temVM ? P.vMeta(+id) : 0, p = mt ? v/mt*100 : null, pj = mt && P.fat!==null ? v*P.fat/mt*100 : null, pv = P.V[id] || {gar:0, prev:0, qb:0};
+    if(p!==null && p >= 100) nOk++;
+    var pr = pv.gar > 0 ? '<b class="vh-up">'+fmtMoney(pv.gar)+'</b>'+(pv.prev > pv.gar + 0.5 ? '<small>previsto '+fmtMoney(pv.prev)+'</small>' : '') : (pv.prev > 0 ? '<b style="color:var(--warning)">'+fmtMoney(pv.prev)+'</b><small>previsto</small>' : '<b class="vh-dn">R$ 0</b>');
+    return '<tr><td><b>'+escapeHtml(nomeCurtoVend(dimNome('vendedor', +id) || '#'+id))+'</b><small>'+escapeHtml(ljP(id))+'</small></td>'+(P.temVM ? '<td>'+(mt ? cpVal(m, mt) : '—')+'</td>' : '')+'<td>'+cpVal(m, v)+'</td>' +
+      (P.temVM ? '<td>'+(p!==null ? '<b style="color:'+vhCorTend(p)+'">'+vhP(p)+'</b>' : '—')+'</td><td>'+(pj!==null ? '<span style="color:'+vhCorTend(pj)+'">'+vhP(pj)+'</span>' : '—')+'</td>' : '') +
+      (P.temBon ? '<td>'+fmtUn(pv.qb)+'</td><td class="cp-pr">'+pr+'</td>' : '')+'</tr>';
+  }).join('');
+  var tv = Object.keys(P.V).reduce(function(t, id){ return t + P.V[id].gar; }, 0), tvp = Object.keys(P.V).reduce(function(t, id){ return t + P.V[id].prev; }, 0);
+  var h = '<div class="vx-card" style="margin-bottom:14px;"><div class="vx-ct">Por vendedor</div><div class="vx-cs">'+(P.temVM ? nOk+' de '+ids.length+' bateram a própria meta' : ids.length+' vendedores com venda na campanha') +
+    (P.temBon ? ' · prêmio dos vendedores garantido <b class="vh-up">'+fmtMoney(tv)+'</b> · previsto no fim <b>'+fmtMoney(tvp)+'</b>' : '')+'</div>' +
+    '<div class="vx-scroll" style="max-height:440px;"><table class="vx-tbl cp-tbl cp-segt"><thead><tr><th>Vendedor</th>'+(P.temVM ? '<th>Meta</th>' : '')+'<th>Realizado</th>'+(P.temVM ? '<th>Atingido</th><th>Projeção</th>' : '')+(P.temBon ? '<th>Peças bonif.</th><th>Prêmio</th>' : '')+'</tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+  if(P.gest && P.temBon){
+    var gl = Object.keys(P.G).filter(function(k){ return P.G[k].gar > 0 || P.G[k].prev > 0; }).sort(function(a, b){ return P.G[b].prev - P.G[a].prev; });
+    h += '<div class="vx-card" style="margin-bottom:14px;"><div class="vx-ct">Gestores das unidades</div><div class="vx-cs">'+(+c.cfg.bgestor > 0 ? fmtMoney2(+c.cfg.bgestor)+' por peça paga da loja' : 'O mesmo bônus dos vendedores, sobre as peças pagas da loja')+' · garantido <b class="vh-up">'+fmtMoney(P.TG.gar)+'</b> · previsto no fim <b>'+fmtMoney(P.TG.prev)+'</b></div>' +
+      (gl.length ? '<div class="vx-scroll"><table class="vx-tbl cp-tbl cp-segt"><thead><tr><th>Unidade</th><th>Peças pagas</th><th>Prêmio do gestor</th></tr></thead><tbody>' + gl.map(function(k){ var g = P.G[k];
+        return '<tr><td><b>'+escapeHtml(dimNome('loja', +k) || 'N/D')+'</b><small>gestor da unidade</small></td><td>'+fmtUn(g.qb)+'</td><td class="cp-pr">'+(g.gar > 0 ? '<b class="vh-up">'+fmtMoney(g.gar)+'</b>'+(g.prev > g.gar + 0.5 ? '<small>previsto '+fmtMoney(g.prev)+'</small>' : '') : '<b style="color:var(--warning)">'+fmtMoney(g.prev)+'</b><small>previsto</small>')+'</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="note-muted" style="margin:6px 0 0;">Nenhuma unidade com peças pagas ainda.</p>')+'</div>';
+  }
+  return h;
 }
 // unidades do nível de participação
 function cpUnidTabela(c, U, P, m){
@@ -12774,7 +12832,10 @@ function cpNovaEd(c){
   e.f = e.f || {}; e.tipo = e.tipo || 'gm';
   var cf = e.cfg && typeof e.cfg==='object' ? e.cfg : {};
   e.cfg = {bonif: Array.isArray(cf.bonif) ? cf.bonif : [], bonus: cf.bonus || null, nivel: cf.nivel || 'todo', regra: cf.regra || 'todo',
-    unidades: (Array.isArray(cf.unidades) ? cf.unidades : []).map(function(u){ return {nome:u.nome||'', ids:(u.ids||[]).slice(), meta:u.meta||null}; })}; var pnL = function(l){ return (l||[]).map(function(id){ return (PRODINFO[id]||{}).pn || ''; }).filter(Boolean).join(' '); };
+    unidades: (Array.isArray(cf.unidades) ? cf.unidades : []).map(function(u){ return {nome:u.nome||'', ids:(u.ids||[]).slice(), meta:u.meta||null}; }),
+    vmeta: cf.vmeta || null, vmetas: (Array.isArray(cf.vmetas) ? cf.vmetas : []).map(function(v){ return {nome: dimNome('vendedor', v.id) || '', meta: v.meta || null}; }),
+    para: cf.para || 'vend', bgestor: cf.bgestor || null};
+  e.cfg.vm = !!(e.cfg.vmeta || e.cfg.vmetas.length); var pnL = function(l){ return (l||[]).map(function(id){ return (PRODINFO[id]||{}).pn || ''; }).filter(Boolean).join(' '); };
   e.segs = (e.segs||[]).map(function(g){ return {nome:g.nome||'', txt:pnL(g.produtos), meta:g.meta, bonus:g.bonus, xtxt:pnL(g.extra && g.extra.produtos), xbonus:g.extra ? g.extra.bonus : null}; }); return e;
 }
 function cpAbrir(c){
@@ -12789,6 +12850,8 @@ function cpAbrir(c){
   document.getElementById('cpProd').value = (e.f.produto||[]).map(function(id){ return (PRODINFO[id]||{}).pn || ''; }).filter(Boolean).join(' ');
   document.getElementById('cpBonif').value = (e.cfg.bonif||[]).map(function(id){ return (PRODINFO[id]||{}).pn || ''; }).filter(Boolean).join(' ');
   document.getElementById('cpBonus').value = e.cfg.bonus || ''; document.getElementById('cpBonifMsg').textContent = '';
+  document.getElementById('cpVMeta').value = e.cfg.vmeta || ''; document.getElementById('cpBGest').value = e.cfg.bgestor || ''; document.getElementById('cpVMs').innerHTML = '';
+  document.getElementById('cpVendL').innerHTML = cpNivOpcoes('vendedor').map(function(x){ return '<option value="'+escapeHtml(x[1])+'">'; }).join('');
   document.getElementById('cpProdMsg').textContent = ''; document.getElementById('cpMsg').textContent = '';
   cpFormDesenhar();
   var fm = document.getElementById('cpForm'); fm.hidden = false; fm.scrollIntoView({block:'start', behavior:'smooth'});
@@ -12798,8 +12861,10 @@ function cpFormDesenhar(){
   if(document.querySelector('#cpSegs .cp-seg')) cpSegsLer();
   cpNivLer();
   var e = CP.ed;
+  cpVMsLer();
   if(e.cfg.nivel==='todo' && e.cfg.regra==='nivel') e.cfg.regra = 'todo';
-  [['cpMetrica', e.metrica], ['cpTipo', e.meta_tipo], ['cpTipoC', e.tipo], ['cpNivel', e.cfg.nivel], ['cpRegra', e.cfg.regra]].forEach(function(x){ Array.prototype.forEach.call(document.querySelectorAll('#'+x[0]+' [data-v]'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-v')===x[1])); }); });
+  if(!e.cfg.vm && e.cfg.regra==='vend') e.cfg.regra = e.cfg.nivel==='todo' ? 'todo' : 'nivel';
+  [['cpMetrica', e.metrica], ['cpTipo', e.meta_tipo], ['cpTipoC', e.tipo], ['cpNivel', e.cfg.nivel], ['cpRegra', e.cfg.regra], ['cpVM', e.cfg.vm ? 'sim' : 'nao'], ['cpPara', e.cfg.para]].forEach(function(x){ Array.prototype.forEach.call(document.querySelectorAll('#'+x[0]+' [data-v]'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-v')===x[1])); }); });
   document.getElementById('cpFixa').hidden = e.meta_tipo!=='fixa'; document.getElementById('cpBase').hidden = e.meta_tipo!=='base';
   document.getElementById('cpUn').textContent = e.metrica==='qtd' ? '(peças)' : '(R$)';
   var ch = [];
@@ -12807,9 +12872,25 @@ function cpFormDesenhar(){
     ch.push('<button type="button" class="u-aba" aria-pressed="true" data-k="'+k+'" data-id="'+id+'" title="Remover">'+escapeHtml((d ? d[1] : k)+': '+(d ? dimNome(k, id) : id))+'<span class="ra-x">×</span></button>'); }); });
   cpSegsDesenhar(); cpNivDesenhar();
   document.querySelector('#cpRegra [data-v="nivel"]').disabled = e.cfg.nivel==='todo';
+  document.querySelector('#cpRegra [data-v="vend"]').disabled = !e.cfg.vm;
+  document.getElementById('cpVMBox').hidden = !e.cfg.vm; document.getElementById('cpBGBox').hidden = e.cfg.para!=='vend_gestor';
+  document.getElementById('cpVMUn').textContent = e.metrica==='qtd' ? '(peças)' : '(R$)';
+  cpVMsDesenhar();
   document.getElementById('cpRegraTxt').textContent = {nivel:'Cada unidade do nível recebe o bônus das peças bonificadas que vendeu quando bate a própria meta.',
-    todo:'Paga quando a campanha bate a meta geral; com linhas, cada linha paga quando bate a própria meta.', livre:'Paga todas as peças bonificadas vendidas, mesmo sem bater a meta.'}[e.cfg.regra];
+    todo:'Paga quando a campanha bate a meta geral; com linhas, cada linha paga quando bate a própria meta.', livre:'Paga todas as peças bonificadas vendidas, mesmo sem bater a meta.',
+    vend:'Cada vendedor recebe o bônus das peças bonificadas que vendeu quando bate a própria meta (a loja não precisa ter meta).'}[e.cfg.regra] +
+    (e.cfg.para==='vend_gestor' ? ' O gestor da unidade recebe sobre as peças pagas da loja dele.' : '');
   document.getElementById('cpFiltros').innerHTML = ch.join('') || '<span class="note-muted" style="font-size:12px;">Nenhum filtro: a campanha mede todas as vendas.</span>';
+}
+// metas individuais dos vendedores (nome do vendedor + meta)
+function cpVMsLer(){ var box = document.getElementById('cpVMs'); if(!CP.ed || !box || !box.querySelector('.cp-vm')) return;
+  CP.ed.cfg.vmetas = Array.prototype.map.call(box.querySelectorAll('.cp-vm'), function(el){ var m = el.querySelector('[data-vm="meta"]').value; return {nome: el.querySelector('[data-vm="nome"]').value.trim(), meta: m==='' ? null : +m}; }); }
+function cpVMsDesenhar(){
+  var e = CP.ed, un = e.metrica==='qtd' ? 'peças' : 'R$';
+  document.getElementById('cpVMs').innerHTML = e.cfg.vmetas.map(function(v, i){
+    return '<div class="cp-vm"><label>Vendedor<input type="text" data-vm="nome" list="cpVendL" value="'+escapeHtml(v.nome||'')+'" placeholder="comece a digitar"></label>' +
+      '<label>Meta ('+un+')<input type="number" data-vm="meta" min="0" step="any" value="'+(v.meta!==null && v.meta!==undefined ? v.meta : '')+'"></label>' +
+      '<button type="button" class="btn-sm" data-vmx="'+i+'" title="Remover">×</button></div>'; }).join('');
 }
 function cpSegsLer(){ Array.prototype.forEach.call(document.querySelectorAll('#cpSegs .cp-seg'), function(el, i){ var g = CP.ed.segs[i]; if(!g) return;
   g.nome = el.querySelector('[data-s="nome"]').value; g.txt = el.querySelector('[data-s="txt"]').value;
@@ -12942,7 +13023,13 @@ function cpSalvar2(){
   var pb = cpLerProdutos('cpBonif'); e.cfg.bonif = pb.ok;
   e.cfg.bonus = document.getElementById('cpBonus').value==='' ? null : +document.getElementById('cpBonus').value;
   cpNivLer();
-  cpSegsLer();
+  cpSegsLer(); cpVMsLer();
+  var vMeta = e.cfg.vm && +document.getElementById('cpVMeta').value > 0 ? +document.getElementById('cpVMeta').value : null, bGest = +document.getElementById('cpBGest').value > 0 ? +document.getElementById('cpBGest').value : null;
+  var vIx = {}; cpNivOpcoes('vendedor').forEach(function(x){ vIx[String(x[1]).toUpperCase()] = x[0]; });
+  var vNao = [], vms = [];
+  if(e.cfg.vm) e.cfg.vmetas.forEach(function(v){ if(!v.nome && !v.meta) return; var id = vIx[v.nome.toUpperCase()]; if(id===undefined){ vNao.push(v.nome || '(sem nome)'); return; } if(v.meta > 0) vms.push({id:id, meta:v.meta}); });
+  if(vNao.length){ msg.textContent = 'Vendedor não encontrado: '+vNao.slice(0,8).join(', '); return; }
+  if(e.cfg.regra==='vend' && !vMeta && !vms.length){ msg.textContent = 'Informe a meta dos vendedores (de cada um ou individual).'; return; }
   var mp = cpPnMapa(), naoS = [], segs = [];
   e.segs.forEach(function(g){ var ids = [];
     (g.txt||'').split(/[\s,;]+/).filter(Boolean).forEach(function(c){ var id = mp[c.toUpperCase()]; if(id){ if(ids.indexOf(id)<0) ids.push(id); } else naoS.push((g.nome||'linha')+': '+c); });
@@ -12959,13 +13046,15 @@ function cpSalvar2(){
   if(nv==='divisao'){ var vist = {}, dup = null; us.forEach(function(u){ u.ids.forEach(function(id){ if(vist[id]) dup = dimNome('loja', id); vist[id] = 1; }); }); if(dup){ msg.textContent = 'A loja '+dup+' está em mais de uma divisão.'; return; } }
   if(!e.nome){ msg.textContent = 'Informe o nome da campanha.'; return; }
   if(!e.ini || !e.fim || e.fim < e.ini){ msg.textContent = 'Confira o período da campanha.'; return; }
-  if(e.meta_tipo==='fixa' && !(e.meta_valor > 0) && !segs.some(function(g){ return g.meta > 0; }) && !us.some(function(u){ return u.meta > 0; })){ msg.textContent = 'Informe a meta (geral, das linhas ou das unidades do nível).'; return; }
+  if(e.meta_tipo==='fixa' && !(e.meta_valor > 0) && !segs.some(function(g){ return g.meta > 0; }) && !us.some(function(u){ return u.meta > 0; }) && !vMeta && !vms.length){ msg.textContent = 'Informe a meta (geral, das linhas, das unidades do nível ou dos vendedores).'; return; }
   if(e.meta_tipo==='base' && (!e.base_ini || !e.base_fim || e.base_fim < e.base_ini)){ msg.textContent = 'Informe o período de comparação.'; return; }
   // R$ é gravado em reais; a consulta devolve centavos e o site converte
   msg.textContent = 'Salvando…';
   var envio = JSON.parse(JSON.stringify(e)); envio.segs = segs;
   envio.cfg = {bonif:e.cfg.bonif, bonus: e.cfg.bonus > 0 ? e.cfg.bonus : null, nivel:nv, regra: nv==='todo' && e.cfg.regra==='nivel' ? 'todo' : e.cfg.regra,
-    unidades: us.map(function(u){ return {nome:u.nome || dimNome(nv==='canal' ? 'canal' : 'loja', u.ids[0]), ids:u.ids, meta: u.meta > 0 ? u.meta : null}; })};
+    unidades: us.map(function(u){ return {nome:u.nome || dimNome(nv==='canal' ? 'canal' : 'loja', u.ids[0]), ids:u.ids, meta: u.meta > 0 ? u.meta : null}; }),
+    vmeta: vMeta, vmetas: e.cfg.vm ? vms : [], para: e.cfg.para==='vend_gestor' ? 'vend_gestor' : 'vend', bgestor: e.cfg.para==='vend_gestor' ? bGest : null};
+  if(!e.cfg.vm && envio.cfg.regra==='vend') envio.cfg.regra = nv==='todo' ? 'todo' : 'nivel';
   window.__NC_rpc('bi_campanha_gravar', {p:envio}).then(function(id){
     msg.textContent = ''; document.getElementById('cpForm').hidden = true; CP.sel = id; CP.aba = CP_TIPO_ABA[e.tipo] || 'campanhas'; CP.lista = null; CP.dados = {}; renderCampanhas(); toast('Campanha salva.');
   }).catch(function(err){ msg.textContent = 'Não foi possível salvar: '+String(err && (err.message||err)).slice(0,160); });
@@ -13010,6 +13099,11 @@ function cpLigar(){
     if(v===CP.ed.cfg.nivel) return; cpSegsLer(); CP.ed.cfg.nivel = v; CP.ed.cfg.unidades = []; CP.ed.cfg.lido = 0; document.getElementById('cpNiv').innerHTML = '';
     if(v!=='todo' && CP.ed.cfg.regra==='todo') CP.ed.cfg.regra = 'nivel'; cpFormDesenhar(); });
   document.getElementById('cpRegra').addEventListener('click', function(ev){ var b = ev.target.closest('[data-v]'); if(b && !b.disabled){ CP.ed.cfg.regra = b.getAttribute('data-v'); cpFormDesenhar(); } });
+  document.getElementById('cpVM').addEventListener('click', function(ev){ var b = ev.target.closest('[data-v]'); if(!b) return; cpVMsLer(); CP.ed.cfg.vm = b.getAttribute('data-v')==='sim';
+    if(CP.ed.cfg.vm && CP.ed.cfg.nivel==='todo' && !(+document.getElementById('cpValor').value > 0) && !CP.ed.segs.some(function(g){ return g.meta > 0; })) CP.ed.cfg.regra = 'vend'; cpFormDesenhar(); });
+  document.getElementById('cpPara').addEventListener('click', function(ev){ var b = ev.target.closest('[data-v]'); if(b){ CP.ed.cfg.para = b.getAttribute('data-v'); cpFormDesenhar(); } });
+  document.getElementById('cpVMAdd').addEventListener('click', function(){ cpVMsLer(); CP.ed.cfg.vmetas.push({nome:'', meta:null}); cpVMsDesenhar(); });
+  document.getElementById('cpVMs').addEventListener('click', function(ev){ var b = ev.target.closest('[data-vmx]'); if(!b) return; cpVMsLer(); CP.ed.cfg.vmetas.splice(+b.getAttribute('data-vmx'), 1); cpVMsDesenhar(); });
   document.getElementById('cpNiv').addEventListener('change', function(ev){ var el = ev.target.closest('.cp-nl'); if(el && ev.target.getAttribute('data-n')==='on') el.classList.toggle('off', !ev.target.checked); });
   document.getElementById('cpNiv').addEventListener('click', function(ev){
     var b = ev.target.closest('[data-dl]'); if(b){ b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed')!=='true')); return; }
