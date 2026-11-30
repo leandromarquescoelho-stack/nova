@@ -3661,7 +3661,7 @@ function precisaProdutos(){ return VIEWS_COM_PRODUTOS.indexOf(state.currentView)
 // só o cadastro de produtos (sem o estoque item a item): basta para a aba Vendedores
 var CAT_PR = null;
 function carregarCatalogo(){
-  if(!CAT_PR) CAT_PR = (META.produtos ? Promise.resolve(META.produtos) : rpcMemo('bi_produtos')).then(function(lista){
+  if(!CAT_PR) CAT_PR = (META.produtos ? Promise.resolve(META.produtos) : (window.__NC_rpcVer ? window.__NC_rpcVer('bi_produtos') : rpcMemo('bi_produtos'))).then(function(lista){
     (lista||[]).forEach(function(x){ PRODINFO[x[0]] = {pn:x[1], nome:x[2], cat:x[3], marca:x[4], mont:x[5], linha:x[6], classif:x[7], subcat:x[8], gpeca:x[9], aplic:x[10], curva:x[11]}; });
     PRODBUSCA = null;
   }).catch(function(ex){ CAT_PR = null; throw ex; });
@@ -3772,7 +3772,7 @@ function rcDb(){
 }
 function rcLimpar(pref){   // apaga o que é de outra carga, dia ou perfil
   rcDb().then(function(d){ if(!d) return; try{ var st = d.transaction('r', 'readwrite').objectStore('r'), q = st.openKeyCursor();
-    q.onsuccess = function(){ var cur = q.result; if(!cur) return; if(String(cur.key).indexOf(pref) !== 0) st.delete(cur.key); cur.continue(); }; }catch(e){} });
+    q.onsuccess = function(){ var cur = q.result; if(!cur) return; var ck = String(cur.key); if(ck.indexOf(pref) !== 0 && ck.indexOf('v|') !== 0) st.delete(cur.key); cur.continue(); }; }catch(e){} });
 }
 function rcLer(key){
   return rcDb().then(function(d){ return d ? new Promise(function(ok){ try{ var q = d.transaction('r').objectStore('r').get(key); q.onsuccess = function(){ ok(q.result); }; q.onerror = function(){ ok(undefined); }; }catch(e){ ok(undefined); } }) : undefined; });
@@ -15362,14 +15362,40 @@ async function rpc(fn, args){
   return r.data;
 }
 window.__NC_rpc = rpc;
+/* consultas grandes que mudam pouco (cadastro de produtos, listas do login): o navegador guarda a resposta com o hash dela
+   e pergunta ao banco se mudou (bi_se_mudou); sem mudança chega só o hash. Banco sem a função: consulta normal. */
+var RV = {db:null};
+function rvDb(){
+  if(RV.db) return RV.db;
+  RV.db = new Promise(function(ok){ try{ var q = indexedDB.open('nc_consultas', 1); q.onupgradeneeded = function(){ q.result.createObjectStore('r'); }; q.onsuccess = function(){ ok(q.result); }; q.onerror = function(){ ok(null); }; }catch(e){ ok(null); } });
+  return RV.db;
+}
+function rvLer(k){ return rvDb().then(function(d){ return d ? new Promise(function(ok){ try{ var q = d.transaction('r').objectStore('r').get(k); q.onsuccess = function(){ ok(q.result); }; q.onerror = function(){ ok(undefined); }; }catch(e){ ok(undefined); } }) : undefined; }); }
+function rvGravar(k, v){ rvDb().then(function(d){ if(d) try{ d.transaction('r', 'readwrite').objectStore('r').put(v, k); }catch(e){} }); }
+var RV_MEMO = {};
+function rpcVer(fn){
+  if(RV_MEMO[fn]) return RV_MEMO[fn];
+  var k = 'v|'+(window.__NC_uid || '')+'|'+fn;
+  var pr = rvLer(k).then(function(c){
+    var tem = c && c.h && c.r !== undefined;
+    return rpc('bi_se_mudou', {p_fn:fn, p_h: tem ? c.h : ''}).then(function(x){
+      if(x && x.r !== undefined){ rvGravar(k, {h:x.h, r:x.r}); return x.r; }
+      if(x && tem && x.h === c.h) return c.r;
+      return rpc(fn);
+    }, function(){ return rpc(fn); });   // banco ainda sem bi_se_mudou
+  });
+  RV_MEMO[fn] = pr; pr.catch(function(){ delete RV_MEMO[fn]; });
+  return pr;
+}
+window.__NC_rpcVer = rpcVer;
 // o login busca só o necessário para o dashboard; produtos e estoque item a item vêm quando uma aba pede (carregarProdutos)
 async function loadData(){
   var results = await Promise.all([
     fetchAll('bi_config', 'chave,valor', 'chave'),
-    rpc('bi_meta_leve').catch(function(){ return rpc('bi_meta'); }), // banco ainda sem a função leve: versão completa
+    rpcVer('bi_meta_leve').catch(function(){ return rpc('bi_meta'); }), // banco ainda sem a função leve: versão completa
     null,
     fetchAll('bi_meta_vendedor', 'vendedor,meta', 'vendedor').catch(function(){ return []; }),
-    rpc('bi_metas_vend').catch(function(){ return null; })   // metas da planilha (venda por dia e % de LB, por mês)
+    rpcVer('bi_metas_vend').catch(function(){ return null; })   // metas da planilha (venda por dia e % de LB, por mês)
   ]);
   var cfg = {}; results[0].forEach(function(r){ cfg[r.chave] = r.valor; });
   window.__NC_cfg = cfg;
@@ -15454,6 +15480,7 @@ async function enter(authUser){
     await supa.auth.signOut(); return;
   }
   if(!(await mfaGarantir(pr.data))) return;
+  window.__NC_uid = authUser.id; RV_MEMO = {};
   busy('Carregando dados…');
   var real;
   try{
