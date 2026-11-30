@@ -11217,11 +11217,11 @@ document.addEventListener('click', function(e){ if(e.target.closest && e.target.
    faturamento, quantidade e margem, quem vendeu (vendedores) e para quem (clientes)
    ============================================================ */
 var AC = {lista:null, listaPend:false, cfg:null, todos:{}, ult:null, ed:null, catOk:false};
-var AC_DIMS = [['regiao','Região'],['loja','Loja'],['canal','Canal'],['vendedor','Vendedor'],['categoria','Grupo'],['subcategoria','Subgrupo'],['marca','Marca'],['grupo_peca','Grupo de peça'],
+var AC_DIMS = [['regiao','Região'],['emitente','Emitente'],['loja','Loja'],['canal','Canal'],['vendedor','Vendedor'],['categoria','Grupo'],['subcategoria','Subgrupo'],['marca','Marca'],['grupo_peca','Grupo de peça'],
   ['linha','Linha'],['montadora','Montadora'],['aplicacao','Aplicação'],['curva_gm','Curva GM'],['classificacao','Classificação'],['tipo_cliente','Tipo de cliente'],
   ['grupo_cliente','Grupo de cliente'],['cidade','Cidade'],['produto','Produto']];
 var AC_ITENS = [['marca','Marca'],['categoria','Grupo'],['subcategoria','Subgrupo'],['grupo_peca','Grupo de peça'],['linha','Linha'],['montadora','Montadora'],
-  ['aplicacao','Aplicação'],['curva_gm','Curva GM'],['classificacao','Classificação'],['loja','Loja'],['canal','Canal'],['vendedor','Vendedor'],
+  ['aplicacao','Aplicação'],['curva_gm','Curva GM'],['classificacao','Classificação'],['emitente','Emitente'],['loja','Loja'],['canal','Canal'],['vendedor','Vendedor'],
   ['tipo_cliente','Tipo de cliente'],['grupo_cliente','Grupo de cliente'],['cidade','Cidade']];
 var AC_PER = [['mes','Mês atual'],['mesant','Mês anterior'],['d7','Últimos 7 dias'],['d30','Últimos 30 dias'],['d90','Últimos 90 dias'],['ano','Ano atual'],['fixo','De / até']];
 var AC_CMP = [['ant','Período anterior'],['ano','Mesmo período do ano passado'],['nao','Sem comparação']];
