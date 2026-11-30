@@ -11325,9 +11325,9 @@ function acCorpo(c, P, D, fimPedido){
   var G = (D.g || []).map(function(r){ return {k:r[0], n:acNomeK(c.dim==='regiao' ? 'loja' : c.dim, r[0]), f:c2(r[1]||0), q:+r[2]||0, l:c2(r[3]||0), pf:c2(r[4]||0), pq:+r[5]||0, pl:c2(r[6]||0)}; });
   var avR = '';
   if(c.dim==='regiao'){   // regiões = grupos de lojas definidos no acompanhamento (Itens…)
-    var RG = (c.reg || []).filter(function(r){ return r.nome && r.ids && r.ids.length; }), mR = {}, sR = {}, ordR = RG.map(function(r){ return r.nome; });
+    var RG = acRegioes(c), mR = {}, sR = {}, ordR = RG.map(function(r){ return r.nome; });
     RG.forEach(function(r){ r.ids.forEach(function(id){ mR[id] = r.nome; }); });
-    if(!RG.length) avR = '<div class="ac-av">Nenhuma região definida: clique em Itens… e monte as regiões (ex.: R1, R5, R9) com as lojas de cada uma. Por enquanto, a tabela mostra as lojas.</div>';
+    if(!RG.length) avR = '<div class="ac-av">'+(AC.div===undefined ? 'Carregando as regiões das lojas…' : 'A aba lojas da planilha não tem divisão (DIVISIONGM) nas lojas: monte as regiões em Itens… Por enquanto, a tabela mostra as lojas.')+'</div>';
     else { G.forEach(function(o){ var nm = mR[o.k] || 'Sem região', x = sR[nm] = sR[nm] || {n:nm, f:0, q:0, l:0, pf:0, pq:0, pl:0, lj:[]};
         ['f','q','l','pf','pq','pl'].forEach(function(z){ x[z] += o[z]; }); x.lj.push(o.n); });
       G = Object.keys(sR).map(function(k){ return sR[k]; }).sort(function(a, b){ var ia = ordR.indexOf(a.n), ib = ordR.indexOf(b.n); return (ia<0?99:ia) - (ib<0?99:ib); }); }
@@ -11380,7 +11380,7 @@ function acJanela(novo){
       if(e.target.closest('#acAdd')) acJanAdd();
       var rl = e.target.closest('[data-acrl]'); if(rl){ acRegLer(); var g = AC.ed.reg[+rl.closest('[data-acr]').getAttribute('data-acr')], lid = +rl.getAttribute('data-acrl'), ix = g.ids.indexOf(lid);
         if(ix<0){ AC.ed.reg.forEach(function(o){ o.ids = o.ids.filter(function(x){ return x!==lid; }); }); g.ids.push(lid); } else g.ids.splice(ix, 1); acRegDesenhar(); return; }
-      if(e.target.closest('#acRegAdd')){ acRegLer(); AC.ed.reg.push({nome:'R'+(AC.ed.reg.length+1), ids:[]}); acRegDesenhar(); return; }
+      if(e.target.closest('#acRegAdd')){ acRegLer(); if(!AC.ed.reg.length) AC.ed.reg = acRegPlanilha().map(function(r){ return {nome:r.nome, ids:r.ids.slice()}; }); AC.ed.reg.push({nome:'', ids:[]}); acRegDesenhar(); return; }
       var rx = e.target.closest('[data-acrx]'); if(rx){ acRegLer(); AC.ed.reg.splice(+rx.getAttribute('data-acrx'), 1); acRegDesenhar(); return; }
       if(e.target.closest('#acAplicar')) acJanOk(false);
       if(e.target.closest('#acGravar')) acJanOk(true);
@@ -11411,27 +11411,31 @@ function acJanela(novo){
     '<div class="ac-acts">'+(pode && c.id && !novo ? '<button type="button" class="tbtn ac-del" id="acExcluir">Excluir</button>' : '')+'<button type="button" class="tbtn" id="acLimpa">Limpar itens</button><span style="flex:1"></span>' +
     '<button type="button" class="tbtn" id="acAplicar" title="Ver agora, só neste navegador">Ver</button>'+(pode ? '<button type="button" class="tbtn ac-sv" id="acGravar" title="Salvar para todos que têm o visual">Salvar</button>' : '')+'</div></div>';
   acJanLista(); acJanChips(); acRegDesenhar();
-  if(!AC.ed.reg.length) acRegDeCampanha();
   Promise.resolve(carregarCatalogo()).then(function(){ CP.pn = null; acJanConta(); }).catch(function(){});
   setTimeout(function(){ var i = document.getElementById(novo ? 'acNome' : 'acKv'); if(i) i.focus(); }, 30);
 }
+// regiões: as montadas no acompanhamento ou, sem elas, a divisão de cada loja na planilha (aba lojas, coluna DIVISIONGM)
+function acDivCarregar(){
+  if(AC.div!==undefined || AC.divPend) return; AC.divPend = true;
+  window.__NC_rpc('bi_lojas_divisao', {}).then(function(L){ AC.div = L || []; }).catch(function(){ AC.div = []; })
+    .then(function(){ AC.divPend = false; if(vpVisivel() && vpVis()===5) acPainel(); acRegDesenhar(); });
+}
+function acRegPlanilha(){
+  var m = {}, ordem = [], ix = DIMI.loja || {};
+  (AC.div || []).forEach(function(r){ var dv = r[2] ? String(r[2]).trim().toUpperCase() : '', id = ix[r[0]]; if(!dv || id===undefined) return;
+    if(!m[dv]){ m[dv] = {nome:dv, ids:[]}; ordem.push(dv); } if(m[dv].ids.indexOf(id)<0) m[dv].ids.push(id); });
+  ordem.sort(function(a, b){ return a.localeCompare(b, 'pt-BR', {numeric:true}); });
+  return ordem.map(function(k){ return m[k]; });
+}
+function acRegioes(c){ var r = (c.reg || []).filter(function(x){ return x.nome && x.ids && x.ids.length; }); if(r.length) return r; acDivCarregar(); return acRegPlanilha(); }
 function acRegLer(){ Array.prototype.forEach.call(document.querySelectorAll('#acRegs [data-acr]'), function(el){ var g = AC.ed.reg[+el.getAttribute('data-acr')]; if(g) g.nome = el.querySelector('[data-acrn]').value.trim(); }); }
 function acRegDesenhar(){
-  var box = document.getElementById('acRegs'); if(!box) return; var lojas = acOpcoes('loja');
+  var box = document.getElementById('acRegs'); if(!box || !AC.ed) return; var lojas = acOpcoes('loja');
+  var pl = AC.ed.reg.length ? '' : (acDivCarregar(), acRegPlanilha());
+  if(!AC.ed.reg.length){ box.innerHTML = '<p class="note-muted" style="font-size:12px; font-weight:400; margin:4px 0 6px;">'+(pl.length ? 'Usando a divisão da planilha (aba lojas, coluna DIVISIONGM), atualizada a cada carga: '+pl.map(function(r){ return '<b>'+escapeHtml(r.nome)+'</b> '+escapeHtml(r.ids.map(function(id){ return dimNome('loja', id); }).join(', ')); }).join(' · ')+'. Para montar outras, adicione uma região.' : (AC.div===undefined ? 'Carregando a divisão das lojas…' : 'A planilha não tem divisão nas lojas; adicione as regiões abaixo.'))+'</p>'; return; }
   box.innerHTML = AC.ed.reg.map(function(g, i){
     return '<div class="cp-dv" data-acr="'+i+'"><div class="ac-rh"><input type="text" data-acrn="1" maxlength="40" placeholder="Ex.: R1" value="'+escapeHtml(g.nome||'')+'"><button type="button" class="btn-sm" data-acrx="'+i+'" title="Remover a região">×</button></div>' +
       '<div class="u-abas">'+lojas.map(function(x){ return '<button type="button" class="u-aba" data-acrl="'+x[0]+'" aria-pressed="'+(g.ids.indexOf(x[0])>=0)+'">'+escapeHtml(x[1])+'</button>'; }).join('')+'</div></div>'; }).join('');
-}
-// sem regiões ainda: copia as divisões (R1, R5...) da campanha mais recente que tiver "Por divisão"
-function acRegDeCampanha(){
-  Promise.resolve(CP.lista || window.__NC_rpc('bi_campanhas', {})).then(function(L){
-    if(!AC.ed || AC.ed.reg.length) return;
-    var c = (L || []).filter(function(x){ return x.cfg && x.cfg.nivel==='divisao' && (x.cfg.unidades || []).some(function(u){ return u.nome && (u.ids||[]).length; }); })
-      .sort(function(a, b){ return String(b.ini||'').localeCompare(String(a.ini||'')); })[0];
-    if(!c) return;
-    AC.ed.reg = c.cfg.unidades.filter(function(u){ return u.nome && (u.ids||[]).length; }).map(function(u){ return {nome:u.nome, ids:u.ids.map(Number)}; });
-    acRegDesenhar(); var m = document.getElementById('acMsg'); if(m) m.textContent = 'Regiões copiadas da campanha "'+c.nome+'". Confira as lojas e salve.';
-  }).catch(function(){});
 }
 function acJanLista(){ var k = document.getElementById('acKd').value; document.getElementById('acKl').innerHTML = acOpcoes(k).map(function(x){ return '<option value="'+escapeHtml(x[1])+'">'; }).join(''); document.getElementById('acKv').value = ''; }
 function acJanChips(){

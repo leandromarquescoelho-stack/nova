@@ -113,6 +113,9 @@ def ler_abas(nome, buf, spec):
         # colunas opcionais que mudam entre versões do arquivo: entram só se existirem
         colunas = {k: c for k, c in abas[papel]['colunas'].items()
                    if k not in COLS_OPCIONAIS or (c and normaliza(c) in reais)}
+        # aba lojas: a divisão das lojas (R1, R5, R9...) vem da coluna DIVISIONGM quando o arquivo tem
+        if papel == 'lojas' and 'DIVISIONGM' in reais:
+            colunas['divisao'] = 'DIVISIONGM'
         if papel in ('vendas', 'transacionadores') and 'cep' not in colunas:
             achada = next((c for c in CEP_NOMES if c in reais), None)
             if achada:
