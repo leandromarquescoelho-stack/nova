@@ -565,6 +565,7 @@ body.vp-full-on{overflow:hidden;}
 .ac-box{width:min(760px, 100%);} .ac-lb{display:block; font-size:13px; font-weight:600; margin:12px 0 4px;} .ac-lb input[type=text], .ac-lb textarea{display:block; width:100%; margin-top:5px; font:inherit; font-size:13px; font-weight:400; padding:7px 9px; border:1px solid var(--border-strong); border-radius:8px; background:var(--surface-2, #1a1f27); color:var(--text); box-sizing:border-box;}
 .ac-add{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:6px;} .ac-add input[type=text]{flex:1; min-width:160px; margin:0; font:inherit; font-size:13px; padding:7px 9px; border:1px solid var(--border-strong); border-radius:8px; background:var(--surface-2, #1a1f27); color:var(--text);}
 .ac-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; max-height:160px; overflow:auto;} .ac-up{cursor:pointer;}
+.ac-rh{display:flex; gap:8px; margin-bottom:6px;} .ac-rh input{flex:0 1 160px; font:inherit; font-size:13px; padding:6px 8px; border:1px solid var(--border-strong); border-radius:8px; background:var(--surface-2, #1a1f27); color:var(--text);} .ac-lj{display:block; font-size:10.5px; color:var(--text-muted); font-weight:400;}
 .ac-acts{display:flex; gap:8px; align-items:center; margin-top:10px;}
 @media (max-width:1100px){ .ac-kpis{grid-template-columns:repeat(3, minmax(0,1fr));} .ac-l1{grid-template-columns:minmax(0,1fr);} }
 @media (max-width:640px){ .ac-kpis{grid-template-columns:repeat(2, minmax(0,1fr));} }
@@ -11212,7 +11213,7 @@ document.addEventListener('click', function(e){ if(e.target.closest && e.target.
    faturamento, quantidade e margem, quem vendeu (vendedores) e para quem (clientes)
    ============================================================ */
 var AC = {lista:null, listaPend:false, cfg:null, todos:{}, ult:null, ed:null, catOk:false};
-var AC_DIMS = [['loja','Loja'],['canal','Canal'],['vendedor','Vendedor'],['categoria','Grupo'],['subcategoria','Subgrupo'],['marca','Marca'],['grupo_peca','Grupo de peça'],
+var AC_DIMS = [['regiao','Região'],['loja','Loja'],['canal','Canal'],['vendedor','Vendedor'],['categoria','Grupo'],['subcategoria','Subgrupo'],['marca','Marca'],['grupo_peca','Grupo de peça'],
   ['linha','Linha'],['montadora','Montadora'],['aplicacao','Aplicação'],['curva_gm','Curva GM'],['classificacao','Classificação'],['tipo_cliente','Tipo de cliente'],
   ['grupo_cliente','Grupo de cliente'],['cidade','Cidade'],['produto','Produto']];
 var AC_ITENS = [['marca','Marca'],['categoria','Grupo'],['subcategoria','Subgrupo'],['grupo_peca','Grupo de peça'],['linha','Linha'],['montadora','Montadora'],
@@ -11232,9 +11233,9 @@ function acCfg(){
 }
 function acGuardar(){ try{ localStorage.setItem('nc_acomp_cfg', JSON.stringify(AC.cfg)); }catch(e){} }
 function acSalvo(id){ return (AC.lista || []).filter(function(a){ return a.id===id; })[0] || null; }
-function acChave(c){ return JSON.stringify([c.nome, c.per, c.cmp, c.dim, c.f]); }
-function acMudou(){ var c = acCfg(), s = c.id ? acSalvo(c.id) : null; return !s || acChave(c)!==acChave({nome:s.nome, per:(s.cfg||{}).per, cmp:(s.cfg||{}).cmp, dim:(s.cfg||{}).dim, f:s.f||{}}); }
-function acDeSalvo(s){ var g = s.cfg || {}; return {id:s.id, nome:s.nome, per:g.per || {tipo:'mes'}, cmp:g.cmp || 'ant', dim:g.dim || 'loja', f:JSON.parse(JSON.stringify(s.f || {}))}; }
+function acChave(c){ return JSON.stringify([c.nome, c.per, c.cmp, c.dim, c.f, c.reg || []]); }
+function acMudou(){ var c = acCfg(), s = c.id ? acSalvo(c.id) : null; return !s || acChave(c)!==acChave({nome:s.nome, per:(s.cfg||{}).per, cmp:(s.cfg||{}).cmp, dim:(s.cfg||{}).dim, f:s.f||{}, reg:(s.cfg||{}).reg}); }
+function acDeSalvo(s){ var g = s.cfg || {}; return {id:s.id, nome:s.nome, per:g.per || {tipo:'mes'}, cmp:g.cmp || 'ant', dim:g.dim || 'loja', reg:JSON.parse(JSON.stringify(g.reg || [])), f:JSON.parse(JSON.stringify(s.f || {}))}; }
 // datas do período e da comparação
 function acD(s){ return new Date(String(s).slice(0,10)+'T12:00:00'); }
 function acMais(s, n){ var d = acD(s); d.setDate(d.getDate()+n); return isoDia(d); }
@@ -11281,7 +11282,7 @@ function acPainel(){
   document.getElementById('vpTit').textContent = 'Acompanhamento · '+c.nome;
   var cg = vhCarga();
   document.getElementById('vpSub').textContent = acPerTxt(P)+(temC ? ' × '+acPerTxt({ini:P.pini, fim:P.pfim}) : '')+' · '+acFiltrosTxt(c.f)+' · '+(cargaLabel(cg) || 'Sem informação de carga');
-  var arg = {p:{f:c.f, ini:P.ini, fim:P.fim, pini:P.pini, pfim:P.pfim, dim:c.dim}}, k = JSON.stringify(arg);
+  var arg = {p:{f:c.f, ini:P.ini, fim:P.fim, pini:P.pini, pfim:P.pfim, dim:c.dim==='regiao' ? 'loja' : c.dim}}, k = JSON.stringify(arg);
   var bar = acBarra(c, P);
   if(AC.k!==k){
     AC.k = k; AC.D = null; AC.erro = null; AC.todos = {};
@@ -11321,9 +11322,18 @@ function acCorpo(c, P, D, fimPedido){
     acKpi('#14b8a6', 'Clientes atendidos', fmtUn(t[5]), (temC ? vhVs(acVs(t[5], tp[5]))+' · antes '+fmtUn(tp[5]) : '')+'<br>Preço médio '+(q > 0 ? fmtMoney2(f/q) : '—')) + '</div>';
   var gr = acGrafico(D, P, temC, c.cmp);
   var nomeG = acNomeDim(c.dim);
-  var G = (D.g || []).map(function(r){ return {n:acNomeK(c.dim, r[0]), f:c2(r[1]||0), q:+r[2]||0, l:c2(r[3]||0), pf:c2(r[4]||0), pq:+r[5]||0, pl:c2(r[6]||0)}; });
+  var G = (D.g || []).map(function(r){ return {k:r[0], n:acNomeK(c.dim==='regiao' ? 'loja' : c.dim, r[0]), f:c2(r[1]||0), q:+r[2]||0, l:c2(r[3]||0), pf:c2(r[4]||0), pq:+r[5]||0, pl:c2(r[6]||0)}; });
+  var avR = '';
+  if(c.dim==='regiao'){   // regiões = grupos de lojas definidos no acompanhamento (Itens…)
+    var RG = (c.reg || []).filter(function(r){ return r.nome && r.ids && r.ids.length; }), mR = {}, sR = {}, ordR = RG.map(function(r){ return r.nome; });
+    RG.forEach(function(r){ r.ids.forEach(function(id){ mR[id] = r.nome; }); });
+    if(!RG.length) avR = '<div class="ac-av">Nenhuma região definida: clique em Itens… e monte as regiões (ex.: R1, R5, R9) com as lojas de cada uma. Por enquanto, a tabela mostra as lojas.</div>';
+    else { G.forEach(function(o){ var nm = mR[o.k] || 'Sem região', x = sR[nm] = sR[nm] || {n:nm, f:0, q:0, l:0, pf:0, pq:0, pl:0, lj:[]};
+        ['f','q','l','pf','pq','pl'].forEach(function(z){ x[z] += o[z]; }); x.lj.push(o.n); });
+      G = Object.keys(sR).map(function(k){ return sR[k]; }).sort(function(a, b){ var ia = ordR.indexOf(a.n), ib = ordR.indexOf(b.n); return (ia<0?99:ia) - (ib<0?99:ib); }); }
+  }
   var tG = acTabela('g', 'Por '+nomeG.toLowerCase(), [nomeG, 'Faturamento', temC ? 'vs.' : '', 'Part.', 'Qtd', temC ? 'vs.' : '', 'Margem'], G.map(function(o){
-    return [escapeHtml(o.n), fmtMoney(o.f), temC ? vhVs(acVs(o.f, o.pf)) : '', vhP(f > 0 ? o.f/f*100 : null), fmtUn(o.q), temC ? vhVs(acVs(o.q, o.pq)) : '', vhP(acMg(o.f, o.l))]; }));
+    return [escapeHtml(o.n)+(o.lj ? '<small class="ac-lj">'+escapeHtml(o.lj.join(', '))+'</small>' : ''), fmtMoney(o.f), temC ? vhVs(acVs(o.f, o.pf)) : '', vhP(f > 0 ? o.f/f*100 : null), fmtUn(o.q), temC ? vhVs(acVs(o.q, o.pq)) : '', vhP(acMg(o.f, o.l))]; }));
   var V = (D.v || []).map(function(r){ return {n:dimNome('vendedor', r[0]), f:c2(r[1]||0), q:+r[2]||0, l:c2(r[3]||0), pf:c2(r[4]||0), nc:+r[5]||0}; });
   var tV = acTabela('v', 'Quem vendeu', ['Vendedor', 'Faturamento', temC ? 'vs.' : '', 'Qtd', 'Margem', 'Clientes'], V.map(function(o){
     return [escapeHtml(o.n), fmtMoney(o.f), temC ? vhVs(acVs(o.f, o.pf)) : '', fmtUn(o.q), vhP(acMg(o.f, o.l)), fmtUn(o.nc)]; }));
@@ -11334,7 +11344,7 @@ function acCorpo(c, P, D, fimPedido){
   var tP = acTabela('p', 'Produtos', ['Produto', 'Faturamento', temC ? 'vs.' : '', 'Qtd', 'Margem'], PR.map(function(o){
     return [escapeHtml(o.n), fmtMoney(o.f), temC ? vhVs(acVs(o.f, o.pf)) : '', fmtUn(o.q), vhP(acMg(o.f, o.l))]; }));
   AC.rel = {c:c, P:P, D:D, G:G, V:V, C:C, PR:PR};
-  return ate + kp + '<div class="ac-l1">'+gr+tG+'</div><div class="ac-l1">'+tV+tC+'</div>'+tP;
+  return ate + avR + kp + '<div class="ac-l1">'+gr+tG+'</div><div class="ac-l1">'+tV+tC+'</div>'+tP;
 }
 function acTabela(id, tit, cab, linhas){
   var n = linhas.length, todos = AC.todos[id], L = todos ? linhas : linhas.slice(0, 10);
@@ -11368,6 +11378,10 @@ function acJanela(novo){
       if(e.target===w || e.target.closest('[data-acx]')){ w.hidden = true; return; }
       var ch = e.target.closest('[data-ack]'); if(ch){ var kk = ch.getAttribute('data-ack'), id = +ch.getAttribute('data-acid'); AC.ed.f[kk] = (AC.ed.f[kk]||[]).filter(function(x){ return x!==id; }); if(!AC.ed.f[kk].length) delete AC.ed.f[kk]; acJanChips(); return; }
       if(e.target.closest('#acAdd')) acJanAdd();
+      var rl = e.target.closest('[data-acrl]'); if(rl){ acRegLer(); var g = AC.ed.reg[+rl.closest('[data-acr]').getAttribute('data-acr')], lid = +rl.getAttribute('data-acrl'), ix = g.ids.indexOf(lid);
+        if(ix<0){ AC.ed.reg.forEach(function(o){ o.ids = o.ids.filter(function(x){ return x!==lid; }); }); g.ids.push(lid); } else g.ids.splice(ix, 1); acRegDesenhar(); return; }
+      if(e.target.closest('#acRegAdd')){ acRegLer(); AC.ed.reg.push({nome:'R'+(AC.ed.reg.length+1), ids:[]}); acRegDesenhar(); return; }
+      var rx = e.target.closest('[data-acrx]'); if(rx){ acRegLer(); AC.ed.reg.splice(+rx.getAttribute('data-acrx'), 1); acRegDesenhar(); return; }
       if(e.target.closest('#acAplicar')) acJanOk(false);
       if(e.target.closest('#acGravar')) acJanOk(true);
       if(e.target.closest('#acExcluir')) acExcluir();
@@ -11381,7 +11395,8 @@ function acJanela(novo){
     w.addEventListener('input', function(e){ if(e.target.id==='acProdT') acJanConta(); });
   }
   var c = novo ? acPadrao() : acCfg();
-  AC.ed = JSON.parse(JSON.stringify(c)); if(novo){ var a = acCfg(); AC.ed.per = a.per; AC.ed.cmp = a.cmp; AC.ed.dim = a.dim; }
+  AC.ed = JSON.parse(JSON.stringify(c)); if(novo){ var a = acCfg(); AC.ed.per = a.per; AC.ed.cmp = a.cmp; AC.ed.dim = a.dim; AC.ed.reg = JSON.parse(JSON.stringify(a.reg || [])); }
+  if(!AC.ed.reg) AC.ed.reg = [];
   var pode = cpPode();
   w.hidden = false;
   w.innerHTML = '<div class="bfnf-box ac-box" role="dialog" aria-label="Itens do acompanhamento"><div class="bfnf-h"><b>'+(novo ? 'Novo acompanhamento' : 'Itens do acompanhamento')+'</b><button type="button" class="bfnf-x" data-acx="1" aria-label="Fechar">&times;</button></div>' +
@@ -11391,12 +11406,32 @@ function acJanela(novo){
     '<div class="ac-chips" id="acChips"></div></div>' +
     '<label class="ac-lb">Códigos de produtos <span class="note-muted" id="acProdN"></span><textarea id="acProdT" rows="3" placeholder="Cole ou digite os códigos, separados por espaço, vírgula ou linha">'+escapeHtml((c.f.produto||[]).map(function(id){ return (PRODINFO[id]||{}).pn || ''; }).filter(Boolean).join(' '))+'</textarea></label>' +
     '<div class="ac-add"><label class="tbtn ac-up">Subir planilha (Excel ou CSV)<input type="file" id="acArq" accept=".xlsx,.xls,.xlsb,.csv" hidden></label><span class="note-muted" style="font-size:12px;">Procura os códigos de produto em todas as abas; sem códigos, procura nomes do tipo escolhido acima (ex.: marcas).</span></div>' +
+    '<div class="ac-lb">Regiões <span class="note-muted">(grupos de lojas para "Acompanhar por: Região")</span><div id="acRegs"></div><button type="button" class="tbtn" id="acRegAdd">+ Adicionar região</button></div>' +
     '<p class="bfnf-msg" id="acMsg"></p>' +
     '<div class="ac-acts">'+(pode && c.id && !novo ? '<button type="button" class="tbtn ac-del" id="acExcluir">Excluir</button>' : '')+'<button type="button" class="tbtn" id="acLimpa">Limpar itens</button><span style="flex:1"></span>' +
     '<button type="button" class="tbtn" id="acAplicar" title="Ver agora, só neste navegador">Ver</button>'+(pode ? '<button type="button" class="tbtn ac-sv" id="acGravar" title="Salvar para todos que têm o visual">Salvar</button>' : '')+'</div></div>';
-  acJanLista(); acJanChips();
+  acJanLista(); acJanChips(); acRegDesenhar();
+  if(!AC.ed.reg.length) acRegDeCampanha();
   Promise.resolve(carregarCatalogo()).then(function(){ CP.pn = null; acJanConta(); }).catch(function(){});
   setTimeout(function(){ var i = document.getElementById(novo ? 'acNome' : 'acKv'); if(i) i.focus(); }, 30);
+}
+function acRegLer(){ Array.prototype.forEach.call(document.querySelectorAll('#acRegs [data-acr]'), function(el){ var g = AC.ed.reg[+el.getAttribute('data-acr')]; if(g) g.nome = el.querySelector('[data-acrn]').value.trim(); }); }
+function acRegDesenhar(){
+  var box = document.getElementById('acRegs'); if(!box) return; var lojas = acOpcoes('loja');
+  box.innerHTML = AC.ed.reg.map(function(g, i){
+    return '<div class="cp-dv" data-acr="'+i+'"><div class="ac-rh"><input type="text" data-acrn="1" maxlength="40" placeholder="Ex.: R1" value="'+escapeHtml(g.nome||'')+'"><button type="button" class="btn-sm" data-acrx="'+i+'" title="Remover a região">×</button></div>' +
+      '<div class="u-abas">'+lojas.map(function(x){ return '<button type="button" class="u-aba" data-acrl="'+x[0]+'" aria-pressed="'+(g.ids.indexOf(x[0])>=0)+'">'+escapeHtml(x[1])+'</button>'; }).join('')+'</div></div>'; }).join('');
+}
+// sem regiões ainda: copia as divisões (R1, R5...) da campanha mais recente que tiver "Por divisão"
+function acRegDeCampanha(){
+  Promise.resolve(CP.lista || window.__NC_rpc('bi_campanhas', {})).then(function(L){
+    if(!AC.ed || AC.ed.reg.length) return;
+    var c = (L || []).filter(function(x){ return x.cfg && x.cfg.nivel==='divisao' && (x.cfg.unidades || []).some(function(u){ return u.nome && (u.ids||[]).length; }); })
+      .sort(function(a, b){ return String(b.ini||'').localeCompare(String(a.ini||'')); })[0];
+    if(!c) return;
+    AC.ed.reg = c.cfg.unidades.filter(function(u){ return u.nome && (u.ids||[]).length; }).map(function(u){ return {nome:u.nome, ids:u.ids.map(Number)}; });
+    acRegDesenhar(); var m = document.getElementById('acMsg'); if(m) m.textContent = 'Regiões copiadas da campanha "'+c.nome+'". Confira as lojas e salve.';
+  }).catch(function(){});
 }
 function acJanLista(){ var k = document.getElementById('acKd').value; document.getElementById('acKl').innerHTML = acOpcoes(k).map(function(x){ return '<option value="'+escapeHtml(x[1])+'">'; }).join(''); document.getElementById('acKv').value = ''; }
 function acJanChips(){
@@ -11444,6 +11479,7 @@ function acJanOk(gravar){
   var e = AC.ed, msg = document.getElementById('acMsg');
   e.nome = document.getElementById('acNome').value.trim() || (gravar ? '' : 'Acompanhamento');
   var pr = cpLerProdutos('acProdT'); if(pr.ok.length) e.f.produto = pr.ok; else delete e.f.produto;
+  acRegLer(); e.reg = (e.reg || []).filter(function(r){ return r.nome && r.ids.length; });
   if(pr.nao.length && !confirmarNao(pr.nao)) { msg.innerHTML = '<span class="vh-dn">'+pr.nao.length+' código'+(pr.nao.length>1?'s':'')+' não existe'+(pr.nao.length>1?'m':'')+' no cadastro: '+escapeHtml(pr.nao.slice(0,12).join(', '))+(pr.nao.length>12?'…':'')+'. Corrija, ou clique de novo para seguir sem eles.</span>'; AC.naoOk = pr.nao.join(' '); return; }
   if(!gravar){ AC.cfg = e; acGuardar(); document.getElementById('acJan').hidden = true; acPainel(); return; }
   if(!e.nome){ msg.innerHTML = '<span class="vh-dn">Informe o nome.</span>'; return; }
@@ -11453,7 +11489,7 @@ function acJanOk(gravar){
 function confirmarNao(nao){ var ok = AC.naoOk===nao.join(' '); AC.naoOk = null; return ok; }
 function acGravar(e, msg, fim){
   if(msg) msg.textContent = 'Salvando…';
-  window.__NC_rpc('bi_acomp_gravar', {p:{id:e.id || null, nome:e.nome, cfg:{per:e.per, cmp:e.cmp, dim:e.dim}, f:e.f}}).then(function(id){
+  window.__NC_rpc('bi_acomp_gravar', {p:{id:e.id || null, nome:e.nome, cfg:{per:e.per, cmp:e.cmp, dim:e.dim, reg:e.reg || []}, f:e.f}}).then(function(id){
     e.id = +id; AC.cfg = e; acGuardar(); AC.lista = null; toast('Acompanhamento "'+e.nome+'" salvo.'); if(fim) fim(); acPainel();
   }).catch(function(x){ var m = String((x && x.message) || x); if(msg) msg.innerHTML = '<span class="vh-dn">'+escapeHtml(/bi_acomp_gravar|schema cache/i.test(m) ? 'O banco ainda não tem o Acompanhamento (rode o SQL acompanhamento.sql).' : 'Não foi possível salvar: '+m)+'</span>'; else toast('Não foi possível salvar: '+m); });
 }
