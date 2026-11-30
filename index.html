@@ -12650,7 +12650,7 @@ function cpPainel(){
   function k(cl, l, v, s, extra){ return '<div class="cp-k" style="--vh-c:'+cl+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div>'+(extra||'')+'</div>'; }
   var status = ult < ini ? 'ainda não começou' : (ult >= fim ? 'encerrada' : 'em andamento · dados até '+cpDtBR(D.ultimo));
   var h = '<div class="cp-head"><div><h2>'+escapeHtml(c.nome)+'</h2><div class="psub">'+cpDtBR(c.ini)+' a '+cpDtBR(c.fim)+' · '+status+' · '+CP_MET[m]+'</div></div>' +
-    (cpPode() ? '<div class="cp-bts"><button type="button" class="btn-sm" data-cpa="ed">Editar</button><button type="button" class="btn-sm" data-cpa="ex">Excluir</button></div>' : '')+'</div>' +
+    '<div class="cp-bts"><button type="button" class="btn-sm" data-cpa="xa" title="Baixar em Excel o acompanhamento: resumo, dia a dia, linhas, unidades, vendedores, lojas e produtos">&#11015; Excel acompanhamento</button><button type="button" class="btn-sm" data-cpa="xf" title="Baixar em Excel o fechamento: quem bateu a meta e quanto pagar a cada vendedor e gestor">&#11015; Excel fechamento</button>'+(cpPode() ? '<button type="button" class="btn-sm" data-cpa="ed">Editar</button><button type="button" class="btn-sm" data-cpa="ex">Excluir</button>' : '')+'</div></div>' +
     '<div class="cp-filt"><b>Filtros:</b> '+escapeHtml(cpFiltrosTxt(c.f||{}))+((c.cfg||{}).bonif && c.cfg.bonif.length ? ' · <b>Bonificados:</b> '+c.cfg.bonif.length+' produto'+(c.cfg.bonif.length>1?'s':'') : '')+
       ((c.cfg||{}).nivel && c.cfg.nivel!=='todo' ? ' · <b>Nível:</b> '+{canal:'por canal', loja:'por loja', divisao:'por divisão'}[c.cfg.nivel]+' · bônus pela '+{nivel:'meta do nível', todo:'meta geral', livre:'venda, independente da meta', vend:'meta do vendedor'}[c.cfg.regra||'todo'] : '')+
       ((c.cfg||{}).vmeta || ((c.cfg||{}).vmetas||[]).length ? ' · <b>Meta por vendedor</b>'+(+c.cfg.vmeta ? ' '+cpVal(c.metrica, +c.cfg.vmeta) : '')+((c.cfg.vmetas||[]).length ? ' ('+c.cfg.vmetas.length+' individua'+(c.cfg.vmetas.length>1?'is':'l')+')' : '')+((c.cfg.nivel||'todo')==='todo' && c.cfg.regra==='vend' ? ' · bônus pela meta do vendedor' : '') : '')+
@@ -12678,6 +12678,7 @@ function cpPainel(){
   h += '<div class="vx-card"><div class="vx-ct">Produtos</div><div class="vx-cs">Os 40 que mais contribuem na campanha</div><div class="vx-scroll" style="max-height:420px;"><table class="vx-tbl cp-tbl"><thead><tr><th>Produto</th><th>'+(m==='qtd' ? 'Peças' : CP_MET[m])+'</th>'+(c.meta_tipo==='base' ? '<th>Base</th><th>Var.</th>' : (m==='qtd' ? '' : '<th>Peças</th>'))+'</tr></thead><tbody>' +
     pr.map(function(o){ return '<tr><td class="nm" title="'+escapeHtml(o.nome)+'">'+escapeHtml(o.nome)+'</td><td>'+cpVal(m, o.v)+'</td>'+(c.meta_tipo==='base' ? '<td>'+cpVal(m, o.b||0)+'</td><td>'+(o.b>0 ? vhVs((o.v/o.b-1)*100) : '<span class="note-muted">novo</span>')+'</td>' : (m==='qtd' ? '' : '<td>'+fmtUn(o.q)+'</td>'))+'</tr>'; }).join('') +
     '</tbody></table></div></div></div>';
+  CP.rel = {c:c, D:D, m:m, ix:ix, cv:cv, dias:dias, real:real, proj:proj, meta:meta, ideal:ideal, falta:falta, porDiaUtil:porDiaUtil, baseTot:baseTot, U:U, P:P, segs:segs, lj:lj, pr:pr, status:status, fechada: ult >= fim, pTot:pTot};
   h += '<p class="note-muted" style="font-size:11.5px;">Usa só os filtros da campanha (os filtros do painel não se aplicam aqui), dentro do acesso de cada usuário. Ritmo e projeção pelos dias úteis; sábado e domingo valem o peso definido em Dias úteis. O último dia com venda, se a campanha ainda corre, fica fora do ritmo por poder estar incompleto.</p>';
   box.innerHTML = h;
 }
@@ -12824,6 +12825,134 @@ function cpGrafico(dias, meta, pTot, proj, c, D, ix, cv){
   var eixo = '<div class="cp-eixo">'+marcas.map(function(i){ return '<span>'+fmtDateFull(dias[i].d).slice(0,5)+'</span>'; }).join('')+'</div>';
   var leg = '<div class="cp-leg"><span><i style="background:var(--vx-cy)"></i>Realizado '+cpCurto(c.metrica, t)+'</span>'+(meta ? '<span><i class="tr"></i>Meta '+cpCurto(c.metrica, meta)+'</span>' : '')+(proj!==null ? '<span><i class="tr" style="border-color:var(--vx-cy)"></i>Projeção '+cpCurto(c.metrica, proj)+'</span>' : '')+(bAc.length ? '<span><i class="pt"></i>Base '+cpCurto(c.metrica, bAc[bAc.length-1])+'</span>' : '')+'</div>';
   return '<div class="cp-gr"><div class="cp-ymax">'+cpCurto(c.metrica, mx/1.05)+'</div>'+s+eixo+'</div>'+leg;
+}
+/* ---------- relatórios em Excel (acompanhamento e fechamento) ---------- */
+function cpVendLinhas(R){
+  var P = R.P, cv = R.cv, ix = R.ix, lj = {};
+  (R.D.vlc||[]).forEach(function(r){ var o = lj[r[0]] = lj[r[0]] || {}; o[r[1]] = (o[r[1]]||0) + cv(r[ix+2]); });
+  return Object.keys(P.vReal).filter(function(id){ return P.vReal[id] || (P.V[id] && P.V[id].qb); }).sort(function(a, b){ return P.vReal[b] - P.vReal[a]; }).map(function(id){
+    var o = lj[id] || {}, k = Object.keys(o).sort(function(a, b){ return o[b] - o[a]; })[0], v = P.vReal[id], mt = P.temVM ? P.vMeta(+id) : 0, pv = P.V[id] || {gar:0, prev:0, qb:0};
+    return {id:+id, nome: dimNome('vendedor', +id) || '#'+id, loja: k ? dimNome('loja', +k) || '' : '', mt:mt, v:v, p: mt ? v/mt : null, pj: mt && P.fat!==null ? v*P.fat/mt : null, qb:pv.qb, gar:pv.gar, prev:pv.prev};
+  });
+}
+function cpRelatorio(tp, bt){
+  var R = CP.rel; if(!R || !R.c || R.c.id!==CP.sel){ toast('Abra a campanha e espere o cálculo terminar.'); return; }
+  bt.disabled = true;
+  carregarXlsx().then(function(X){ try { cpRelMontar(X, tp, R); } catch(e){ console.error(e); toast('Não foi possível gerar o Excel.'); } })
+    .catch(function(){ toast('Não foi possível carregar o gerador de Excel. Tente de novo.'); })
+    .then(function(){ bt.disabled = false; });
+}
+function cpRelMontar(X, tp, R){
+  var c = R.c, m = R.m, P = R.P, fech = tp==='xf', wb = X.utils.book_new();
+  var FM = m==='qtd' ? '#,##0' : '"R$" #,##0.00', FR = '"R$" #,##0.00', FQ = '#,##0', FP = '0.0%', FD = 'dd/mm/yyyy';
+  var nM = m==='qtd' ? 'peças' : CP_MET[m].toLowerCase(), hoje = new Date();
+  var previa = fech && !R.fechada;
+  var topo = [[(fech ? 'Fechamento' : 'Acompanhamento')+' da campanha: '+c.nome], ['Período: '+cpDtBR(c.ini)+' a '+cpDtBR(c.fim)+' · '+R.status+' · métrica: '+CP_MET[m]], ['Gerado em '+fmtDateFull(hoje)+' '+String(hoje.getHours()).padStart(2,'0')+':'+String(hoje.getMinutes()).padStart(2,'0')]];
+  if(previa) topo.push(['PRÉVIA: a campanha ainda não encerrou. Os valores "a pagar" são os garantidos até agora e podem mudar.']);
+  function aba(nome, cab, fm, dados, larg, tot){
+    var aoa = topo.concat([[]], [cab], dados), h0 = topo.length + 1;
+    if(tot) aoa.push(tot);
+    var ws = X.utils.aoa_to_sheet(aoa);
+    for(var r = h0+1; r < aoa.length; r++) for(var k = 0; k < cab.length; k++){ var a = X.utils.encode_cell({r:r, c:k}), cel = ws[a]; if(cel && fm[k] && (cel.t==='n' || cel.t==='d')){ cel.z = fm[k]; if(cel.t==='n') cel.v = Math.round(cel.v*(fm[k]===FP ? 1e4 : 100))/(fm[k]===FP ? 1e4 : 100); } }
+    ws['!cols'] = (larg || cab.map(function(){ return 14; })).map(function(w){ return {wch:w}; });
+    if(dados.length) ws['!autofilter'] = {ref:X.utils.encode_range({s:{r:h0, c:0}, e:{r:h0+dados.length, c:cab.length-1}})};
+    X.utils.book_append_sheet(wb, ws, nome.slice(0,31));
+  }
+  var nz = function(v){ return v===null || v===undefined || isNaN(v) ? '' : v; }, sn = function(b){ return b===null ? '' : (b ? 'Sim' : 'Não'); };
+  var dt = function(s){ return cpDt(s); };
+  // resumo
+  var rs = [
+    ['Campanha', c.nome, ''], ['Início', dt(c.ini), FD], ['Fim', dt(c.fim), FD], ['Dados até', R.D.ultimo ? dt(R.D.ultimo) : '', FD], ['Situação', R.status, ''],
+    ['Métrica', CP_MET[m], ''], ['Filtros', cpFiltrosTxt(c.f||{}), '']];
+  if(c.meta_tipo==='base') rs.push(['Base anterior ('+cpDtBR(c.base_ini)+' a '+cpDtBR(c.base_fim)+')', nz(R.baseTot), FM], ['Crescimento pedido', (+c.cresc||0)/100, FP]);
+  rs.push(['Meta', nz(R.meta), FM], ['Realizado', R.real, FM], ['Atingido', R.meta ? R.real/R.meta : '', FP], ['Meta batida', sn(R.meta ? R.real >= R.meta : null), '']);
+  if(!fech || !R.fechada){
+    rs.push(['Meta até hoje (pelos dias úteis)', R.fechada ? '' : nz(R.ideal), FM], ['À frente (+) ou atrás (−) da meta até hoje', !R.fechada && R.ideal!==null ? R.real - R.ideal : '', FM],
+      ['Projeção no fim', nz(R.proj), FM], ['Projeção / meta', R.meta && R.proj!==null ? R.proj/R.meta : '', FP], ['Falta para a meta', nz(R.falta), FM], ['Necessário por dia útil restante', nz(R.porDiaUtil), FM]);
+  }
+  if(P.temBon){
+    rs.push([fech ? 'Prêmio a pagar (garantido)' : 'Prêmio garantido até agora', P.T.gar, FR]);
+    if(!R.fechada) rs.push(['Prêmio previsto no fim (mantendo o ritmo)', P.T.prev, FR]);
+    if(P.gest) rs.push([fech ? 'Prêmio dos gestores a pagar' : 'Prêmio dos gestores garantido', P.TG.gar, FR]);
+    if(P.gest && !R.fechada) rs.push(['Prêmio dos gestores previsto no fim', P.TG.prev, FR]);
+  }
+  aba('Resumo', ['Indicador', 'Valor'], [], [], [44, 60]);
+  var ws0 = wb.Sheets['Resumo'], h0 = topo.length + 2;
+  X.utils.sheet_add_aoa(ws0, rs.map(function(x){ return [x[0], x[1]]; }), {origin:{r:h0, c:0}});
+  rs.forEach(function(x, i){ var cel = ws0[X.utils.encode_cell({r:h0+i, c:1})]; if(cel && x[2] && (cel.t==='n' || cel.t==='d')){ cel.z = x[2]; if(cel.t==='n') cel.v = Math.round(cel.v*(x[2]===FP ? 1e4 : 100))/(x[2]===FP ? 1e4 : 100); } });
+  // vendedores e gestores (fechamento primeiro, é o que se paga)
+  var VL = (R.D.vlc && (P.temVM || P.temBon)) ? cpVendLinhas(R) : null;
+  function abaVend(){
+    if(!VL) return;
+    var cab = ['Código', 'Vendedor', 'Loja principal'], fm = ['', '', ''];
+    if(P.temVM){ cab.push('Meta ('+nM+')'); fm.push(FM); }
+    cab.push('Realizado ('+nM+')'); fm.push(FM);
+    if(P.temVM){ cab.push('Atingido', 'Bateu a meta'); fm.push(FP, ''); if(!R.fechada && !fech){ cab.push('Projeção / meta'); fm.push(FP); } }
+    if(P.temBon){ cab.push('Peças bonificadas', fech ? 'Prêmio a pagar' : 'Prêmio garantido'); fm.push(FQ, FR); if(!R.fechada && !fech){ cab.push('Prêmio previsto no fim'); fm.push(FR); } }
+    var L = VL.filter(function(o){ return !fech || !P.temBon || o.gar > 0 || o.prev > 0 || o.mt; });
+    var dados = L.map(function(o){ var l = [o.id, o.nome, o.loja];
+      if(P.temVM) l.push(o.mt || '');
+      l.push(o.v);
+      if(P.temVM){ l.push(nz(o.p), sn(o.mt ? o.v >= o.mt : null)); if(!R.fechada && !fech) l.push(nz(o.pj)); }
+      if(P.temBon){ l.push(o.qb, o.gar); if(!R.fechada && !fech) l.push(o.prev); }
+      return l; });
+    var tot = cab.map(function(h, k){ if(k===1) return 'TOTAL'; if(/^Realizado|Peças bonif|Prêmio/.test(h)) return L.reduce(function(t, o, i){ return t + (+dados[i][k]||0); }, 0); return ''; });
+    aba(fech ? 'Pagamento vendedores' : 'Vendedores', cab, fm, dados, [10, 36, 24].concat(cab.slice(3).map(function(){ return 16; })), tot);
+  }
+  function abaGest(){
+    if(!(P.gest && P.temBon)) return;
+    var ks = Object.keys(P.G).filter(function(k){ return P.G[k].gar > 0 || P.G[k].prev > 0; }).sort(function(a, b){ return P.G[b].prev - P.G[a].prev; });
+    var cab = ['Unidade', 'Peças pagas', fech ? 'Prêmio do gestor a pagar' : 'Prêmio do gestor garantido'], fm = ['', FQ, FR];
+    if(!R.fechada && !fech){ cab.push('Previsto no fim'); fm.push(FR); }
+    var dados = ks.map(function(k){ var g = P.G[k], l = [dimNome('loja', +k) || 'N/D', g.qb, g.gar]; if(!R.fechada && !fech) l.push(g.prev); return l; });
+    var tot = cab.map(function(h, k){ return k===0 ? 'TOTAL' : dados.reduce(function(t, l){ return t + (+l[k]||0); }, 0); });
+    aba(fech ? 'Pagamento gestores' : 'Gestores', cab, fm, dados, [30, 14, 24, 18], tot);
+  }
+  function abaLinhas(){
+    if(!R.segs.length) return;
+    var cab = ['Linha', 'Produtos'], fm = ['', FQ]; if(c.meta_tipo==='base'){ cab.push('Base'); fm.push(FM); }
+    cab.push('Meta', 'Realizado', 'Atingido', 'Bateu a meta'); fm.push(FM, FM, FP, '');
+    if(!R.fechada){ cab.push('Projeção / meta'); fm.push(FP); }
+    cab.push('Bônus por peça', 'Bônus extra por peça'); fm.push(FR, FR);
+    if(P.temBon){ cab.push(fech ? 'Prêmio a pagar' : 'Prêmio garantido'); fm.push(FR); if(!R.fechada){ cab.push('Prêmio previsto no fim'); fm.push(FR); } }
+    var dados = R.segs.map(function(g, i){ var l = P.L[i], r = [g.nome, (g.produtos||[]).length]; if(c.meta_tipo==='base') r.push(nz(l.b));
+      r.push(nz(l.mt), l.v, l.mt ? l.v/l.mt : '', sn(l.ok)); if(!R.fechada) r.push(l.mt && P.fat!==null ? l.v*P.fat/l.mt : '');
+      r.push(+g.bonus || '', g.extra && +g.extra.bonus || ''); if(P.temBon){ r.push(l.gar); if(!R.fechada) r.push(l.prev); } return r; });
+    var tot = cab.map(function(h, k){ if(k===0) return 'TOTAL'; if(/^(Base|Meta|Realizado|Prêmio)/.test(h) && fm[k]!==FP) return dados.reduce(function(t, l){ return t + (+l[k]||0); }, 0); return ''; });
+    aba('Linhas', cab, fm, dados, [30, 10].concat(cab.slice(2).map(function(){ return 15; })), tot);
+  }
+  function abaUnid(){
+    if(!R.U) return;
+    var NV = {canal:'Canal', loja:'Loja', divisao:'Divisão'}[R.U.nv], cab = [NV], fm = [''];
+    if(R.U.nv==='divisao'){ cab.push('Lojas'); fm.push(''); }
+    if(c.meta_tipo==='base'){ cab.push('Base'); fm.push(FM); }
+    cab.push('Meta', 'Realizado', 'Atingido', 'Bateu a meta'); fm.push(FM, FM, FP, '');
+    if(!R.fechada){ cab.push('Projeção / meta'); fm.push(FP); }
+    if(P.temBon){ cab.push(fech ? 'Prêmio a pagar' : 'Prêmio garantido'); fm.push(FR); if(!R.fechada){ cab.push('Prêmio previsto no fim'); fm.push(FR); } }
+    var dados = R.U.us.map(function(u, k){ var pr = P.U[k] || {gar:0, prev:0}, r = [u.nome];
+      if(R.U.nv==='divisao') r.push(u.ids.map(function(id){ return dimNome('loja', id); }).join(', '));
+      if(c.meta_tipo==='base') r.push(u.b);
+      r.push(nz(u.mt), u.v, u.mt ? u.v/u.mt : '', sn(u.mt ? u.v >= u.mt : null)); if(!R.fechada) r.push(u.mt && P.fat!==null ? u.v*P.fat/u.mt : '');
+      if(P.temBon){ r.push(pr.gar); if(!R.fechada) r.push(pr.prev); } return r; });
+    aba('Por '+NV.toLowerCase(), cab, fm, dados, [26].concat(cab.slice(1).map(function(h){ return h==='Lojas' ? 40 : 15; })));
+  }
+  if(fech){ abaVend(); abaGest(); abaLinhas(); abaUnid(); }
+  else { abaLinhas(); abaUnid(); abaVend(); abaGest(); }
+  // dia a dia
+  var acum = 0, mAc = 0, dd = R.dias.map(function(x){ if(x.feito) acum += x.v; mAc += R.meta ? R.meta*x.p/R.pTot : 0;
+    return [x.d, ['dom','seg','ter','qua','qui','sex','sáb'][x.d.getDay()], x.p, x.feito ? x.v : '', x.feito ? acum : '', R.meta ? mAc : '', x.feito && R.meta ? acum - mAc : '']; });
+  aba('Dia a dia', ['Data', 'Dia', 'Peso do dia', 'Realizado no dia', 'Acumulado', 'Meta acumulada', 'Diferença'], [FD, '', '0.00', FM, FM, FM, FM], dd, [12, 6, 11, 16, 16, 16, 16]);
+  // lojas e produtos
+  var tl = R.lj.reduce(function(t, o){ return t + o.v; }, 0) || 1, cr = 1+(+c.cresc||0)/100;
+  if(c.meta_tipo==='base') aba('Lojas', ['Loja', 'Realizado', 'Base', 'Meta', 'Atingido'], ['', FM, FM, FM, FP], R.lj.map(function(o){ var mt = o.b ? o.b*cr : 0; return [o.nome, o.v, o.b||0, mt || '', mt ? o.v/mt : '']; }), [30, 16, 16, 16, 12]);
+  else aba('Lojas', ['Loja', 'Realizado', 'Participação'], ['', FM, FP], R.lj.map(function(o){ return [o.nome, o.v, o.v/tl]; }), [30, 16, 14]);
+  if(!fech){
+    var pc = ['Produto', 'Realizado'], pf = ['', FM]; if(m!=='qtd'){ pc.push('Peças'); pf.push(FQ); } if(c.meta_tipo==='base'){ pc.push('Base', 'Variação'); pf.push(FM, FP); }
+    aba('Produtos (top 40)', pc, pf, R.pr.map(function(o){ var l = [o.nome, o.v]; if(m!=='qtd') l.push(o.q); if(c.meta_tipo==='base') l.push(o.b||0, o.b > 0 ? o.v/o.b-1 : ''); return l; }), [60, 16, 12, 16, 12]);
+  }
+  var arq = (fech ? 'campanha_fechamento_' : 'campanha_acompanhamento_') + String(c.nome).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) + '_' + isoDia(hoje);
+  X.writeFile(wb, arq+'.xlsx');
+  toast((fech ? (previa ? 'Prévia do fechamento' : 'Fechamento') : 'Acompanhamento')+' baixado em Excel.');
 }
 /* ---------- cadastro ---------- */
 function cpNovaEd(c){
@@ -13112,6 +13241,7 @@ function cpLigar(){
   document.getElementById('cpXls').addEventListener('change', function(){ var fl = this.files && this.files[0]; this.value = ''; if(fl) cpImportarXls(fl); });
   document.getElementById('cpPainel').addEventListener('click', function(ev){ var b = ev.target.closest('[data-cpa]'); if(!b) return;
     var c = CP.lista.filter(function(x){ return x.id===CP.sel; })[0]; if(!c) return;
+    if(b.getAttribute('data-cpa')==='xa' || b.getAttribute('data-cpa')==='xf'){ cpRelatorio(b.getAttribute('data-cpa'), b); return; }
     if(b.getAttribute('data-cpa')==='ed'){ cpAbrir(c); return; }
     if(b.getAttribute('data-ok')!=='1'){ b.setAttribute('data-ok', '1'); b.textContent = 'Confirmar exclusão'; b.classList.add('perigo'); setTimeout(function(){ if(b.isConnected){ b.removeAttribute('data-ok'); b.textContent = 'Excluir'; b.classList.remove('perigo'); } }, 4000); return; }
     window.__NC_rpc('bi_campanha_excluir', {p_id:c.id}).then(function(){ CP.lista = null; CP.sel = null; renderCampanhas(); toast('Campanha excluída.'); })
