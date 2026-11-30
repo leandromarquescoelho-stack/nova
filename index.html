@@ -11275,6 +11275,7 @@ function acProd(id){ var p = PRODINFO[id]; if(!p) return '#'+id; var n = String(
 function acNomeK(dim, k){ return dim==='produto' ? acProd(k) : dimNome(dim, k); }
 function acPainel(){
   var box = document.getElementById('vpBody'); if(!box) return;
+  vhLigar();   // botões do painel (troca de visual, Atualizar, Tela cheia) e da barra do Acompanhamento: ligados também quando a tela abre direto neste visual
   vpVisMarcar();
   var vel = document.getElementById('vhModoPainel'); if(vel && !(vpFsEl()===vel || vel.classList.contains('vp-full'))) vpZSet(vel, '');   // sem o zoom que sobrou do visual anterior
   var c = acCfg(), P = acPeriodo(c), temC = !!P.pini;
@@ -11503,7 +11504,7 @@ function acExcluir(){
   if(AC.delOk!==e.id){ AC.delOk = e.id; msg.innerHTML = '<span class="vh-dn">Clique em Excluir de novo para apagar "'+escapeHtml(e.nome)+'" para todos.</span>'; return; }
   AC.delOk = null; msg.textContent = 'Excluindo…';
   window.__NC_rpc('bi_acomp_excluir', {p_id:e.id}).then(function(){
-    AC.lista = null; var c = acCfg(); if(c.id===e.id){ c.id = null; acGuardar(); }
+    AC.lista = null; var c = acCfg(); if(c.id===e.id){ AC.cfg = acPadrao(); AC.cfg.per = c.per; AC.cfg.cmp = c.cmp; AC.cfg.dim = c.dim; AC.cfg.reg = c.reg; acGuardar(); }
     document.getElementById('acJan').hidden = true; toast('Acompanhamento excluído.'); acPainel();
   }).catch(function(x){ msg.innerHTML = '<span class="vh-dn">Não foi possível excluir: '+escapeHtml(String((x && x.message) || x))+'</span>'; });
 }
