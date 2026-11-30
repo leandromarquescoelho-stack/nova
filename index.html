@@ -566,6 +566,7 @@ body.vp-full-on{overflow:hidden;}
 .ac-add{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:6px;} .ac-add input[type=text]{flex:1; min-width:160px; margin:0; font:inherit; font-size:13px; padding:7px 9px; border:1px solid var(--border-strong); border-radius:8px; background:var(--surface-2, #1a1f27); color:var(--text);}
 .ac-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; max-height:160px; overflow:auto;} .ac-up{cursor:pointer;}
 .ac-rh{display:flex; gap:8px; margin-bottom:6px;} .ac-rh input{flex:0 1 160px; font:inherit; font-size:13px; padding:6px 8px; border:1px solid var(--border-strong); border-radius:8px; background:var(--surface-2, #1a1f27); color:var(--text);} .ac-lj{display:block; font-size:10.5px; color:var(--text-muted); font-weight:400;}
+.u-aba.ac-exc{border-color:var(--bad, #ef4444); color:var(--bad, #ef4444); background:transparent;}
 .ac-acts{display:flex; gap:8px; align-items:center; margin-top:10px;}
 @media (max-width:1100px){ .ac-kpis{grid-template-columns:repeat(3, minmax(0,1fr));} .ac-l1{grid-template-columns:minmax(0,1fr);} }
 @media (max-width:640px){ .ac-kpis{grid-template-columns:repeat(2, minmax(0,1fr));} }
@@ -11224,19 +11225,20 @@ var AC_PER = [['mes','Mês atual'],['mesant','Mês anterior'],['d7','Últimos 7 
 var AC_CMP = [['ant','Período anterior'],['ano','Mesmo período do ano passado'],['nao','Sem comparação']];
 function acNomeDim(k){ var d = AC_DIMS.concat(AC_ITENS).filter(function(x){ return x[0]===k; })[0]; return d ? d[1] : k; }
 function acOpcoes(k){ return ((META.dims && META.dims[k]) || []).filter(function(x){ return x[1] && x[1]!=='N/D'; }); }
-function acPadrao(){ return {id:null, nome:'Novo acompanhamento', per:{tipo:'mes'}, cmp:'ant', dim:'loja', f:{}}; }
+function acPadrao(){ return {id:null, nome:'Novo acompanhamento', per:{tipo:'mes'}, cmp:'ant', dim:'loja', f:{}, fx:{}}; }
 function acCfg(){
   if(AC.cfg) return AC.cfg;
   var c = null; try{ c = JSON.parse(localStorage.getItem('nc_acomp_cfg') || 'null'); }catch(e){}
   AC.cfg = c && typeof c==='object' && c.per ? c : acPadrao();
   if(!AC.cfg.f || typeof AC.cfg.f!=='object') AC.cfg.f = {};
+  if(!AC.cfg.fx || typeof AC.cfg.fx!=='object') AC.cfg.fx = {};
   return AC.cfg;
 }
 function acGuardar(){ try{ localStorage.setItem('nc_acomp_cfg', JSON.stringify(AC.cfg)); }catch(e){} }
 function acSalvo(id){ return (AC.lista || []).filter(function(a){ return a.id===id; })[0] || null; }
-function acChave(c){ return JSON.stringify([c.nome, c.per, c.cmp, c.dim, c.f, c.reg || []]); }
-function acMudou(){ var c = acCfg(), s = c.id ? acSalvo(c.id) : null; return !s || acChave(c)!==acChave({nome:s.nome, per:(s.cfg||{}).per, cmp:(s.cfg||{}).cmp, dim:(s.cfg||{}).dim, f:s.f||{}, reg:(s.cfg||{}).reg}); }
-function acDeSalvo(s){ var g = s.cfg || {}; return {id:s.id, nome:s.nome, per:g.per || {tipo:'mes'}, cmp:g.cmp || 'ant', dim:g.dim || 'loja', reg:JSON.parse(JSON.stringify(g.reg || [])), f:JSON.parse(JSON.stringify(s.f || {}))}; }
+function acChave(c){ return JSON.stringify([c.nome, c.per, c.cmp, c.dim, c.f, c.reg || [], c.fx || {}]); }
+function acMudou(){ var c = acCfg(), s = c.id ? acSalvo(c.id) : null; return !s || acChave(c)!==acChave({nome:s.nome, per:(s.cfg||{}).per, cmp:(s.cfg||{}).cmp, dim:(s.cfg||{}).dim, f:s.f||{}, reg:(s.cfg||{}).reg, fx:(s.cfg||{}).fx || {}}); }
+function acDeSalvo(s){ var g = s.cfg || {}; return {id:s.id, nome:s.nome, per:g.per || {tipo:'mes'}, cmp:g.cmp || 'ant', dim:g.dim || 'loja', reg:JSON.parse(JSON.stringify(g.reg || [])), fx:JSON.parse(JSON.stringify(g.fx || {})), f:JSON.parse(JSON.stringify(s.f || {}))}; }
 // datas do período e da comparação
 function acD(s){ return new Date(String(s).slice(0,10)+'T12:00:00'); }
 function acMais(s, n){ var d = acD(s); d.setDate(d.getDate()+n); return isoDia(d); }
@@ -11257,10 +11259,11 @@ function acPeriodo(c){
 }
 function acBR(s){ return s ? s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(2,4) : ''; }
 function acPerTxt(P){ return acBR(P.ini)+' a '+acBR(P.fim); }
-function acFiltrosTxt(f){
+function acFiltrosTxt(f, fx){
   var p = [];
   AC_ITENS.forEach(function(d){ var v = f[d[0]]; if(v && v.length) p.push(d[1]+': '+v.slice(0,4).map(function(id){ return dimNome(d[0], id); }).join(', ')+(v.length>4 ? ' e mais '+(v.length-4) : '')); });
   if(f.produto && f.produto.length) p.push(f.produto.length+' produto'+(f.produto.length>1?'s':''));
+  if(fx) AC_ITENS.forEach(function(d){ var v = fx[d[0]]; if(v && v.length) p.push('exceto '+d[1].toLowerCase()+' '+v.slice(0,4).map(function(id){ return dimNome(d[0], id); }).join(', ')+(v.length>4 ? ' e mais '+(v.length-4) : '')); });
   return p.join(' · ') || 'todas as vendas do seu acesso';
 }
 function acListar(){
@@ -11284,8 +11287,9 @@ function acPainel(){
   if(!AC.catOk){ AC.catOk = true; carregarCatalogo().then(function(){ if(vpVisivel() && vpVis()===5) acPainel(); }).catch(function(){ AC.catOk = false; }); }
   document.getElementById('vpTit').textContent = 'Acompanhamento · '+c.nome;
   var cg = vhCarga();
-  document.getElementById('vpSub').textContent = acPerTxt(P)+(temC ? ' × '+acPerTxt({ini:P.pini, fim:P.pfim}) : '')+' · '+acFiltrosTxt(c.f)+' · '+(cargaLabel(cg) || 'Sem informação de carga');
-  var arg = {p:{f:c.f, ini:P.ini, fim:P.fim, pini:P.pini, pfim:P.pfim, dim:c.dim==='regiao' ? 'emitente' : c.dim}}, k = JSON.stringify(arg);
+  document.getElementById('vpSub').textContent = acPerTxt(P)+(temC ? ' × '+acPerTxt({ini:P.pini, fim:P.pfim}) : '')+' · '+acFiltrosTxt(c.f, c.fx)+' · '+(cargaLabel(cg) || 'Sem informação de carga');
+  var temX = Object.keys(c.fx || {}).some(function(k){ return (c.fx[k]||[]).length; });
+  var arg = {p:{f:c.f, ini:P.ini, fim:P.fim, pini:P.pini, pfim:P.pfim, dim:c.dim==='regiao' ? 'emitente' : c.dim}}; if(temX) arg.p.fx = c.fx; var k = JSON.stringify(arg);
   var bar = acBarra(c, P);
   if(AC.k!==k){
     AC.k = k; AC.D = null; AC.erro = null; AC.todos = {};
@@ -11295,7 +11299,7 @@ function acPainel(){
   if(AC.erro){ box.innerHTML = bar+'<p class="note-muted">'+escapeHtml(AC.erro)+'</p>'; return; }
   if(!AC.D){ box.innerHTML = bar+'<p class="note-muted status-txt">Carregando o acompanhamento…</p>'; return; }
   var PE = {ini:P.ini, fim:String(AC.D.fim || P.fim).slice(0,10), pini:P.pini, pfim:AC.D.pfim ? String(AC.D.pfim).slice(0,10) : P.pfim};
-  document.getElementById('vpSub').textContent = acPerTxt(PE)+(temC ? ' × '+acPerTxt({ini:PE.pini, fim:PE.pfim}) : '')+' · '+acFiltrosTxt(c.f)+' · '+(cargaLabel(cg) || 'Sem informação de carga');
+  document.getElementById('vpSub').textContent = acPerTxt(PE)+(temC ? ' × '+acPerTxt({ini:PE.pini, fim:PE.pfim}) : '')+' · '+acFiltrosTxt(c.f, c.fx)+' · '+(cargaLabel(cg) || 'Sem informação de carga');
   box.innerHTML = bar + acCorpo(c, PE, AC.D, P.fim);
 }
 function acBarra(c, P){
@@ -11379,7 +11383,7 @@ function acJanela(novo){
   if(!w){ w = document.createElement('div'); w.id = 'acJan'; w.className = 'bfnf-jan'; host.appendChild(w);
     w.addEventListener('click', function(e){
       if(e.target===w || e.target.closest('[data-acx]')){ w.hidden = true; return; }
-      var ch = e.target.closest('[data-ack]'); if(ch){ var kk = ch.getAttribute('data-ack'), id = +ch.getAttribute('data-acid'); AC.ed.f[kk] = (AC.ed.f[kk]||[]).filter(function(x){ return x!==id; }); if(!AC.ed.f[kk].length) delete AC.ed.f[kk]; acJanChips(); return; }
+      var ch = e.target.closest('[data-ack]'); if(ch){ var kk = ch.getAttribute('data-ack'), id = +ch.getAttribute('data-acid'), F = ch.hasAttribute('data-acx2') ? AC.ed.fx : AC.ed.f; F[kk] = (F[kk]||[]).filter(function(x){ return x!==id; }); if(!F[kk].length) delete F[kk]; acJanChips(); return; }
       if(e.target.closest('#acAdd')) acJanAdd();
       var rl = e.target.closest('[data-acrl]'); if(rl){ acRegLer(); var g = AC.ed.reg[+rl.closest('[data-acr]').getAttribute('data-acr')], lid = +rl.getAttribute('data-acrl'), ix = g.ids.indexOf(lid);
         if(ix<0){ AC.ed.reg.forEach(function(o){ o.ids = o.ids.filter(function(x){ return x!==lid; }); }); g.ids.push(lid); } else g.ids.splice(ix, 1); acRegDesenhar(); return; }
@@ -11388,7 +11392,7 @@ function acJanela(novo){
       if(e.target.closest('#acAplicar')) acJanOk(false);
       if(e.target.closest('#acGravar')) acJanOk(true);
       if(e.target.closest('#acExcluir')) acExcluir();
-      if(e.target.closest('#acLimpa')){ AC.ed.f = {}; document.getElementById('acProdT').value = ''; acJanChips(); }
+      if(e.target.closest('#acLimpa')){ AC.ed.f = {}; AC.ed.fx = {}; document.getElementById('acProdT').value = ''; acJanChips(); }
     });
     w.addEventListener('change', function(e){
       if(e.target.id==='acKd') acJanLista();
@@ -11400,12 +11404,13 @@ function acJanela(novo){
   var c = novo ? acPadrao() : acCfg();
   AC.ed = JSON.parse(JSON.stringify(c)); if(novo){ var a = acCfg(); AC.ed.per = a.per; AC.ed.cmp = a.cmp; AC.ed.dim = a.dim; AC.ed.reg = JSON.parse(JSON.stringify(a.reg || [])); }
   if(!AC.ed.reg) AC.ed.reg = [];
+  if(!AC.ed.fx) AC.ed.fx = {};
   var pode = cpPode();
   w.hidden = false;
   w.innerHTML = '<div class="bfnf-box ac-box" role="dialog" aria-label="Itens do acompanhamento"><div class="bfnf-h"><b>'+(novo ? 'Novo acompanhamento' : 'Itens do acompanhamento')+'</b><button type="button" class="bfnf-x" data-acx="1" aria-label="Fechar">&times;</button></div>' +
     '<label class="ac-lb">Nome<input type="text" id="acNome" maxlength="120" value="'+escapeHtml(novo ? '' : c.nome)+'" placeholder="Ex.: Amortecedores Cofap"></label>' +
-    '<div class="ac-lb">Itens acompanhados <span class="note-muted">(marcas, grupos, grupos de peças, lojas…; sem itens = todas as vendas do seu acesso. Itens do mesmo tipo se somam; tipos diferentes se cruzam: marca Cofap + grupo Amortecedor = amortecedores Cofap)</span>' +
-    '<div class="ac-add"><select id="acKd" class="fsel">'+AC_ITENS.map(function(x){ return '<option value="'+x[0]+'">'+x[1]+'</option>'; }).join('')+'</select><input type="text" id="acKv" list="acKl" placeholder="Digite e escolha…" autocomplete="off"><datalist id="acKl"></datalist><button type="button" class="tbtn" id="acAdd">Adicionar</button></div>' +
+    '<div class="ac-lb">Itens acompanhados <span class="note-muted">(marcas, grupos, grupos de peças, lojas…; sem itens = todas as vendas do seu acesso. Itens do mesmo tipo se somam; tipos diferentes se cruzam: marca Cofap + grupo Amortecedor = amortecedores Cofap. Escolha "Exceto" para tirar valores, ex.: exceto grupo de cliente Concessionária)</span>' +
+    '<div class="ac-add"><select id="acKm" class="fsel" title="Somente esses ou todos exceto esses"><option value="">Somente</option><option value="x">Exceto</option></select><select id="acKd" class="fsel">'+AC_ITENS.map(function(x){ return '<option value="'+x[0]+'">'+x[1]+'</option>'; }).join('')+'</select><input type="text" id="acKv" list="acKl" placeholder="Digite e escolha…" autocomplete="off"><datalist id="acKl"></datalist><button type="button" class="tbtn" id="acAdd">Adicionar</button></div>' +
     '<div class="ac-chips" id="acChips"></div></div>' +
     '<label class="ac-lb">Códigos de produtos <span class="note-muted" id="acProdN"></span><textarea id="acProdT" rows="3" placeholder="Cole ou digite os códigos, separados por espaço, vírgula ou linha">'+escapeHtml((c.f.produto||[]).map(function(id){ return (PRODINFO[id]||{}).pn || ''; }).filter(Boolean).join(' '))+'</textarea></label>' +
     '<div class="ac-add"><label class="tbtn ac-up">Subir planilha (Excel ou CSV)<input type="file" id="acArq" accept=".xlsx,.xls,.xlsb,.csv" hidden></label><span class="note-muted" style="font-size:12px;">Procura os códigos de produto em todas as abas; sem códigos, procura nomes do tipo escolhido acima (ex.: marcas).</span></div>' +
@@ -11444,6 +11449,7 @@ function acJanLista(){ var k = document.getElementById('acKd').value; document.g
 function acJanChips(){
   var ch = [];
   AC_ITENS.forEach(function(d){ (AC.ed.f[d[0]]||[]).forEach(function(id){ ch.push('<button type="button" class="u-aba" aria-pressed="true" data-ack="'+d[0]+'" data-acid="'+id+'" title="Remover">'+escapeHtml(d[1]+': '+dimNome(d[0], id))+'<span class="ra-x">×</span></button>'); }); });
+  AC_ITENS.forEach(function(d){ (AC.ed.fx[d[0]]||[]).forEach(function(id){ ch.push('<button type="button" class="u-aba ac-exc" aria-pressed="true" data-acx2="1" data-ack="'+d[0]+'" data-acid="'+id+'" title="Remover">'+escapeHtml('Exceto '+d[1].toLowerCase()+': '+dimNome(d[0], id))+'<span class="ra-x">×</span></button>'); }); });
   document.getElementById('acChips').innerHTML = ch.join('') || '<span class="note-muted" style="font-size:12px;">Nenhum item escolhido.</span>';
 }
 function acJanConta(){ var el = document.getElementById('acProdN'); if(!el) return; var r = cpLerProdutos('acProdT'); el.textContent = r.ok.length || r.nao.length ? '('+r.ok.length+' no cadastro'+(r.nao.length ? ', '+r.nao.length+' não encontrado'+(r.nao.length>1?'s':'') : '')+')' : ''; }
@@ -11452,7 +11458,9 @@ function acJanAdd(){
   if(!v) return;
   var id = null; acOpcoes(k).some(function(x){ if(String(x[1]).toUpperCase()===v.toUpperCase()){ id = x[0]; return true; } return false; });
   if(id===null){ msg.innerHTML = '<span class="vh-dn">'+escapeHtml(acNomeDim(k))+' "'+escapeHtml(v)+'" não encontrado.</span>'; return; }
-  var a = AC.ed.f[k] = AC.ed.f[k] || []; if(a.indexOf(id)<0) a.push(id);
+  var exc = document.getElementById('acKm').value==='x', F = exc ? AC.ed.fx : AC.ed.f, O = exc ? AC.ed.f : AC.ed.fx;
+  var a = F[k] = F[k] || []; if(a.indexOf(id)<0) a.push(id);
+  if(O[k]){ O[k] = O[k].filter(function(x){ return x!==id; }); if(!O[k].length) delete O[k]; }   // não fica ao mesmo tempo em "somente" e "exceto"
   msg.textContent = ''; document.getElementById('acKv').value = ''; acJanChips();
 }
 // planilha: códigos de produto (como nas campanhas); sem nenhum, nomes do tipo escolhido (marca, grupo...)
@@ -11475,7 +11483,7 @@ function acImportar(fl){
       return;
     }
     if(nomes.length){
-      var a = AC.ed.f[k] = AC.ed.f[k] || []; nomes.forEach(function(id){ if(a.indexOf(id)<0) a.push(id); }); acJanChips();
+      var F = document.getElementById('acKm').value==='x' ? AC.ed.fx : AC.ed.f, a = F[k] = F[k] || []; nomes.forEach(function(id){ if(a.indexOf(id)<0) a.push(id); }); acJanChips();
       msg.innerHTML = '<span class="vh-up">'+nomes.length+' ite'+(nomes.length>1?'ns':'m')+' do tipo '+escapeHtml(acNomeDim(k))+' encontrado'+(nomes.length>1?'s':'')+' em '+escapeHtml(fl.name)+'.</span>';
       return;
     }
@@ -11496,7 +11504,7 @@ function acJanOk(gravar){
 function confirmarNao(nao){ var ok = AC.naoOk===nao.join(' '); AC.naoOk = null; return ok; }
 function acGravar(e, msg, fim){
   if(msg) msg.textContent = 'Salvando…';
-  window.__NC_rpc('bi_acomp_gravar', {p:{id:e.id || null, nome:e.nome, cfg:{per:e.per, cmp:e.cmp, dim:e.dim, reg:e.reg || []}, f:e.f}}).then(function(id){
+  window.__NC_rpc('bi_acomp_gravar', {p:{id:e.id || null, nome:e.nome, cfg:{per:e.per, cmp:e.cmp, dim:e.dim, reg:e.reg || [], fx:e.fx || {}}, f:e.f}}).then(function(id){
     e.id = +id; AC.cfg = e; acGuardar(); AC.lista = null; toast('Acompanhamento "'+e.nome+'" salvo.'); if(fim) fim(); acPainel();
   }).catch(function(x){ var m = String((x && x.message) || x); if(msg) msg.innerHTML = '<span class="vh-dn">'+escapeHtml(/bi_acomp_gravar|schema cache/i.test(m) ? 'O banco ainda não tem o Acompanhamento (rode o SQL acompanhamento.sql).' : 'Não foi possível salvar: '+m)+'</span>'; else toast('Não foi possível salvar: '+m); });
 }
@@ -11536,7 +11544,7 @@ function acExcel(bt){
   bt.disabled = true;
   carregarXlsx().then(function(X){
     var wb = X.utils.book_new(), temC = !!R.P.pini, FR = '"R$" #,##0.00', FQ = '#,##0', FP = '0.0%';
-    var topo = [['Acompanhamento: '+R.c.nome], ['Período: '+acPerTxt(R.P)+(temC ? ' · comparação: '+acPerTxt({ini:R.P.pini, fim:R.P.pfim}) : '')], ['Itens: '+acFiltrosTxt(R.c.f)]];
+    var topo = [['Acompanhamento: '+R.c.nome], ['Período: '+acPerTxt(R.P)+(temC ? ' · comparação: '+acPerTxt({ini:R.P.pini, fim:R.P.pfim}) : '')], ['Itens: '+acFiltrosTxt(R.c.f, R.c.fx)]];
     var pct = function(a, b){ return b > 0 ? a/b-1 : ''; }, mg = function(f, l){ return f > 0 ? l/f : ''; };
     function aba(nome, cab, fm, dados){
       var aoa = topo.concat([[]], [cab], dados), h0 = topo.length + 1, ws = X.utils.aoa_to_sheet(aoa);
