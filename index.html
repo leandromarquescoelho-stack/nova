@@ -11276,6 +11276,7 @@ function acNomeK(dim, k){ return dim==='produto' ? acProd(k) : dimNome(dim, k); 
 function acPainel(){
   var box = document.getElementById('vpBody'); if(!box) return;
   vpVisMarcar();
+  var vel = document.getElementById('vhModoPainel'); if(vel && !(vpFsEl()===vel || vel.classList.contains('vp-full'))) vpZSet(vel, '');   // sem o zoom que sobrou do visual anterior
   var c = acCfg(), P = acPeriodo(c), temC = !!P.pini;
   acListar();
   if(!AC.catOk){ AC.catOk = true; carregarCatalogo().then(function(){ if(vpVisivel() && vpVis()===5) acPainel(); }).catch(function(){ AC.catOk = false; }); }
