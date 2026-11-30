@@ -15793,7 +15793,13 @@ if(supa){
     var tent = 0;
     var vai = function(){
       return Promise.resolve(_rpcOrig(fn, args, opt)).catch(function(err){ return {data:null, error:{message:String(err && err.message || err)}, status:0}; }).then(function(r){
-        if(tent < 2 && rpcTransitorio(r)){ tent++; return new Promise(function(ok){ setTimeout(ok, 1200*tent + Math.random()*600); }).then(vai); }
+        if(tent < 2 && rpcTransitorio(r)){
+          tent++;
+          // tempo esgotado no banco = servidor ocupado: espera mais (10 a 20 s, sorteado) para as telas não voltarem todas juntas
+          var esgotou = r.error && (r.error.code==='57014' || /statement timeout|canceling statement/i.test(String(r.error.message||'')));
+          var espera = esgotou ? 10000 + Math.random()*10000 : 1200*tent + Math.random()*600;
+          return new Promise(function(ok){ setTimeout(ok, espera); }).then(vai);
+        }
         return r;
       });
     };
