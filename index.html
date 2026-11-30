@@ -549,7 +549,7 @@ body.vp-full-on{overflow:hidden;}
 .ac-bar{display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin:0 0 12px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface);}
 .ac-g{display:flex; flex-wrap:wrap; gap:6px; align-items:center;} .ac-r{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); font-weight:600;}
 .ac-bar input[type=date]{font:inherit; font-size:13px; padding:5px 7px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text);}
-.ac-bar .fsel{max-width:240px;} .tbtn.ac-sv{background:var(--vx-cy); color:#fff; border-color:transparent;} .tbtn.ac-del{color:var(--bad, #ef4444);}
+.ac-bar .fsel{max-width:240px;} .ac-bar #acSel{max-width:min(520px, 100%); min-width:280px; width:auto; font-size:13px;} .tbtn.ac-sv{background:var(--vx-cy); color:#fff; border-color:transparent;} .tbtn.ac-del{color:var(--bad, #ef4444);}
 .ac-av{font-size:12px; color:var(--warn, #f59e0b); margin:-4px 0 8px;}
 .ac-kpis{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:var(--vp-gap, 12px); margin-bottom:var(--vp-gap, 12px);}
 .ac-l1{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:var(--vp-gap, 12px); margin-bottom:var(--vp-gap, 12px);}
@@ -11310,7 +11310,7 @@ function acBarra(c, P){
   var cmp = '<select id="acCmp" class="fsel" title="Comparar com">'+AC_CMP.map(function(x){ return '<option value="'+x[0]+'"'+(x[0]===(c.cmp||'ant') ? ' selected' : '')+'>'+x[1]+'</option>'; }).join('')+'</select>';
   var dim = '<select id="acDim" class="fsel" title="Acompanhar por">'+AC_DIMS.map(function(x){ return '<option value="'+x[0]+'"'+(x[0]===c.dim ? ' selected' : '')+'>'+x[1]+'</option>'; }).join('')+'</select>';
   var pode = cpPode(), mud = acMudou();
-  return '<div class="ac-bar"><div class="ac-g"><span class="ac-r">Acompanhamento</span>'+sel+'<button type="button" class="tbtn" id="acItens" title="Nome e itens acompanhados (marcas, grupos, produtos...)">Itens…</button><button type="button" class="tbtn" id="acNovo">Novo</button></div>' +
+  return '<div class="ac-bar"><div class="ac-g"><span class="ac-r">Acompanhamento</span>'+sel+'<button type="button" class="tbtn" id="acItens" title="Nome, itens acompanhados (marcas, grupos, produtos...), exceções e regiões">Detalhes</button><button type="button" class="tbtn" id="acNovo">Novo</button></div>' +
     '<div class="ac-g"><span class="ac-r">Período</span>'+per+'</div><div class="ac-g"><span class="ac-r">Comparar</span>'+cmp+'</div><div class="ac-g"><span class="ac-r">Acompanhar por</span>'+dim+'</div>' +
     '<div class="ac-g">'+(pode && mud ? '<button type="button" class="tbtn ac-sv" id="acSalvar" title="Salvar para todos que têm o visual">Salvar</button>' : '')+'<button type="button" class="tbtn" id="acXls" title="Baixar as tabelas em Excel">Excel</button></div></div>';
 }
@@ -11334,7 +11334,7 @@ function acCorpo(c, P, D, fimPedido){
   if(c.dim==='regiao'){   // regiões = grupos de emitentes (código que emitiu a NF)
     var RG = acRegioes(c), mR = {}, sR = {}, ordR = RG.map(function(r){ return r.nome; });
     RG.forEach(function(r){ r.ids.forEach(function(id){ mR[id] = r.nome; }); });
-    if(!RG.length) avR = '<div class="ac-av">'+(AC.div===undefined ? 'Carregando as regiões das lojas…' : 'A aba lojas da planilha não tem divisão (DIVISIONGM): monte as regiões em Itens… Por enquanto, a tabela mostra os emitentes.')+'</div>';
+    if(!RG.length) avR = '<div class="ac-av">'+(AC.div===undefined ? 'Carregando as regiões das lojas…' : 'A aba lojas da planilha não tem divisão (DIVISIONGM): monte as regiões em Detalhes Por enquanto, a tabela mostra os emitentes.')+'</div>';
     else { G.forEach(function(o){ var nm = mR[o.k] || 'Sem região', x = sR[nm] = sR[nm] || {n:nm, f:0, q:0, l:0, pf:0, pq:0, pl:0, lj:[]};
         ['f','q','l','pf','pq','pl'].forEach(function(z){ x[z] += o[z]; }); x.lj.push(o.n); });
       G = Object.keys(sR).map(function(k){ return sR[k]; }).sort(function(a, b){ var ia = ordR.indexOf(a.n), ib = ordR.indexOf(b.n); return (ia<0?99:ia) - (ib<0?99:ib); }); }
@@ -11407,7 +11407,7 @@ function acJanela(novo){
   if(!AC.ed.fx) AC.ed.fx = {};
   var pode = cpPode();
   w.hidden = false;
-  w.innerHTML = '<div class="bfnf-box ac-box" role="dialog" aria-label="Itens do acompanhamento"><div class="bfnf-h"><b>'+(novo ? 'Novo acompanhamento' : 'Itens do acompanhamento')+'</b><button type="button" class="bfnf-x" data-acx="1" aria-label="Fechar">&times;</button></div>' +
+  w.innerHTML = '<div class="bfnf-box ac-box" role="dialog" aria-label="Itens do acompanhamento"><div class="bfnf-h"><b>'+(novo ? 'Novo acompanhamento' : 'Detalhes do acompanhamento')+'</b><button type="button" class="bfnf-x" data-acx="1" aria-label="Fechar">&times;</button></div>' +
     '<label class="ac-lb">Nome<input type="text" id="acNome" maxlength="120" value="'+escapeHtml(novo ? '' : c.nome)+'" placeholder="Ex.: Amortecedores Cofap"></label>' +
     '<div class="ac-lb">Itens acompanhados <span class="note-muted">(marcas, grupos, grupos de peças, lojas…; sem itens = todas as vendas do seu acesso. Itens do mesmo tipo se somam; tipos diferentes se cruzam: marca Cofap + grupo Amortecedor = amortecedores Cofap. Escolha "Exceto" para tirar valores, ex.: exceto grupo de cliente Concessionária)</span>' +
     '<div class="ac-add"><select id="acKm" class="fsel" title="Somente esses ou todos exceto esses"><option value="">Somente</option><option value="x">Exceto</option></select><select id="acKd" class="fsel">'+AC_ITENS.map(function(x){ return '<option value="'+x[0]+'">'+x[1]+'</option>'; }).join('')+'</select><input type="text" id="acKv" list="acKl" placeholder="Digite e escolha…" autocomplete="off"><datalist id="acKl"></datalist><button type="button" class="tbtn" id="acAdd">Adicionar</button></div>' +
