@@ -10078,6 +10078,9 @@ function vxHoje(){
       if(vhAtivo()) vxHoje();
     }).catch(function(e){
       if(VH.pend!==key) return; VH.pend = null;
+      var sess = /jwt|401|expired|not authenticated|sem acesso/i.test(String(e && (e.message||e.code||e)));
+      VH.erroAte = Date.now() + (sess ? 5*60000 : 60000);   // sessão vencida: tenta de novo em 5 min; outro erro: em 1 min
+      if(sess && VH.d && VH.d.dia){ toast('Sua sessão expirou. Entre de novo para atualizar o painel.'); return; }
       document.getElementById('vhKpis').innerHTML = '<p class="note-muted">'+(/bi_vendas_hoje|schema cache|does not exist/i.test(String(e && (e.message||e))) ? 'O banco ainda não tem a consulta de Vendas Hoje (rode o SQL vendas_hoje.sql).' : 'Não foi possível carregar as vendas do dia.')+'</p>';
     });
     return;
@@ -10566,7 +10569,9 @@ setInterval(function(){
   }
   if(falta<=0) vpChecar(false);
   // passou da meia-noite com a tela aberta: busca o novo dia
-  if(VH.d && VH.d.dia && !VH.pend && String(VH.d.dia).slice(0,10)!==isoDia(agora)){ VH.key = null; vxHoje(); }
+  // (o dia esperado segue a trava dos visuais BF; depois de um erro espera antes de tentar de novo, para não repetir a consulta a cada segundo)
+  var esp = isoDia(agora); if(esp > BF_FIM && (vpVis()===2 || vpVis()===4)) esp = BF_FIM;
+  if(VH.d && VH.d.dia && !VH.pend && String(VH.d.dia).slice(0,10)!==esp && Date.now() >= (VH.erroAte||0)){ VH.key = null; vxHoje(); }
 }, 1000);
 function vpFsEl(){ return document.fullscreenElement || document.webkitFullscreenElement || null; }
 function vpTelaMarca(){
@@ -15000,6 +15005,8 @@ async function loadProfileAndLogin(authUser){
 }
 document.getElementById('logoutBtn').addEventListener('click', async function(){
   if(supa){ try{ await supa.auth.signOut(); }catch(ex){} }
+  // apaga do navegador as consultas guardadas (cache do Egress): o próximo usuário não vê os dados de quem saiu
+  try{ await new Promise(function(ok){ var q = indexedDB.deleteDatabase('nc_consultas'); q.onsuccess = q.onerror = q.onblocked = function(){ ok(); }; setTimeout(ok, 1500); }); }catch(ex){}
   // recarrega a página: descarta da memória os dados do usuário que saiu
   try{ window.location.reload(); }catch(ex){}
 });
