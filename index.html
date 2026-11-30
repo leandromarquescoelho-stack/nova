@@ -11282,7 +11282,7 @@ function acPainel(){
   document.getElementById('vpTit').textContent = 'Acompanhamento · '+c.nome;
   var cg = vhCarga();
   document.getElementById('vpSub').textContent = acPerTxt(P)+(temC ? ' × '+acPerTxt({ini:P.pini, fim:P.pfim}) : '')+' · '+acFiltrosTxt(c.f)+' · '+(cargaLabel(cg) || 'Sem informação de carga');
-  var arg = {p:{f:c.f, ini:P.ini, fim:P.fim, pini:P.pini, pfim:P.pfim, dim:c.dim==='regiao' ? 'loja' : c.dim}}, k = JSON.stringify(arg);
+  var arg = {p:{f:c.f, ini:P.ini, fim:P.fim, pini:P.pini, pfim:P.pfim, dim:c.dim==='regiao' ? 'emitente' : c.dim}}, k = JSON.stringify(arg);
   var bar = acBarra(c, P);
   if(AC.k!==k){
     AC.k = k; AC.D = null; AC.erro = null; AC.todos = {};
@@ -11322,12 +11322,12 @@ function acCorpo(c, P, D, fimPedido){
     acKpi('#14b8a6', 'Clientes atendidos', fmtUn(t[5]), (temC ? vhVs(acVs(t[5], tp[5]))+' · antes '+fmtUn(tp[5]) : '')+'<br>Preço médio '+(q > 0 ? fmtMoney2(f/q) : '—')) + '</div>';
   var gr = acGrafico(D, P, temC, c.cmp);
   var nomeG = acNomeDim(c.dim);
-  var G = (D.g || []).map(function(r){ return {k:r[0], n:acNomeK(c.dim==='regiao' ? 'loja' : c.dim, r[0]), f:c2(r[1]||0), q:+r[2]||0, l:c2(r[3]||0), pf:c2(r[4]||0), pq:+r[5]||0, pl:c2(r[6]||0)}; });
+  var G = (D.g || []).map(function(r){ return {k:r[0], n:acNomeK(c.dim==='regiao' ? 'emitente' : c.dim, r[0]), f:c2(r[1]||0), q:+r[2]||0, l:c2(r[3]||0), pf:c2(r[4]||0), pq:+r[5]||0, pl:c2(r[6]||0)}; });
   var avR = '';
-  if(c.dim==='regiao'){   // regiões = grupos de lojas definidos no acompanhamento (Itens…)
+  if(c.dim==='regiao'){   // regiões = grupos de emitentes (código que emitiu a NF)
     var RG = acRegioes(c), mR = {}, sR = {}, ordR = RG.map(function(r){ return r.nome; });
     RG.forEach(function(r){ r.ids.forEach(function(id){ mR[id] = r.nome; }); });
-    if(!RG.length) avR = '<div class="ac-av">'+(AC.div===undefined ? 'Carregando as regiões das lojas…' : 'A aba lojas da planilha não tem divisão (DIVISIONGM) nas lojas: monte as regiões em Itens… Por enquanto, a tabela mostra as lojas.')+'</div>';
+    if(!RG.length) avR = '<div class="ac-av">'+(AC.div===undefined ? 'Carregando as regiões das lojas…' : 'A aba lojas da planilha não tem divisão (DIVISIONGM): monte as regiões em Itens… Por enquanto, a tabela mostra os emitentes.')+'</div>';
     else { G.forEach(function(o){ var nm = mR[o.k] || 'Sem região', x = sR[nm] = sR[nm] || {n:nm, f:0, q:0, l:0, pf:0, pq:0, pl:0, lj:[]};
         ['f','q','l','pf','pq','pl'].forEach(function(z){ x[z] += o[z]; }); x.lj.push(o.n); });
       G = Object.keys(sR).map(function(k){ return sR[k]; }).sort(function(a, b){ var ia = ordR.indexOf(a.n), ib = ordR.indexOf(b.n); return (ia<0?99:ia) - (ib<0?99:ib); }); }
@@ -11406,7 +11406,7 @@ function acJanela(novo){
     '<div class="ac-chips" id="acChips"></div></div>' +
     '<label class="ac-lb">Códigos de produtos <span class="note-muted" id="acProdN"></span><textarea id="acProdT" rows="3" placeholder="Cole ou digite os códigos, separados por espaço, vírgula ou linha">'+escapeHtml((c.f.produto||[]).map(function(id){ return (PRODINFO[id]||{}).pn || ''; }).filter(Boolean).join(' '))+'</textarea></label>' +
     '<div class="ac-add"><label class="tbtn ac-up">Subir planilha (Excel ou CSV)<input type="file" id="acArq" accept=".xlsx,.xls,.xlsb,.csv" hidden></label><span class="note-muted" style="font-size:12px;">Procura os códigos de produto em todas as abas; sem códigos, procura nomes do tipo escolhido acima (ex.: marcas).</span></div>' +
-    '<div class="ac-lb">Regiões <span class="note-muted">(grupos de lojas para "Acompanhar por: Região")</span><div id="acRegs"></div><button type="button" class="tbtn" id="acRegAdd">+ Adicionar região</button></div>' +
+    '<div class="ac-lb">Regiões <span class="note-muted">(emitentes das NFs de cada região, para "Acompanhar por: Região")</span><div id="acRegs"></div><button type="button" class="tbtn" id="acRegAdd">+ Adicionar região</button></div>' +
     '<p class="bfnf-msg" id="acMsg"></p>' +
     '<div class="ac-acts">'+(pode && c.id && !novo ? '<button type="button" class="tbtn ac-del" id="acExcluir">Excluir</button>' : '')+'<button type="button" class="tbtn" id="acLimpa">Limpar itens</button><span style="flex:1"></span>' +
     '<button type="button" class="tbtn" id="acAplicar" title="Ver agora, só neste navegador">Ver</button>'+(pode ? '<button type="button" class="tbtn ac-sv" id="acGravar" title="Salvar para todos que têm o visual">Salvar</button>' : '')+'</div></div>';
@@ -11414,14 +11414,14 @@ function acJanela(novo){
   Promise.resolve(carregarCatalogo()).then(function(){ CP.pn = null; acJanConta(); }).catch(function(){});
   setTimeout(function(){ var i = document.getElementById(novo ? 'acNome' : 'acKv'); if(i) i.focus(); }, 30);
 }
-// regiões: as montadas no acompanhamento ou, sem elas, a divisão de cada loja na planilha (aba lojas, coluna DIVISIONGM)
+// regiões: todas as NFs emitidas pelos emitentes da região; as montadas no acompanhamento ou, sem elas, a divisão de cada loja na planilha (aba lojas, coluna DIVISIONGM)
 function acDivCarregar(){
   if(AC.div!==undefined || AC.divPend) return; AC.divPend = true;
   window.__NC_rpc('bi_lojas_divisao', {}).then(function(L){ AC.div = L || []; }).catch(function(){ AC.div = []; })
     .then(function(){ AC.divPend = false; if(vpVisivel() && vpVis()===5) acPainel(); acRegDesenhar(); });
 }
 function acRegPlanilha(){
-  var m = {}, ordem = [], ix = DIMI.loja || {};
+  var m = {}, ordem = [], ix = DIMI.emitente || {};
   (AC.div || []).forEach(function(r){ var dv = r[2] ? String(r[2]).trim().toUpperCase() : '', id = ix[r[0]]; if(!dv || id===undefined) return;
     if(!m[dv]){ m[dv] = {nome:dv, ids:[]}; ordem.push(dv); } if(m[dv].ids.indexOf(id)<0) m[dv].ids.push(id); });
   ordem.sort(function(a, b){ return a.localeCompare(b, 'pt-BR', {numeric:true}); });
@@ -11430,9 +11430,9 @@ function acRegPlanilha(){
 function acRegioes(c){ var r = (c.reg || []).filter(function(x){ return x.nome && x.ids && x.ids.length; }); if(r.length) return r; acDivCarregar(); return acRegPlanilha(); }
 function acRegLer(){ Array.prototype.forEach.call(document.querySelectorAll('#acRegs [data-acr]'), function(el){ var g = AC.ed.reg[+el.getAttribute('data-acr')]; if(g) g.nome = el.querySelector('[data-acrn]').value.trim(); }); }
 function acRegDesenhar(){
-  var box = document.getElementById('acRegs'); if(!box || !AC.ed) return; var lojas = acOpcoes('loja');
+  var box = document.getElementById('acRegs'); if(!box || !AC.ed) return; var lojas = acOpcoes('emitente');
   var pl = AC.ed.reg.length ? '' : (acDivCarregar(), acRegPlanilha());
-  if(!AC.ed.reg.length){ box.innerHTML = '<p class="note-muted" style="font-size:12px; font-weight:400; margin:4px 0 6px;">'+(pl.length ? 'Usando a divisão da planilha (aba lojas, coluna DIVISIONGM), atualizada a cada carga: '+pl.map(function(r){ return '<b>'+escapeHtml(r.nome)+'</b> '+escapeHtml(r.ids.map(function(id){ return dimNome('loja', id); }).join(', ')); }).join(' · ')+'. Para montar outras, adicione uma região.' : (AC.div===undefined ? 'Carregando a divisão das lojas…' : 'A planilha não tem divisão nas lojas; adicione as regiões abaixo.'))+'</p>'; return; }
+  if(!AC.ed.reg.length){ box.innerHTML = '<p class="note-muted" style="font-size:12px; font-weight:400; margin:4px 0 6px;">'+(pl.length ? 'Usando a divisão da planilha (aba lojas, coluna DIVISIONGM), atualizada a cada carga; cada região soma todas as NFs emitidas pelos seus emitentes: '+pl.map(function(r){ return '<b>'+escapeHtml(r.nome)+'</b> '+escapeHtml(r.ids.map(function(id){ return dimNome('emitente', id); }).join(', ')); }).join(' · ')+'. Para montar outras, adicione uma região.' : (AC.div===undefined ? 'Carregando a divisão das lojas…' : 'A planilha não tem divisão nas lojas; adicione as regiões abaixo.'))+'</p>'; return; }
   box.innerHTML = AC.ed.reg.map(function(g, i){
     return '<div class="cp-dv" data-acr="'+i+'"><div class="ac-rh"><input type="text" data-acrn="1" maxlength="40" placeholder="Ex.: R1" value="'+escapeHtml(g.nome||'')+'"><button type="button" class="btn-sm" data-acrx="'+i+'" title="Remover a região">×</button></div>' +
       '<div class="u-abas">'+lojas.map(function(x){ return '<button type="button" class="u-aba" data-acrl="'+x[0]+'" aria-pressed="'+(g.ids.indexOf(x[0])>=0)+'">'+escapeHtml(x[1])+'</button>'; }).join('')+'</div></div>'; }).join('');
