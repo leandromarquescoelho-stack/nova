@@ -556,7 +556,9 @@ body.vp-full-on{overflow:hidden;}
 .ac-p{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px 14px; min-width:0;}
 .ac-ph{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; font-size:14px;}
 .ac-mais{background:none; border:0; color:var(--vx-cy-t, var(--vx-cy)); cursor:pointer; font-size:12px; padding:0;}
-.ac-tw{overflow-x:auto;} .ac-tw.todos{max-height:520px; overflow-y:auto;}
+.ac-tw{overflow-x:auto;} .ac-tw.todos{max-height:520px; overflow-y:auto;} .ac-tw.rolar{max-height:262px; overflow-y:auto;}
+.ac-l3{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:var(--vp-gap, 12px);} .ac-l3 .ac-t{font-size:12px;} .ac-l3 .ac-t td, .ac-l3 .ac-t th{padding:4px 4px;} .ac-l3 .vh-up, .ac-l3 .vh-dn{font-size:11px;} .ac-l3 .ac-t td:first-child{min-width:90px; font-size:11.5px; overflow-wrap:anywhere;}
+@media (max-width:1500px){ .ac-l3 .ac-t th:nth-child(4), .ac-l3 .ac-t td:nth-child(4){display:none;} }   /* telas menores: sem a coluna Qtd para caber lado a lado */ .ac-n{font-size:11.5px; color:var(--text-muted);}
 .ac-t{width:100%; border-collapse:collapse; font-size:12.5px;} .ac-t th{position:sticky; top:0; background:var(--surface); color:var(--text-muted); font-weight:600; font-size:11px; text-align:right; padding:4px 6px; border-bottom:1px solid var(--border); white-space:nowrap;}
 .ac-t td{padding:5px 6px; border-bottom:1px solid var(--border); text-align:right; white-space:nowrap;} .ac-t th:first-child, .ac-t td:first-child{text-align:left; white-space:normal; min-width:120px;}
 .ac-t tr:last-child td{border-bottom:0;}
@@ -568,7 +570,7 @@ body.vp-full-on{overflow:hidden;}
 .ac-rh{display:flex; gap:8px; margin-bottom:6px;} .ac-rh input{flex:0 1 160px; font:inherit; font-size:13px; padding:6px 8px; border:1px solid var(--border-strong); border-radius:8px; background:var(--surface-2, #1a1f27); color:var(--text);} .ac-lj{display:block; font-size:10.5px; color:var(--text-muted); font-weight:400;}
 .u-aba.ac-exc{border-color:var(--bad, #ef4444); color:var(--bad, #ef4444); background:transparent;}
 .ac-acts{display:flex; gap:8px; align-items:center; margin-top:10px;}
-@media (max-width:1100px){ .ac-kpis{grid-template-columns:repeat(3, minmax(0,1fr));} .ac-l1{grid-template-columns:minmax(0,1fr);} }
+@media (max-width:1100px){ .ac-kpis{grid-template-columns:repeat(3, minmax(0,1fr));} .ac-l1, .ac-l3{grid-template-columns:minmax(0,1fr);} }
 @media (max-width:640px){ .ac-kpis{grid-template-columns:repeat(2, minmax(0,1fr));} }
 .bfnf-jan{position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.55); display:flex; align-items:flex-start; justify-content:center; padding:60px 16px 16px; overflow:auto;}
 .bfnf-jan[hidden]{display:none;}
@@ -11342,22 +11344,23 @@ function acCorpo(c, P, D, fimPedido){
   var tG = acTabela('g', 'Por '+nomeG.toLowerCase(), [nomeG, 'Faturamento', temC ? 'vs.' : '', 'Part.', 'Qtd', temC ? 'vs.' : '', 'Margem'], G.map(function(o){
     return [escapeHtml(o.n)+(o.lj ? '<small class="ac-lj">'+escapeHtml(o.lj.join(', '))+'</small>' : ''), fmtMoney(o.f), temC ? vhVs(acVs(o.f, o.pf)) : '', vhP(f > 0 ? o.f/f*100 : null), fmtUn(o.q), temC ? vhVs(acVs(o.q, o.pq)) : '', vhP(acMg(o.f, o.l))]; }));
   var V = (D.v || []).map(function(r){ return {n:dimNome('vendedor', r[0]), f:c2(r[1]||0), q:+r[2]||0, l:c2(r[3]||0), pf:c2(r[4]||0), nc:+r[5]||0}; });
-  var tV = acTabela('v', 'Quem vendeu', ['Vendedor', 'Faturamento', temC ? 'vs.' : '', 'Qtd', 'Margem', 'Clientes'], V.map(function(o){
-    return [escapeHtml(o.n), fmtMoney(o.f), temC ? vhVs(acVs(o.f, o.pf)) : '', fmtUn(o.q), vhP(acMg(o.f, o.l)), fmtUn(o.nc)]; }));
+  var tV = acTabela('v', 'Quem vendeu', ['Vendedor', 'Fat.', temC ? 'vs.' : '', 'Qtd', 'Mg'], V.map(function(o){
+    return [escapeHtml(o.n)+'<small class="ac-lj">'+fmtUn(o.nc)+' cliente'+(o.nc===1?'':'s')+'</small>', fmtCurto(o.f), temC ? vhVs(acVs(o.f, o.pf)) : '', fmtUn(o.q), vhP(acMg(o.f, o.l))]; }), true);
   var C = (D.c || []).map(function(r){ return {n:String(r[1]||''), f:c2(r[2]||0), q:+r[3]||0, l:c2(r[4]||0), pf:c2(r[5]||0), nn:+r[6]||0, v:r[7]}; });
-  var tC = acTabela('c', 'Para quem vendeu', ['Cliente', 'Vendedor', 'Faturamento', temC ? 'vs.' : '', 'Qtd', 'Margem', 'NFs'], C.map(function(o){
-    return [escapeHtml(o.n), escapeHtml(o.v!==null && o.v!==undefined ? dimNome('vendedor', o.v) : ''), fmtMoney(o.f), temC ? (o.pf > 0 ? vhVs(acVs(o.f, o.pf)) : (o.f > 0 ? '<span class="vh-up">novo</span>' : '')) : '', fmtUn(o.q), vhP(acMg(o.f, o.l)), fmtUn(o.nn)]; }));
+  var tC = acTabela('c', 'Para quem vendeu', ['Cliente', 'Fat.', temC ? 'vs.' : '', 'Qtd', 'Mg'], C.map(function(o){
+    return [escapeHtml(o.n)+'<small class="ac-lj">'+escapeHtml(o.v!==null && o.v!==undefined ? dimNome('vendedor', o.v) : '')+' · '+fmtUn(o.nn)+' NF'+(o.nn===1?'':'s')+'</small>', fmtCurto(o.f), temC ? (o.pf > 0 ? vhVs(acVs(o.f, o.pf)) : (o.f > 0 ? '<span class="vh-up">novo</span>' : '')) : '', fmtUn(o.q), vhP(acMg(o.f, o.l))]; }), true);
   var PR = (D.p || []).map(function(r){ return {n:acProd(r[0]), f:c2(r[1]||0), q:+r[2]||0, l:c2(r[3]||0), pf:c2(r[4]||0)}; });
-  var tP = acTabela('p', 'Produtos', ['Produto', 'Faturamento', temC ? 'vs.' : '', 'Qtd', 'Margem'], PR.map(function(o){
-    return [escapeHtml(o.n), fmtMoney(o.f), temC ? vhVs(acVs(o.f, o.pf)) : '', fmtUn(o.q), vhP(acMg(o.f, o.l))]; }));
+  var tP = acTabela('p', 'Produtos', ['Produto', 'Fat.', temC ? 'vs.' : '', 'Qtd', 'Mg'], PR.map(function(o){
+    return [escapeHtml(o.n), fmtCurto(o.f), temC ? vhVs(acVs(o.f, o.pf)) : '', fmtUn(o.q), vhP(acMg(o.f, o.l))]; }), true);
   AC.rel = {c:c, P:P, D:D, G:G, V:V, C:C, PR:PR};
-  return ate + avR + kp + '<div class="ac-l1">'+gr+tG+'</div><div class="ac-l1">'+tV+tC+'</div>'+tP;
+  return ate + avR + kp + '<div class="ac-l1">'+gr+tG+'</div><div class="ac-l3">'+tV+tC+tP+'</div>';
 }
-function acTabela(id, tit, cab, linhas){
-  var n = linhas.length, todos = AC.todos[id], L = todos ? linhas : linhas.slice(0, 10);
+// rolar: lista inteira numa caixa com rolagem (mostra ~5 linhas)
+function acTabela(id, tit, cab, linhas, rolar){
+  var n = linhas.length, todos = rolar || AC.todos[id], L = todos ? linhas : linhas.slice(0, 10);
   var ci = cab.map(function(h, i){ return h==='' ? -1 : i; }).filter(function(i){ return i >= 0; });
-  return '<div class="ac-p"><div class="ac-ph"><b>'+escapeHtml(tit)+'</b>'+(n > 10 ? '<button type="button" class="ac-mais" data-acmais="'+id+'">'+(todos ? 'Ver só os 10 maiores' : 'Ver todos ('+n+(n>=150 ? '+' : '')+')')+'</button>' : '')+'</div>' +
-    (n ? '<div class="ac-tw'+(todos ? ' todos' : '')+'"><table class="ac-t"><thead><tr>'+ci.map(function(i){ return '<th>'+escapeHtml(cab[i])+'</th>'; }).join('')+'</tr></thead><tbody>' +
+  return '<div class="ac-p"><div class="ac-ph"><b>'+escapeHtml(tit)+'</b>'+(rolar ? (n ? '<span class="ac-n">'+n+(n>=150 ? '+' : '')+'</span>' : '') : n > 10 ? '<button type="button" class="ac-mais" data-acmais="'+id+'">'+(todos ? 'Ver só os 10 maiores' : 'Ver todos ('+n+(n>=150 ? '+' : '')+')')+'</button>' : '')+'</div>' +
+    (n ? '<div class="ac-tw'+(rolar ? ' rolar' : todos ? ' todos' : '')+'"><table class="ac-t"><thead><tr>'+ci.map(function(i){ return '<th>'+escapeHtml(cab[i])+'</th>'; }).join('')+'</tr></thead><tbody>' +
       L.map(function(r){ return '<tr>'+ci.map(function(i){ return '<td>'+r[i]+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>' : '<p class="note-muted" style="font-size:12.5px;">Sem vendas no período.</p>') + '</div>';
 }
 // faturamento acumulado dia a dia: período × comparação (alinhados pelo dia do período)
