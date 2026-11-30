@@ -1256,6 +1256,8 @@ body.tab-full-on{overflow:hidden;}
 .fz-aviso{color:#7cc4ff; font-weight:700;}
 .rp-tot{display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; padding:4px 10px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); white-space:nowrap;}
 .rp-tot b{font-family:'Sora',sans-serif; font-size:16px; color:var(--accent);} .rp-tot span{font-size:10px; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:.04em;} .rp-tot small{font-size:10px; color:var(--text-muted);}
+.tab-per{display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--text-muted);} .tab-per .fsel{padding:5px 8px; font-size:12.5px;} .tab-per-p{display:inline-flex; gap:4px;} .tab-per-p input{width:62px; padding:5px 6px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit; font-size:12.5px;}
+.tab-per-txt{font-size:12px; color:var(--text-muted); margin-top:3px;} .tab-per-txt b{color:var(--text);}
 .tc-pick{position:relative;} .tc-pick > summary{list-style:none;} .tc-pick > summary::-webkit-details-marker{display:none;}
 .tc-menu{position:absolute; left:0; top:calc(100% + 6px); z-index:60; min-width:210px; max-height:340px; overflow:auto; padding:8px; border-radius:10px; border:1px solid var(--border-strong); background:var(--surface); box-shadow:0 10px 30px rgba(0,0,0,.35);}
 .tc-menu label{display:flex; align-items:center; gap:8px; padding:5px 6px; border-radius:6px; font-size:12.5px; cursor:pointer; white-space:nowrap;} .tc-menu label:hover{background:var(--surface-2);} .tc-menu label.obr{opacity:.55; cursor:default;}
@@ -3024,7 +3026,7 @@ table.data-table.vp-tbl{min-width:720px;}
       <!-- ---- detailed table ---- -->
       <div class="panel" style="margin-bottom:14px;" id="tabPanel">
         <div class="panel-head">
-          <div><h2>Detalhamento de Produtos</h2><div class="psub">Catálogo completo &middot; filtros aplicados refletem aqui</div></div>
+          <div><h2>Detalhamento de Produtos</h2><div class="psub">Catálogo completo &middot; filtros aplicados refletem aqui</div><div class="tab-per-txt" id="tabPerTxt"></div></div>
           <div class="rp-tot" id="rpTot" title="Valor da reposição: soma de quantidade sugerida × custo médio da peça (custo do estoque ÷ quantidade em estoque, somando todas as lojas), em todas as linhas da tabela com os filtros, marcas e busca atuais"></div>
         </div>
         <div class="table-toolbar">
@@ -3034,7 +3036,7 @@ table.data-table.vp-tbl{min-width:720px;}
           </div>
           <div class="spacer"></div>
           <div class="export-btns">
-            <button type="button" class="tbtn fz-btn" id="fzBtn" title="Congela a tabela como está agora (números, estoque e sugestões): as atualizações do painel e o recarregar da página não mudam nada até você descongelar. Busca, marcas, colunas, ordem e edições continuam funcionando.">&#10052; Congelar</button><details class="tc-pick" id="tmPick"><summary class="tbtn" title="Escolha as marcas que aparecem na tabela, no Excel e no CSV de compra">Marcas &#9662;</summary><div class="tc-menu" id="tmMenu"></div></details><details class="tc-pick" id="tcPick"><summary class="tbtn" title="Escolha as colunas que aparecem na tabela e no Excel (Código e Produto são obrigatórias)">Colunas &#9662;</summary><div class="tc-menu" id="tcMenu"></div></details><div class="seg" id="tabModo" title="Por produto: uma linha por produto, com a quantidade de lojas · Por loja: o produto repetido em cada loja, com o nome da loja"><button type="button" data-tm="prod" aria-pressed="true">Por produto</button><button type="button" data-tm="loja" aria-pressed="false">Por loja</button></div>
+            <button type="button" class="tbtn fz-btn" id="fzBtn" title="Congela a tabela como está agora (números, estoque e sugestões): as atualizações do painel e o recarregar da página não mudam nada até você descongelar. Busca, marcas, colunas, ordem e edições continuam funcionando.">&#10052; Congelar</button><span class="tab-per" title="Período das vendas e do faturamento da tabela. Fora do período do painel, a média da reposição também passa a usar este período."><span class="tab-per-l">Vendas:</span><select id="tabPer" class="fsel" aria-label="Período das vendas na tabela"><option value="painel">Mesmo período do painel</option><option value="d7">Últimos 7 dias</option><option value="d15">Últimos 15 dias</option><option value="d30">Últimos 30 dias</option><option value="d60">Últimos 60 dias</option><option value="m3">Últimos 3 meses</option><option value="m6">Últimos 6 meses</option><option value="m12">Últimos 12 meses</option><option value="tudo">Todo o histórico</option><option value="pers">Personalizado…</option></select><span class="tab-per-p" id="tabPerP" hidden><input type="number" min="1" max="999" id="tabPerN" aria-label="Quantidade"><select id="tabPerU" class="fsel" aria-label="Unidade"><option value="d">dias</option><option value="m">meses</option></select></span></span><details class="tc-pick" id="catPick"><summary class="tbtn" title="Escolha as categorias que aparecem na tabela, no Excel e no CSV de compra">Categorias &#9662;</summary><div class="tc-menu" id="catMenu"></div></details><details class="tc-pick" id="tmPick"><summary class="tbtn" title="Escolha as marcas que aparecem na tabela, no Excel e no CSV de compra">Marcas &#9662;</summary><div class="tc-menu" id="tmMenu"></div></details><details class="tc-pick" id="tcPick"><summary class="tbtn" title="Escolha as colunas que aparecem na tabela e no Excel (Código e Produto são obrigatórias)">Colunas &#9662;</summary><div class="tc-menu" id="tcMenu"></div></details><div class="seg" id="tabModo" title="Por produto: uma linha por produto, com a quantidade de lojas · Por loja: o produto repetido em cada loja, com o nome da loja"><button type="button" data-tm="prod" aria-pressed="true">Por produto</button><button type="button" data-tm="loja" aria-pressed="false">Por loja</button></div>
             <button class="tbtn" id="exportXlsx">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               Exportar Excel
@@ -8171,6 +8173,72 @@ function tcAplicar(){
 function tcSalvar(){ try{ localStorage.setItem('nc_tab_cols_off', JSON.stringify(TC_OFF)); }catch(e){} tcAplicar(); }
 
 /* marcas da tabela de produtos: o usuário desmarca as que não quer ver (guardado neste navegador); vale para o Excel e o CSV de compra */
+/* período das vendas da tabela de produtos (separado do período do painel) */
+var TAB_PER = (function(){ var o = {k:'painel', n:30, u:'d', m:null, key:null, erro:false}; try{ var v = JSON.parse(localStorage.getItem('nc_tab_per')||'null'); if(v && v.k){ o.k = v.k; o.n = +v.n || 30; o.u = v.u==='m' ? 'm' : 'd'; } }catch(e){} return o; })();
+function tabPerModo(){
+  var k = TAB_PER.k, fim = DAYS[N_DAYS-1], dias = null;
+  if(k==='painel' || k==='tudo'){ var pr = k==='tudo' ? {start:0, end:N_DAYS-1} : periodRange(state.globalPeriod); return {k:k, ini:DAYS[Math.max(0, pr.start)], fim:DAYS[Math.min(N_DAYS-1, pr.end)], dias: Math.min(N_DAYS-1, pr.end) - Math.max(0, pr.start) + 1}; }
+  if(k==='pers'){ dias = TAB_PER.u==='m' ? null : TAB_PER.n; var mm = TAB_PER.u==='m' ? TAB_PER.n : null; }
+  else if(k.charAt(0)==='d') dias = +k.slice(1); else var mm = +k.slice(1);
+  var ini;
+  if(mm){ ini = new Date(fim.getFullYear(), fim.getMonth()-mm, fim.getDate()+1, 12); dias = Math.round((fim - ini)/86400000) + 1; }
+  else ini = new Date(fim.getFullYear(), fim.getMonth(), fim.getDate()-dias+1, 12);
+  if(ini < DAYS[0]){ ini = DAYS[0]; dias = Math.round((fim - ini)/86400000) + 1; }
+  var pf = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate()-1, 12), pi = new Date(pf.getFullYear(), pf.getMonth(), pf.getDate()-dias+1, 12), pp = painelPeriodo();
+  return {k:k, ini:ini, fim:fim, dias:dias, per:{ini:isoDia(ini), fim:isoDia(fim), pini:isoDia(pi), pfim:isoDia(pf), s7i:pp.s7i, s7f:pp.s7f, p7i:pp.p7i, p7f:pp.p7f}};
+}
+function tabPerCustom(){ return TAB_PER.k!=='painel' && TAB_PER.k!=='tudo'; }
+function tabPerCarregar(){
+  if(!tabPerCustom() || TAB_LOJA.on) return;
+  var md = tabPerModo(), key = JSON.stringify([painelFiltros(null), md.per]);
+  if(TAB_PER.key===key) return;
+  TAB_PER.key = key; TAB_PER.m = null; TAB_PER.erro = false;
+  rpcMemo('bi_painel', {f:painelFiltros(null), per:md.per, parte:'b'}).then(function(b){
+    if(TAB_PER.key!==key) return;
+    var m = {}; ((b && b.p) || []).forEach(function(r){ m[String(r[0])] = [c2(r[1]), n0(r[2])]; });
+    TAB_PER.m = m; if(state.currentView==='estoque') renderTable();
+  }).catch(function(){ if(TAB_PER.key===key){ TAB_PER.erro = true; if(state.currentView==='estoque') renderTable(); } });
+}
+function tabPerTxt(){
+  var el = document.getElementById('tabPerTxt'); if(!el) return;
+  var sel = document.getElementById('tabPer'); if(sel && sel.value!==TAB_PER.k) sel.value = TAB_PER.k;
+  var pp = document.getElementById('tabPerP'); if(pp){ pp.hidden = TAB_PER.k!=='pers'; document.getElementById('tabPerN').value = TAB_PER.n; document.getElementById('tabPerU').value = TAB_PER.u; }
+  var md = tabPerModo(), d = function(x){ return fmtDateFull(x).slice(0,6)+fmtDateFull(x).slice(8); };
+  var all = {ini:DAYS[0], fim:DAYS[N_DAYS-1]};
+  if(FZ){ el.innerHTML = 'Tabela congelada: os números são os do momento em que foi congelada.'; return; }
+  el.innerHTML = TAB_PER.k==='painel'
+    ? 'Vendas e faturamento de <b>'+d(md.ini)+' a '+d(md.fim)+'</b> ('+md.dias+' dias, o período do painel) &middot; reposição pela média mensal de todo o histórico ('+d(all.ini)+' a '+d(all.fim)+')'
+    : (TAB_PER.k==='tudo' ? 'Vendas, faturamento e média da reposição de <b>todo o histórico</b> ('+d(all.ini)+' a '+d(all.fim)+')'
+      : 'Vendas, faturamento e média da reposição de <b>'+d(md.ini)+' a '+d(md.fim)+'</b> ('+md.dias+' dias)');
+}
+function tabPerTrocar(){
+  var v = document.getElementById('tabPer').value, n = Math.max(1, Math.min(999, Math.round(+document.getElementById('tabPerN').value || 30))), u = document.getElementById('tabPerU').value;
+  TAB_PER.k = v; if(v==='pers'){ TAB_PER.n = n; TAB_PER.u = u==='m' ? 'm' : 'd'; }
+  TAB_PER.key = null; TAB_PER.m = null; TAB_LOJA.k = null;
+  try{ localStorage.setItem('nc_tab_per', JSON.stringify({k:TAB_PER.k, n:TAB_PER.n, u:TAB_PER.u})); }catch(e){}
+  state.page = 1; renderTable();
+}
+/* categorias da tabela de produtos (como as marcas: desmarcadas saem da tabela, do Excel e do CSV de compra) */
+var TCAT_OFF = (function(){ try{ var v = JSON.parse(localStorage.getItem('nc_tab_cat_off')||'[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } })();
+var TCAT_TODAS = {};
+function catAplicar(){
+  var m = document.getElementById('catMenu'); if(!m) return;
+  var nomes = Object.keys(TCAT_TODAS), off = toSet(TCAT_OFF), on = nomes.filter(function(n){ return !off[n]; }).length;
+  document.querySelector('#catPick summary').innerHTML = 'Categorias ('+(TCAT_OFF.length ? on+'/'+nomes.length : 'todas')+') &#9662;';
+  if(!document.getElementById('catPick').open) return;
+  var busca = document.getElementById('catBusca'), q = busca ? busca.value : '', foco = document.activeElement===busca;
+  m.innerHTML = '<input type="search" class="tm-busca" id="catBusca" placeholder="Buscar categoria…" value="'+escapeHtml(q)+'"><label class="tm-todas"><input type="checkbox" id="catTodas">Selecionar todas</label><div class="tm-lista" id="catLista"></div>';
+  catLista();
+  if(foco){ var b = document.getElementById('catBusca'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
+}
+function catVis(){ var q = ((document.getElementById('catBusca')||{}).value||'').trim().toLowerCase(); return Object.keys(TCAT_TODAS).sort(function(a, b){ return a.localeCompare(b, 'pt-BR'); }).filter(function(n){ return !q || n.toLowerCase().indexOf(q)!==-1; }); }
+function catLista(){
+  var box = document.getElementById('catLista'); if(!box) return;
+  var off = toSet(TCAT_OFF), nomes = catVis(), ct = document.getElementById('catTodas'), nOn = nomes.filter(function(n){ return !off[n]; }).length;
+  if(ct){ ct.checked = nomes.length>0 && nOn===nomes.length; ct.indeterminate = nOn>0 && nOn<nomes.length; }
+  box.innerHTML = nomes.length ? nomes.map(function(n){ return '<label><input type="checkbox" data-cat="'+escapeHtml(n)+'"'+(off[n]?'':' checked')+'>'+escapeHtml(n)+'<span class="tm-n">'+fmtUn(TCAT_TODAS[n])+'</span></label>'; }).join('') : '<div class="note-muted" style="padding:6px;">Nenhuma categoria encontrada.</div>';
+}
+function catSalvar(){ try{ localStorage.setItem('nc_tab_cat_off', JSON.stringify(TCAT_OFF)); }catch(e){} state.page = 1; renderTable(); }
 var TM_OFF = (function(){ try{ var v = JSON.parse(localStorage.getItem('nc_tab_marcas_off')||'[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } })();
 var TM_TODAS = {};
 function tmAplicar(){
@@ -8402,7 +8470,7 @@ function tabLojaIds(){
   return ids;
 }
 function tabLojaCarregar(){
-  var per = painelPeriodo(), ids = tabLojaIds(), k = JSON.stringify([painelChave, per, Object.keys(ids)]);
+  var per = tabPerCustom() ? tabPerModo().per : painelPeriodo(), ids = tabLojaIds(), k = JSON.stringify([painelChave, per, Object.keys(ids)]);
   if(TAB_LOJA.k===k) return;
   TAB_LOJA.k = k; TAB_LOJA.rows = null; TAB_LOJA.erro = false;
   var L = Object.keys(ids);
@@ -8443,12 +8511,15 @@ function tabBase(todas){
   }
   var abcMap = {};
   if(state.abcFilter || todas){ computeABC().forEach(function(r){ abcMap[r.p.id]=r.cls; }); }
+  var md = tabPerModo(), cust = tabPerCustom(), mesesP = Math.max(1, md.dias)/30.4375;
   var rows = prods.map(function(p){
-    var qtdPeriodo = p.qtdP, fatPeriodo = p.fatP;
+    var qtdPeriodo = p.qtdP, fatPeriodo = p.fatP, mediaMes = (p.qtd||0)/MESES_EFETIVOS;
+    if(TAB_PER.k==='tudo'){ qtdPeriodo = p.qtd||0; fatPeriodo = p.fat||0; }
+    else if(cust){ if(!TAB_LOJA.on){ var x = (TAB_PER.m || {})[String(p.id)] || [0, 0]; fatPeriodo = x[0]; qtdPeriodo = x[1]; } mediaMes = qtdPeriodo/mesesP; }
     return {
       id:p.id, codigo:p.codigo, nome:descSemCod(p.nome, p.codigo), marca:p.marca, categoria:p.categoria,
       modelo: p.modelo+(p.modelo2?' / '+p.modelo2:''), estoqueAtual:p.estoqueAtual, estoqueMin:p.estoqueMin,
-      qtdPeriodo:qtdPeriodo, fatPeriodo:fatPeriodo, giro:p.giro, status:stockStatus(p), abc:abcMap[p.id], loja:p.loja||'', lojaTit:'', mediaMes:(p.qtd||0)/MESES_EFETIVOS
+      qtdPeriodo:qtdPeriodo, fatPeriodo:fatPeriodo, giro:p.giro, status:stockStatus(p), abc:abcMap[p.id], loja:p.loja||'', lojaTit:'', mediaMes:mediaMes
     };
   });
   if(!TAB_LOJA.on) rows.forEach(function(r){ var o = lojasEst(+r.id); r.loja = o.txt; r.lojaTit = o.tit; });
@@ -8460,6 +8531,8 @@ function tableRows(){
   rows.forEach(function(r){ r.repo = rpValor(r); });
   TM_TODAS = {}; rows.forEach(function(r){ TM_TODAS[r.marca] = (TM_TODAS[r.marca]||0) + 1; });
   if(TM_OFF.length){ var tmOff = toSet(TM_OFF); rows = rows.filter(function(r){ return !tmOff[r.marca]; }); }
+  TCAT_TODAS = {}; rows.forEach(function(r){ TCAT_TODAS[r.categoria] = (TCAT_TODAS[r.categoria]||0) + 1; });
+  if(TCAT_OFF.length){ var ctOff = toSet(TCAT_OFF); rows = rows.filter(function(r){ return !ctOff[r.categoria]; }); }
   if(state.abcFilter){ rows = rows.filter(function(r){ return r.abc===state.abcFilter; }); }
   if(state.search){
     var q = state.search.toLowerCase();
@@ -8481,7 +8554,12 @@ function renderTable(){
   var pageRows = rows.slice(startI, startI+state.pageSize);
 
   var tbody = document.getElementById('productsTbody');
-  tmAplicar(); rpTotal(rows); setTimeout(tcFixa, 0);
+  tmAplicar(); catAplicar(); tabPerTxt(); rpTotal(rows); setTimeout(tcFixa, 0);
+  if(!FZ && tabPerCustom() && !TAB_LOJA.on && !TAB_PER.m){
+    tabPerCarregar();
+    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center; color:var(--text-muted); padding:26px;">'+(TAB_PER.erro ? 'Não foi possível carregar as vendas do período escolhido. Tente de novo.' : 'Calculando as vendas do período escolhido…')+'</td></tr>';
+    document.getElementById('pagination').innerHTML = ''; return;
+  }
   document.getElementById('productsTable').classList.toggle('por-loja', TAB_LOJA.on);
   Array.prototype.forEach.call(document.querySelectorAll('#tabModo [data-tm]'), function(b){ b.setAttribute('aria-pressed', String((b.getAttribute('data-tm')==='loja')===TAB_LOJA.on)); });
   if(TAB_LOJA.on && !TAB_LOJA.rows && !FZ){
@@ -13730,17 +13808,29 @@ function bindEvents(){
   document.getElementById('fzBtn').addEventListener('click', fzAlternar);
   document.getElementById('tabFull').addEventListener('click', function(){ tabFull(); });
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(ev){ document.addEventListener(ev, function(){ var pn = document.getElementById('tabPanel'); if(!(document.fullscreenElement || document.webkitFullscreenElement) && pn.classList.contains('tab-full')) tabFull(false); }); });
-  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && document.getElementById('tabPanel').classList.contains('tab-full') && !document.getElementById('drawer').classList.contains('open') && !document.getElementById('tcPick').open && !document.getElementById('tmPick').open) tabFull(false); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && document.getElementById('tabPanel').classList.contains('tab-full') && !document.getElementById('drawer').classList.contains('open') && !document.getElementById('tcPick').open && !document.getElementById('tmPick').open && !document.getElementById('catPick').open) tabFull(false); });
   document.getElementById('tcMenu').addEventListener('change', function(e){ var k = e.target.getAttribute('data-tc'); if(!k) return; TC_OFF = TC_OFF.filter(function(x){ return x!==k; }); if(!e.target.checked) TC_OFF.push(k); tcSalvar(); });
   document.getElementById('tcMenu').addEventListener('click', function(e){ e.stopPropagation(); var b = e.target.closest('[data-tca]'); if(!b) return; TC_OFF = b.getAttribute('data-tca')==='min' ? TC_COLS.filter(function(c){ return !c.obr; }).map(function(c){ return c.k; }) : []; tcSalvar(); });
-  document.addEventListener('click', function(e){ ['tcPick', 'tmPick'].forEach(function(id){ var d = document.getElementById(id); if(d && d.open && !d.contains(e.target)) d.open = false; }); });
+  document.addEventListener('click', function(e){ ['tcPick', 'tmPick', 'catPick'].forEach(function(id){ var d = document.getElementById(id); if(d && d.open && !d.contains(e.target)) d.open = false; }); });
   // a lista abre para a direita do botão; se não couber na tela, abre para a esquerda (nunca por baixo do menu lateral)
-  ['tcPick', 'tmPick'].forEach(function(id){ document.getElementById(id).addEventListener('toggle', function(){
+  ['tcPick', 'tmPick', 'catPick'].forEach(function(id){ document.getElementById(id).addEventListener('toggle', function(){
     if(!this.open) return; var d = this, m = d.querySelector('.tc-menu'); d.classList.remove('dir');
     var r = m.getBoundingClientRect(); if(r.right > window.innerWidth - 8) d.classList.add('dir');
   }); });
   document.getElementById('tmPick').addEventListener('toggle', function(){ if(this.open){ tmAplicar(); var b = document.getElementById('tmBusca'); if(b) b.focus(); } });
   document.getElementById('tmMenu').addEventListener('input', function(e){ if(e.target.id==='tmBusca') tmLista(); });
+  document.getElementById('tabPer').addEventListener('change', tabPerTrocar);
+  document.getElementById('tabPerN').addEventListener('change', tabPerTrocar);
+  document.getElementById('tabPerU').addEventListener('change', tabPerTrocar);
+  document.getElementById('catPick').addEventListener('toggle', function(){ if(this.open){ catAplicar(); var b = document.getElementById('catBusca'); if(b) b.focus(); } });
+  document.getElementById('catMenu').addEventListener('input', function(e){ if(e.target.id==='catBusca') catLista(); });
+  document.getElementById('catMenu').addEventListener('click', function(e){ e.stopPropagation(); });
+  document.getElementById('catMenu').addEventListener('change', function(e){
+    if(e.target.id==='catTodas'){ var vis = catVis();
+      if(e.target.checked) TCAT_OFF = TCAT_OFF.filter(function(x){ return vis.indexOf(x)===-1; });
+      else { var off0 = toSet(TCAT_OFF); vis.forEach(function(n){ if(!off0[n]) TCAT_OFF.push(n); }); }
+      catSalvar(); return; }
+    var k = e.target.getAttribute('data-cat'); if(k==null) return; TCAT_OFF = TCAT_OFF.filter(function(x){ return x!==k; }); if(!e.target.checked) TCAT_OFF.push(k); catSalvar(); });
   document.getElementById('tmMenu').addEventListener('change', function(e){
     if(e.target.id==='tmTodas'){
       var q = (document.getElementById('tmBusca').value||'').trim().toLowerCase(), vis = Object.keys(TM_TODAS).filter(function(n){ return !q || n.toLowerCase().indexOf(q)!==-1; });
