@@ -317,8 +317,8 @@ svg text{font-family:'Manrope', sans-serif;}
 @keyframes spin{to{transform:rotate(360deg);}}
 /* aguarde: NOVA e gravata paradas; só o ícone redondo gira em torno do próprio centro */
 #loadOverlay{ position:fixed; inset:0; z-index:9000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
-  background:rgba(8,10,14,.72); backdrop-filter:blur(4px); opacity:0; visibility:hidden; transition:opacity .25s, visibility .25s; pointer-events:none; }
-#loadOverlay.on{ opacity:1; visibility:visible; pointer-events:auto; }
+  background:rgba(8,10,14,.8); opacity:0; visibility:hidden; transition:none; pointer-events:none; }   /* sem desfoque (pesado em tela grande) e some na hora */
+#loadOverlay.on{ opacity:1; visibility:visible; pointer-events:auto; transition:opacity .2s; }
 .lo-logo{ position:relative; width:260px; aspect-ratio:480/58; }
 .lo-logo .c1, .lo-logo .c2{ position:absolute; top:0; height:100%; overflow:hidden; }   /* recorte por overflow (as TVs não aplicam clip-path em imagem) */
 .lo-logo .c1{ left:0; width:12.5%; transform-origin:47.6% 50%; animation:loGira 1.4s cubic-bezier(.45,.05,.55,.95) infinite; }
@@ -2236,7 +2236,7 @@ table.data-table.vp-tbl{min-width:720px;}
 .fbusca-sel .tag-chip{ max-width:100%; }
 .fbusca-sel .tag-chip span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .dtag-btn{ cursor:pointer; color:var(--accent); border-color:var(--accent); }
-#app[data-carregando] .content{ opacity:.55; transition:opacity .2s; }
+#app[data-carregando] .content{ opacity:.6; transition:opacity .2s .35s; }   /* só escurece se passar de ~0,35 s; ao terminar volta na hora */
 #app[data-carregando] #refreshBtn svg{ animation:spin 1s linear infinite; }
 .frp-dias{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; color:var(--text-2); margin-top:8px; }
 .sim-kpis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:4px 0 12px; }
@@ -9699,7 +9699,7 @@ function carregando(on){
   clearTimeout(LOAD_TIMER);
   if(on){
     Array.prototype.forEach.call(ov.querySelectorAll('img'), function(im){ if(!im.getAttribute('src')) im.src = LOGO_PDF; });
-    LOAD_TIMER = setTimeout(function(){ if(app.hasAttribute('data-carregando')) ov.classList.add('on'); }, 250);
+    LOAD_TIMER = setTimeout(function(){ if(app.hasAttribute('data-carregando')) ov.classList.add('on'); }, 1200);   // só quando a busca realmente demora; antes disso basta o botão Atualizar girando
   } else ov.classList.remove('on');
 }
 /* ============================================================
