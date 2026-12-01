@@ -2771,7 +2771,6 @@ table.data-table.vp-tbl{min-width:720px;}
 
       <!-- ============ VENDAS ============ -->
       <section class="view-panel" data-view-panel="vendas" style="display:none;">
-      <div class="vx-kpis" id="vxKpis"></div>
       <div class="vx-abas" id="vxAbas" role="tablist">
         <button type="button" data-vxaba="lojas" aria-pressed="true">&#127978; Lojas</button>
         <button type="button" data-vxaba="marcas" aria-pressed="false">&#127991;&#65039; Marcas</button>
@@ -2783,6 +2782,7 @@ table.data-table.vp-tbl{min-width:720px;}
         <button type="button" data-vxaba="mes" aria-pressed="false">&#128198; Vendas Mês</button>
         <button type="button" data-vxaba="hoje" aria-pressed="false">&#9889; Vendas Hoje</button>
       </div>
+      <div class="vx-kpis" id="vxKpis"></div>
 
       <div class="vx-tc" data-vxpainel="lojas">
         <div class="vx-g2">
@@ -10145,6 +10145,7 @@ function vxTrocarAba(aba){
   VX.aba = aba;
   Array.prototype.forEach.call(document.querySelectorAll('#vxAbas [data-vxaba]'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-vxaba')===aba)); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-vxpainel]'), function(p){ p.hidden = p.getAttribute('data-vxpainel')!==(aba==='mes' ? 'hoje' : aba); });
+  document.getElementById('vxKpis').hidden = ['insights','regioes','lojames','mes','hoje'].indexOf(aba)!==-1;   // os 4 cards só em Lojas, Marcas, Grupos e Produtos
   if(aba==='insights' && !PRODUTOS_NO_PAINEL){ vxInsights(); document.getElementById('insSections').innerHTML = '<p class="note-muted status-txt">Carregando produtos…</p>'; renderAll(false); return; }
   if(aba==='produtos' && !PRODUTOS_NO_PAINEL){ document.getElementById('vxTP').innerHTML = '<tbody><tr><td class="status-txt" style="padding:20px;">Carregando produtos…</td></tr></tbody>'; renderAll(false); return; }
   renderVendasAbas();
