@@ -472,6 +472,7 @@ table.vd-tbl{width:100%; border-collapse:collapse; min-width:1120px; font-size:1
 .vd-tbl .vd-cab td{font-family:'Sora',sans-serif; font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--vx-cy-t, var(--accent)); background:rgba(var(--ink),.035); padding:6px 10px;}
 .vd-tbl tbody.vd-g + tbody.vd-g .vd-cab td{border-top:10px solid transparent; background-clip:padding-box;}
 .vd-sf .vd-cab td{cursor:pointer; user-select:none;} .vd-sf .vd-cab:hover td{background:rgba(var(--ink),.07);}
+.vh-mes-sel{font:inherit; font-size:13px; font-weight:600; padding:4px 8px; border-radius:8px; border:1px solid var(--border); background:var(--bg-elev, var(--surface)); color:var(--text);}
 .vd-chev{display:inline-block; width:14px; transition:transform .15s;} .vd-sf:not(.vd-fech) .vd-chev{transform:rotate(90deg);}
 .vd-n{margin-left:10px; font-family:inherit; font-size:10px; font-weight:500; letter-spacing:.04em; text-transform:none; color:var(--text-muted);}
 tbody.vd-fech tr.vd-det{display:none;}
@@ -2777,6 +2778,7 @@ table.data-table.vp-tbl{min-width:720px;}
         <button type="button" data-vxaba="insights" aria-pressed="false">&#128161; Insights</button>
         <button type="button" data-vxaba="regioes" aria-pressed="false">&#128506;&#65039; Regiões</button>
         <button type="button" data-vxaba="lojames" aria-pressed="false">&#128197; Loja &times; Mês</button>
+        <button type="button" data-vxaba="mes" aria-pressed="false">&#128198; Vendas Mês</button>
         <button type="button" data-vxaba="hoje" aria-pressed="false">&#9889; Vendas Hoje</button>
       </div>
 
@@ -2949,13 +2951,13 @@ table.data-table.vp-tbl{min-width:720px;}
       <div class="vx-tc" data-vxpainel="hoje" hidden>
         <div id="vhModoCards">
         <div class="vh-cap" id="vhCap">
-        <div class="vh-topo"><div><h2 class="vh-tit" id="vhTit">Vendas de hoje</h2><div class="vh-sub" id="vhSub"></div></div><div class="vh-dias"><span id="vhDias" style="display:contents"></span><button type="button" class="vh-geral copy-img" id="vhCopiarTudo" title="Copiar a visão geral (indicadores e quadros) como imagem"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Copiar visão geral</button><button type="button" class="vh-geral copy-img" id="vhEmailBt" hidden title="Enviar um e-mail de teste com o resumo de vendas">✉ Enviar por e-mail</button></div></div>
+        <div class="vh-topo"><div><h2 class="vh-tit" id="vhTit">Vendas de hoje</h2><div class="vh-sub" id="vhSub"></div></div><div class="vh-dias"><select id="vhMesSel" class="vh-mes-sel copy-img-no" hidden aria-label="Mês"></select><span id="vhDias" style="display:contents"></span><button type="button" class="vh-geral copy-img" id="vhCopiarTudo" title="Copiar a visão geral (indicadores e quadros) como imagem"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Copiar visão geral</button><button type="button" class="vh-geral copy-img" id="vhEmailBt" hidden title="Enviar um e-mail de teste com o resumo de vendas">✉ Enviar por e-mail</button></div></div>
         <div class="vh-email copy-img-no" id="vhEmail" hidden><label>Enviar o resumo para <input type="email" id="vhEmailPara" placeholder="e-mail da conta no Resend"></label><button type="button" class="tbtn primary" id="vhEmailEnviar">Enviar teste</button><span id="vhEmailMsg"></span></div>
         <div class="vh-kpis" id="vhKpis"></div>
         <div class="vh-grupo-l" id="vhCardsT">Lojas &middot; atacado</div>
         <div class="vh-cards" id="vhCards"></div>
         </div>
-        <div class="vx-card" id="vhDetCard" data-encolher="#vhDet"><div class="vh-res-h"><div><div class="vx-ct">Hoje, Ontem e Mês</div><div class="vx-cs">(▲▼) Comparação com a média diária no mês</div></div><div class="seg copy-img-no vd-ver" id="vhDetVer" role="group" aria-label="Colunas do quadro"></div><button type="button" class="copy-img" id="vhDetCopiar" title="Copiar este quadro como imagem" aria-label="Copiar este quadro como imagem"></button></div><div class="mr-scroll"><table class="vd-tbl" id="vhDet"></table></div></div>
+        <div class="vx-card" id="vhDetCard" data-encolher="#vhDet"><div class="vh-res-h"><div><div class="vx-ct" id="vhDetTit">Hoje, Ontem e Mês</div><div class="vx-cs" id="vhDetSub">(▲▼) Comparação com a média diária no mês</div></div><div class="seg copy-img-no vd-ver" id="vhDetVer" role="group" aria-label="Colunas do quadro"></div><button type="button" class="copy-img" id="vhDetCopiar" title="Copiar este quadro como imagem" aria-label="Copiar este quadro como imagem"></button></div><div class="mr-scroll"><table class="vd-tbl" id="vhDet"></table></div></div>
         <div class="vx-card"><div class="vx-ct">Canal &times; loja no mês</div><div class="vx-cs">Faturamento do mês até o dia, com a margem embaixo &middot; e-commerce pela loja que fatura (emitente) &middot; seguradoras = clientes do tipo seguradora</div><div class="vx-scroll"><table class="vh-mat" id="vhMat"></table></div></div>
         <p class="note-muted" id="vhNota" style="font-size:11px;"></p>
         <div class="vx-card vh-res" id="vhResCard"><div class="vh-res-h"><div><div class="vx-ct" id="vhResTit">Resumo do dia</div><div class="vx-cs" id="vhResSubT">O que foi destaque: faturamento, quantidades, clientes e vendedores bem acima da média &middot; clique num item para filtrar os demais</div></div><div class="seg copy-img-no vd-ver" id="vhResVer" role="group" aria-label="Dia do resumo"></div><button type="button" class="copy-img vh-cp2" id="vhResCopiar" title="Copiar o resumo do dia como imagem" aria-label="Copiar o resumo do dia como imagem"></button></div><div id="vhResF"></div><div id="vhRes"></div></div>
@@ -10134,13 +10136,13 @@ function renderVendasAbas(){
   else if(a==='insights'){ vxInsights(); if(PRODUTOS_NO_PAINEL) renderInsights(); }
   else if(a==='regioes') vxRegioes();
   else if(a==='lojames'){ renderHeatLoja(); renderMonthChart(); }
-  else if(a==='hoje') vxHoje();
+  else if(a==='hoje' || a==='mes') vxHoje();
 }
 function vxTrocarAba(aba){
   if(!subBotaoOk('vendas', aba)) return;
   VX.aba = aba;
   Array.prototype.forEach.call(document.querySelectorAll('#vxAbas [data-vxaba]'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-vxaba')===aba)); });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-vxpainel]'), function(p){ p.hidden = p.getAttribute('data-vxpainel')!==aba; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-vxpainel]'), function(p){ p.hidden = p.getAttribute('data-vxpainel')!==(aba==='mes' ? 'hoje' : aba); });
   if(aba==='insights' && !PRODUTOS_NO_PAINEL){ vxInsights(); document.getElementById('insSections').innerHTML = '<p class="note-muted status-txt">Carregando produtos…</p>'; renderAll(false); return; }
   if(aba==='produtos' && !PRODUTOS_NO_PAINEL){ document.getElementById('vxTP').innerHTML = '<tbody><tr><td class="status-txt" style="padding:20px;">Carregando produtos…</td></tr></tbody>'; renderAll(false); return; }
   renderVendasAbas();
@@ -10182,18 +10184,22 @@ function vhCorTend(p){ return p===null ? 'var(--vx-cy)' : (p>=100 ? 'var(--good)
 function vxHoje(){
   if(vpVisivel() && vpVis()===5){ vhModoAplicar(); acPainel(); return; }   // Acompanhamento: consulta própria (não busca as vendas do dia)
   var f = painelFiltros(null), dia = isoDia(new Date()), key;   // sempre o dia de hoje, mesmo sem carga do dia
+  var VM = vmAtivo() ? vmDias(vmMes()) : null; vmSelDesenhar();
+  if(VM) dia = VM.dia;
   if(dia > BF_FIM && vpVisivel() && (vpVis()===2 || vpVis()===4)) dia = BF_FIM;   // visuais BF e BF2: travados em 27 + 28/11
   var bfOn = bfNfAtivo(dia);
   if(bfOn && VH.bfNfs===undefined){ bfNfCarregar(function(){ if(vhAtivo()) vxHoje(); }); return; }
-  key = JSON.stringify([f, dia, bfOn ? VH.bfNfs : 0]);
+  if(VM) bfOn = false;
+  key = JSON.stringify([f, dia, bfOn ? VH.bfNfs : 0, VM ? VM.pdia : 0]);
   vhModoAplicar();
   if(VH.key!==key){
     if(VH.pend===key) return;
     VH.pend = key;
-    document.getElementById('vhKpis').innerHTML = '<p class="note-muted status-txt">Carregando as vendas do dia…</p>';
+    document.getElementById('vhKpis').innerHTML = '<p class="note-muted status-txt">'+(VM ? 'Carregando as vendas do mês…' : 'Carregando as vendas do dia…')+'</p>';
     document.getElementById('vhCards').innerHTML = ''; document.getElementById('vhMat').innerHTML = '';
     var prH = rpcMemo('bi_vendas_hoje', {f:f, dia:dia});
     if(bfOn && VH.bfNfs.length) prH = Promise.all([prH, bfNfLinhas(f)]).then(function(r){ return bfNfAplicar(r[0], r[1]); });
+    if(VM) prH = Promise.all([prH, rpcMemo('bi_vendas_hoje', {f:f, dia:VM.pdia})]).then(function(r){ var d = Object.assign({}, r[0] || {}); d.vm = VM; d.vmP = r[1] || {}; return d; });
     prH.then(function(d){
       if(VH.pend!==key) return; VH.key = key; VH.d = d || {}; VH.pend = null; VH.lido = Date.now();
       if(vhAtivo()) vxHoje();
@@ -10216,6 +10222,7 @@ function vxHoje(){
 }
 function vhDesenhar(){
   var d = VH.d; if(!d || !d.dia) return;
+  var VM = d.vm && vmAtivo() ? d.vm : null, fech = !!(VM && !VM.aberto);   // Vendas Mês; mês fechado: sem "hoje", média do mês inteiro
   var dia = String(d.dia).slice(0,10), dD = vhDt(dia), mes = dia.slice(0,7)+'-01', ini = vhDt(mes);
   var fimMes = new Date(dD.getFullYear(), dD.getMonth()+1, 0, 12), ontemCal = new Date(dD.getFullYear(), dD.getMonth(), dD.getDate()-1, 12);
   var obj = VH.obj[mes] || {}, ontem = null;
@@ -10226,25 +10233,32 @@ function vhDesenhar(){
   // A[coluna][canal] = {h, o, m, sh, sm}: hoje, ontem, mês, seguradoras hoje e no mês
   var A = {}, cols = {};
   function z(){ return {f:0, l:0}; }
-  function cel(c, k){ var a = A[c] = A[c] || {}; return a[k] = a[k] || {h:z(), o:z(), m:z(), sh:z(), so:z(), sm:z()}; }
+  function cel(c, k){ var a = A[c] = A[c] || {}; return a[k] = a[k] || {h:z(), o:z(), m:z(), sh:z(), so:z(), sm:z(), p:z(), sp:z()}; }
   function soma(o, f, l){ o.f += f; o.l += l; }
   (d.linhas||[]).forEach(function(r){
     var ds = String(r[0]).slice(0,10), canal = String(dimNome('canal', r[3])||'').toUpperCase();
     var col = dimNome('loja', r[1]);
     col = col || 'N/D'; cols[col] = 1;
     var seg = /SEGURAD/.test(String(dimNome('tipo_cliente', r[4])||'').toUpperCase()), f = c2(r[5]), l = c2(r[6]), x = cel(col, canal);
-    if(ds===dia){ soma(x.h, f, l); if(seg) soma(x.sh, f, l); }
+    if(ds===dia && !fech){ soma(x.h, f, l); if(seg) soma(x.sh, f, l); }
     if(ds===ontem){ soma(x.o, f, l); if(seg) soma(x.so, f, l); }
     if(ds >= mes){ soma(x.m, f, l); if(seg) soma(x.sm, f, l); }
   });
-  function junta(lista, canais){ var t = {h:z(), o:z(), m:z(), sh:z(), so:z(), sm:z()};
-    lista.forEach(function(c){ canais.forEach(function(k){ var x = A[c] && A[c][k]; if(x) ['h','o','m','sh','so','sm'].forEach(function(p){ soma(t[p], x[p].f, x[p].l); }); }); }); return t; }
-  var lojas = Object.keys(cols).filter(function(c){ return A[c].ATACADO && A[c].ATACADO.m.f > 0.5; })
+  if(VM) ((d.vmP && d.vmP.linhas) || []).forEach(function(r){   // mês anterior (até o dia equivalente)
+    var ds = String(r[0]).slice(0,10); if(ds < VM.pini || ds > VM.pdia) return;
+    var canal = String(dimNome('canal', r[3])||'').toUpperCase(), col = dimNome('loja', r[1]) || 'N/D'; cols[col] = 1;
+    var seg = /SEGURAD/.test(String(dimNome('tipo_cliente', r[4])||'').toUpperCase()), x = cel(col, canal);
+    soma(x.p, c2(r[5]), c2(r[6])); if(seg) soma(x.sp, c2(r[5]), c2(r[6]));
+  });
+  function junta(lista, canais){ var t = {h:z(), o:z(), m:z(), sh:z(), so:z(), sm:z(), p:z(), sp:z()};
+    lista.forEach(function(c){ canais.forEach(function(k){ var x = A[c] && A[c][k]; if(x) ['h','o','m','sh','so','sm','p','sp'].forEach(function(p){ soma(t[p], x[p].f, x[p].l); }); }); }); return t; }
+  var lojas = Object.keys(cols).filter(function(c){ return A[c].ATACADO && (A[c].ATACADO.m.f > 0.5 || (VM && A[c].ATACADO.p.f > 0.5)); })
     .sort(function(a, b){ var ia = VH_ORDEM.indexOf(a), ib = VH_ORDEM.indexOf(b); return (ia<0?99:ia) - (ib<0?99:ib) || a.localeCompare(b, 'pt-BR'); });
   var todas = Object.keys(cols).sort(function(a, b){ var ia = VH_ORDEM.indexOf(a), ib = VH_ORDEM.indexOf(b); return (ia<0?99:ia) - (ib<0?99:ib) || a.localeCompare(b, 'pt-BR'); });
   // dias concluídos: até ontem, ou até o último dia que já veio na carga (carga atrasada não derruba a média diária)
   if(ultCarga && ultCarga >= mes && vhDt(ultCarga) < ontemCal) ontemCal = vhDt(ultCarga);
   else if(!ultCarga || ultCarga < mes) ontemCal = new Date(ini.getFullYear(), ini.getMonth(), 0, 12);
+  if(fech) ontemCal = fimMes;   // mês fechado: todos os dias concluídos
   var conc = ontemCal >= ini, du = {mes: contarDias(ini, fimMes, null).uteis, conc: conc ? contarDias(ini, ontemCal, null).uteis : 0};
   var dc = {mes: fimMes.getDate(), conc: conc ? ontemCal.getDate() : 0};
   function duLoja(l){ return {mes: diasUteisLoja(l, ini, fimMes), conc: conc ? diasUteisLoja(l, ini, ontemCal) : 0}; }
@@ -10252,6 +10266,7 @@ function vhDesenhar(){
   function calc(t, dd, ob){
     var md = dd.conc > 0 ? (t.m.f - t.h.f)/dd.conc : null, tend = md!==null ? md*dd.mes : null;
     var r = {t:t, dd:dd, md:md, tend:tend, ob:ob||null};
+    r.vsP = t.p.f > 0.5 ? (t.m.f/t.p.f-1)*100 : null;
     r.vsH = md>0 ? (t.h.f/md-1)*100 : null; r.vsO = md>0 && ontem ? (t.o.f/md-1)*100 : null;
     r.at = ob>0 ? t.m.f/ob*100 : null; r.tp = ob>0 && tend!==null ? tend/ob*100 : null;
     r.falta = ob>0 ? Math.max(0, ob - t.m.f) : null;
@@ -10260,8 +10275,18 @@ function vhDesenhar(){
   }
   var ehHoje = dia===isoDia(new Date());
   var semana = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'][dD.getDay()];
+  var nomeMes = function(x){ var s = x.toLocaleDateString('pt-BR', {month:'long', year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); };
+  var pIni = VM ? vhDt(VM.pini) : null, pFim = VM ? vhDt(VM.pdia) : null, rotP = VM ? 'Mês anterior · '+nomeMes(pIni).split(' ')[0].toLowerCase() : '';
+  document.getElementById('vhDetTit').textContent = VM ? 'Mês e mês anterior' : 'Hoje, Ontem e Mês';
+  document.getElementById('vhDetSub').textContent = VM ? '(▲▼) Mês comparado com o mês anterior'+(VM.aberto ? ' nos mesmos dias' : '') : '(▲▼) Comparação com a média diária no mês';
+  document.getElementById('vhDetVer').hidden = !!VM;
+  if(VM){
+    document.getElementById('vhTit').textContent = 'Vendas do mês · '+nomeMes(ini);
+    document.getElementById('vhSub').innerHTML = 'De '+fmtDateFull(ini).slice(0,5)+' a '+fmtDateFull(dD).slice(0,5)+' · mês anterior de '+fmtDateFull(pIni).slice(0,5)+' a '+fmtDateFull(pFim).slice(0,5)+(VM.aberto ? ' (mesmos dias)' : '')+' · '+escapeHtml(cargaLabel(vhCarga()))+' · filtros do painel aplicados, exceto o período';
+  } else {
   document.getElementById('vhTit').textContent = 'Vendas do dia · '+semana+', '+fmtDateFull(dD).slice(0,5);
   document.getElementById('vhSub').innerHTML = 'Mês de '+fmtDateFull(ini).slice(0,5)+' a '+fmtDateFull(dD).slice(0,5)+(ontem ? ' · "ontem" = '+fmtDateFull(vhDt(ontem)).slice(0,5) : '')+' · '+escapeHtml(cargaLabel(vhCarga()))+' · filtros do painel aplicados, exceto o período';
+  }
   document.getElementById('vhDias').innerHTML = '<span>Dias úteis <b>'+du.mes+'</b></span><span>Concluídos <b>'+du.conc+'</b></span><span>Faltam <b>'+(du.mes-du.conc)+'</b></span><span>E-commerce <b>'+dc.conc+'</b> de <b>'+dc.mes+'</b> dias</span>';
 
   // metas: loja (atacado) e ECOMMERCE; atacado total = soma das lojas
@@ -10272,11 +10297,12 @@ function vhDesenhar(){
   var rEcm = calc(junta(todas, ['ECOMMERCE']), dc, obEcm || null);
   var tAE = junta(todas, ['ECOMMERCE']); var tA = junta(lojas, ['ATACADO']);
   var rAE = (function(){ // atacado + e-commerce: média diária somando as duas médias (dias diferentes)
-    var t = {h:z(), o:z(), m:z(), sh:z(), so:z(), sm:z()}; ['h','o','m','sh','so','sm'].forEach(function(p){ soma(t[p], tA[p].f+tAE[p].f, tA[p].l+tAE[p].l); });
+    var t = {h:z(), o:z(), m:z(), sh:z(), so:z(), sm:z(), p:z(), sp:z()}; ['h','o','m','sh','so','sm','p','sp'].forEach(function(p){ soma(t[p], tA[p].f+tAE[p].f, tA[p].l+tAE[p].l); });
     var md = rAtc.md!==null && rEcm.md!==null ? rAtc.md + rEcm.md : null, tend = rAtc.tend!==null && rEcm.tend!==null ? rAtc.tend + rEcm.tend : null;
     var ob = temObAtc && obEcm ? obAtc + obEcm : null;
     var r = {t:t, md:md, tend:tend, ob:ob, vsH: md>0 ? (t.h.f/md-1)*100 : null, vsO: md>0 && ontem ? (t.o.f/md-1)*100 : null,
       at: ob ? t.m.f/ob*100 : null, tp: ob && tend!==null ? tend/ob*100 : null, falta: ob ? Math.max(0, ob - t.m.f) : null};
+    r.vsP = t.p.f > 0.5 ? (t.m.f/t.p.f-1)*100 : null;
     r.porDia = ob && (du.mes-du.conc)>0 ? r.falta/(du.mes-du.conc) : null; return r;
   })();
   // só um dos dois canais liberado: o "atacado + e-com" passa a ser esse canal (sem a meta do outro)
@@ -10286,19 +10312,26 @@ function vhDesenhar(){
   var gTot = junta(todas, VH_CANAIS), rG = calc(gTot, du, null);
 
   // estoque a custo (posição da última carga), com os filtros do painel
-  var E = vhEst(painelFiltros(null), dia, vhDesenhar), EL = vhEstLojas(E), eOk = E && !E.erro && E.est;
+  var E = vhEst(painelFiltros(null), VM ? isoDia(new Date()) : dia, vhDesenhar),   // Vendas Mês: estoque de hoje
+     EL = vhEstLojas(E), eOk = E && !E.erro && E.est;
   if(vpVisivel()){ tkCfgCarregar(vhDesenhar); VH.tkAtual = vhTk(painelFiltros(null), dia, vhDesenhar); }
   // KPIs
   function k(c, l, v, s, dest){ return '<div class="vh-k'+(dest?' dest':'')+'" style="--vh-c:'+c+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'; }
   var sgH = junta(lojas, ['ATACADO']).sh, sgM = junta(lojas, ['ATACADO']).sm;
-  document.getElementById('vhKpis').innerHTML =
+  var sgP = junta(lojas, ['ATACADO']).sp;
+  document.getElementById('vhKpis').innerHTML = (VM ?
+    k('var(--vx-cy)', 'Vendas do mês · grupo', fmtMoney(gTot.m.f), vhMgB(gTot.m)+' '+vhVs(rG.vsP)+' vs. mês anterior', true) +
+    k('#64748b', rotP, fmtMoney(gTot.p.f), vhMgB(gTot.p)+(VM.aberto ? ' · até '+fmtDateFull(pFim).slice(0,5) : '')) +
+    k('var(--vx-pu)', 'Média diária', rG.md!==null ? fmtMoney(rG.md) : '—', du.conc+' dias úteis '+(fech ? 'no mês' : 'concluídos')+(VM.aberto ? ' · hoje '+fmtMoney(gTot.h.f) : ''))
+    :
     k('var(--vx-cy)', ehHoje ? 'Vendas hoje · grupo' : 'Vendas do dia · grupo', fmtMoney(gTot.h.f), vhMgB(gTot.h)+' '+vhVs(rG.vsH)+' vs. média diária', true) +
     k('#64748b', 'Vendas ontem · '+fmtDateFull(vhDt(ontem)).slice(0,5), fmtMoney(gTot.o.f), vhMgB(gTot.o)+' '+vhVs(rG.vsO)+' vs. média diária') +
-    k('var(--vx-pu)', 'Mês até agora', fmtMoney(gTot.m.f), vhMgB(gTot.m)+' · média diária '+(rG.md!==null ? fmtMoney(rG.md) : '—')) +
-    k(vhCorTend(rAE.tp), 'Tendência '+rotAE, rAE.tend!==null ? fmtMoney(rAE.tend) : '—', rAE.tp!==null ? '<b style="color:'+vhCorTend(rAE.tp)+'">'+vhP(rAE.tp)+'</b> da meta' : (nObj && !temObAtc ? 'meta em '+nObj+' de '+lojas.length+' lojas: cadastre todas' : 'cadastre as metas nos quadros das lojas')) +
+    k('var(--vx-pu)', 'Mês até agora', fmtMoney(gTot.m.f), vhMgB(gTot.m)+' · média diária '+(rG.md!==null ? fmtMoney(rG.md) : '—'))) +
+    k(vhCorTend(rAE.tp), (fech ? 'Fechamento ' : 'Tendência ')+rotAE, rAE.tend!==null ? fmtMoney(rAE.tend) : '—', rAE.tp!==null ? '<b style="color:'+vhCorTend(rAE.tp)+'">'+vhP(rAE.tp)+'</b> da meta' : (nObj && !temObAtc ? 'meta em '+nObj+' de '+lojas.length+' lojas: cadastre todas' : 'cadastre as metas nos quadros das lojas')) +
     k('var(--vx-am)', 'Meta '+rotAE, rAE.ob ? fmtMoney(rAE.ob) : '—', rAE.ob ? 'atingido <b>'+vhP(rAE.at)+'</b> · faltam '+fmtMoney(rAE.falta)+(rAE.porDia ? '<br>precisa de '+fmtMoney(rAE.porDia)+' por dia útil' : '') : 'sem meta no mês') +
-    k('#a78bfa', 'Seguradoras · atacado', fmtMoney(sgH.f)+' <span style="font-size:12px; font-weight:600; color:var(--text-muted)">hoje</span>', vhMgB(sgH)+'<br>mês '+fmtMoney(sgM.f)+' '+vhMgB(sgM)+' · '+vhP(rAtc.t.m.f>0 ? sgM.f/rAtc.t.m.f*100 : null)+' do atacado') +
-    k('#14b8a6', 'Estoque a custo', eOk ? fmtMoney(+E.est[0]) : (E && E.erro ? '—' : '…'), eOk ? fmtUn(Math.round(+E.est[1]))+' peças em '+fmtUn(+E.est[2])+' itens'+(E.est_ant!==null && E.est_ant!==undefined ? ' · '+((+E.est[0] - E.est_ant) >= 0 ? '<span class="vh-up">+' : '<span class="vh-dn">')+fmtMoney(+E.est[0] - E.est_ant).replace('-','−')+'</span> vs. dia anterior' : '')+'<br>parado '+fmtMoney(+E.est[3])+' · '+vhP(+E.est[0] > 0 ? E.est[3]/E.est[0]*100 : null) : (E && E.erro==='falta' ? 'rode o SQL vendas_hoje_estoque.sql' : (E && E.erro ? 'não foi possível ler o estoque' : 'carregando o estoque')));
+    (VM ? k('#a78bfa', 'Seguradoras · atacado', fmtMoney(sgM.f)+' <span style="font-size:12px; font-weight:600; color:var(--text-muted)">mês</span>', vhMgB(sgM)+' · '+vhP(rAtc.t.m.f>0 ? sgM.f/rAtc.t.m.f*100 : null)+' do atacado<br>mês anterior '+fmtMoney(sgP.f)+' '+vhMgB(sgP)) :
+    k('#a78bfa', 'Seguradoras · atacado', fmtMoney(sgH.f)+' <span style="font-size:12px; font-weight:600; color:var(--text-muted)">hoje</span>', vhMgB(sgH)+'<br>mês '+fmtMoney(sgM.f)+' '+vhMgB(sgM)+' · '+vhP(rAtc.t.m.f>0 ? sgM.f/rAtc.t.m.f*100 : null)+' do atacado')) +
+    k('#14b8a6', 'Estoque a custo'+(fech ? ' · hoje' : ''), eOk ? fmtMoney(+E.est[0]) : (E && E.erro ? '—' : '…'), eOk ? fmtUn(Math.round(+E.est[1]))+' peças em '+fmtUn(+E.est[2])+' itens'+(E.est_ant!==null && E.est_ant!==undefined ? ' · '+((+E.est[0] - E.est_ant) >= 0 ? '<span class="vh-up">+' : '<span class="vh-dn">')+fmtMoney(+E.est[0] - E.est_ant).replace('-','−')+'</span> vs. dia anterior' : '')+'<br>parado '+fmtMoney(+E.est[3])+' · '+vhP(+E.est[0] > 0 ? E.est[3]/E.est[0]*100 : null) : (E && E.erro==='falta' ? 'rode o SQL vendas_hoje_estoque.sql' : (E && E.erro ? 'não foi possível ler o estoque' : 'carregando o estoque')));
 
   // quadros
   var pode = vhPodeObj();
@@ -10310,16 +10343,21 @@ function vhDesenhar(){
     var t = r.t, bar = '';
     if(r.ob){
       var w = Math.min(100, r.at||0), mk = r.tp!==null ? Math.min(100, r.tp) : null;
-      bar = '<div class="vh-barl"><span>Atingido <b>'+vhP(r.at)+'</b></span><span>Tendência <b style="color:'+vhCorTend(r.tp)+'">'+vhP(r.tp)+'</b></span></div>' +
+      bar = '<div class="vh-barl"><span>Atingido <b>'+vhP(r.at)+'</b></span><span>'+(fech ? 'Fechamento' : 'Tendência')+' <b style="color:'+vhCorTend(r.tp)+'">'+vhP(r.tp)+'</b></span></div>' +
         '<div class="vh-bar" title="Barra: vendido no mês ÷ meta · traço: tendência de fechamento ÷ meta"><i style="width:'+w.toFixed(1)+'%; background:'+vhCorTend(r.tp)+'"></i>'+(mk!==null ? '<em style="left:calc('+mk.toFixed(1)+'% - 1px)"></em>' : '')+'</div>';
     } else bar = '<div class="vh-barl"><span>'+(opt.semObj || 'Sem meta no mês')+'</span><span>Tendência <b>'+(r.tend!==null ? fmtMoney(r.tend) : '—')+'</b></span></div>';
     return '<div class="vh-c'+(opt.cls ? ' '+opt.cls : '')+'"><button type="button" class="copy-img vh-cp" title="Copiar este quadro como imagem" aria-label="Copiar este quadro como imagem">'+ICO_COPIA+'</button>' +
       '<div class="vh-ch"><b>'+escapeHtml(nome)+'</b><span>'+escapeHtml(tag||'')+'</span></div>' +
+      (VM ? '<div class="vh-hoje"><span class="vv">'+fmtMoney(t.m.f)+'</span>'+vhMgB(t.m)+vhVs(r.vsP)+'</div>' +
+      '<div class="vh-lin"><span class="r">Mês anterior</span><span class="n">'+fmtMoney(t.p.f)+'</span><span class="b">'+vhMgB(t.p)+'</span>' +
+        (VM.aberto ? '<span class="r">Hoje</span><span class="n">'+fmtMoney(t.h.f)+'</span><span class="b">'+vhMgB(t.h)+'</span>' : '') +
+        '<span class="r">Média diária</span><span class="n">'+(r.md!==null ? fmtMoney(r.md) : '—')+'</span><span class="b"></span></div>' :
       '<div class="vh-hoje"><span class="vv">'+fmtMoney(t.h.f)+'</span>'+vhMgB(t.h)+vhVs(r.vsH)+'</div>' +
       '<div class="vh-lin"><span class="r">Ontem</span><span class="n">'+fmtMoney(t.o.f)+'</span><span class="b">'+vhMgB(t.o)+vhVs(r.vsO)+'</span>' +
         '<span class="r">Mês</span><span class="n">'+fmtMoney(t.m.f)+'</span><span class="b">'+vhMgB(t.m)+'</span>' +
-        '<span class="r">Média diária</span><span class="n">'+(r.md!==null ? fmtMoney(r.md) : '—')+'</span><span class="b"></span></div>' + bar +
-      (opt.seg && (t.sm.f > 0.5 || t.sh.f > 0.5) ? '<div class="vh-seg"><span class="tag">Seguradoras</span>hoje '+fmtMoney(t.sh.f)+' '+vhMgB(t.sh)+' · mês '+fmtMoney(t.sm.f)+' '+vhMgB(t.sm)+'</div>' : '') +
+        '<span class="r">Média diária</span><span class="n">'+(r.md!==null ? fmtMoney(r.md) : '—')+'</span><span class="b"></span></div>') + bar +
+      (VM ? (opt.seg && (t.sm.f > 0.5 || t.sp.f > 0.5) ? '<div class="vh-seg"><span class="tag">Seguradoras</span>mês '+fmtMoney(t.sm.f)+' '+vhMgB(t.sm)+' · mês anterior '+fmtMoney(t.sp.f)+' '+vhMgB(t.sp)+'</div>' : '') :
+      opt.seg && (t.sm.f > 0.5 || t.sh.f > 0.5) ? '<div class="vh-seg"><span class="tag">Seguradoras</span>hoje '+fmtMoney(t.sh.f)+' '+vhMgB(t.sh)+' · mês '+fmtMoney(t.sm.f)+' '+vhMgB(t.sm)+'</div>' : '') +
       (opt.chips ? '<div class="vh-chips">'+opt.chips+'</div>' : '') +
       '<div class="vh-pe"><span>Meta <b>'+objHtml(opt.chave, r.ob, pode && opt.chave && (obj._planilha||[]).indexOf(opt.chave)<0, (obj._planilha||[]).indexOf(opt.chave)>=0)+'</b></span><span>Faltam <b>'+(r.falta!==null ? fmtMoney(r.falta) : '—')+'</b></span>'+(r.porDia ? '<span>Por dia útil <b>'+fmtMoney(r.porDia)+'</b></span>' : '')+'</div></div>';
   }
@@ -10344,7 +10382,7 @@ function vhDesenhar(){
     var SG = true;   // linha de seguradoras: só no atacado (e nos totais do grupo)
     function linS(o, ext){ return SG && SG2 ? lin('Seguradoras', o, ext) : ''; }
     var SG2 = true;  // a linha (loja ou total) tem algum valor de seguradoras? sem nenhum, a linha some
-    function temSeg(t){ SG2 = ['sh','so','sm'].some(function(k){ return Math.abs(t[k].f) > 0.5; }); return ''; }
+    function temSeg(t){ SG2 = ['sh','so','sm','sp'].some(function(k){ return Math.abs(t[k].f) > 0.5; }); return ''; }
     function linC(o, ext){ return SG ? lin('Clientes', o, ext) : ''; }   // sem seguradoras, clientes = total: fica só o total
     function celHO(t, k, dd){   // hoje ou ontem: valor, margem e comparação com a média diária de cada parte
       var s0 = t[k==='h' ? 'sh' : 'so'], c0 = sub(t[k], s0);
@@ -10364,14 +10402,19 @@ function vhDesenhar(){
       return '<td class="vd-cp">'+lin('Total', P.T, x, true)+linC(P.C || {f:0,l:0}, '')+linS(P.S || {f:0,l:0}, '')+'</td>';
     }
     function proj(t, dd){ var T = pj(t,'m','h',dd), S = pj(t,'sm','sh',dd); return {T:T, S:S, C: T && S ? {f:T.f-S.f, l:T.l-S.l} : T}; }
+    function celPm(t){   // Vendas Mês: mês anterior, com a variação do mês sobre ele em cada parte
+      var cp = sub(t.p, t.sp), cm = sub(t.m, t.sm), v = function(a, b){ return b.f > 0.5 ? vhVs((a.f/b.f-1)*100) : ''; };
+      return '<td class="vd-co">'+lin('Total', t.p, v(t.m, t.p), true)+linC(cp, v(cm, cp))+linS(t.sp, v(t.sm, t.sp))+'</td>';
+    }
+    function cols(t, dd, P, ob){ return VM ? celM(t, dd)+celPm(t)+celP(P, ob) : celHO(t, 'h', dd)+celHO(t, 'o', dd)+celM(t, dd)+celP(P, ob); }
     function bloco(rot, canal, cs, ddDe){
-      var ls = cs.filter(function(c){ var x = A[c][canal]; return x && (x.m.f > 0.5 || x.h.f > 0.5); });
+      var ls = cs.filter(function(c){ var x = A[c][canal]; return x && (x.m.f > 0.5 || x.h.f > 0.5 || (VM && x.p.f > 0.5)); });
       if(!ls.length) return '';
       SG = canal==='ATACADO';
-      var linhas = ls.map(function(c){ var t = junta([c], [canal]), dd = ddDe(c); var ob = canal==='ATACADO' ? +obj[c] : (canal==='ECOMMERCE' ? +obj.ECOMMERCE : 0); temSeg(t); return '<tr'+(ls.length > 1 ? ' class="vd-det"' : '')+'><td class="vd-loja">'+escapeHtml(c)+'</td>'+celHO(t, 'h', dd)+celHO(t, 'o', dd)+celM(t, dd)+celP(proj(t, dd), ob)+'</tr>'; });
-      if(ls.length > 1){ var tt = junta(ls, [canal]), dt = canal==='ECOMMERCE' ? dc : du; temSeg(tt); linhas.push('<tr class="vd-tot"><td class="vd-loja">Total</td>'+celHO(tt, 'h', dt)+celHO(tt, 'o', dt)+celM(tt, dt)+celP(proj(tt, dt), canal==='ATACADO' && temObAtc ? rAtc.ob : 0)+'</tr>'); }
+      var linhas = ls.map(function(c){ var t = junta([c], [canal]), dd = ddDe(c); var ob = canal==='ATACADO' ? +obj[c] : (canal==='ECOMMERCE' ? +obj.ECOMMERCE : 0); temSeg(t); return '<tr'+(ls.length > 1 ? ' class="vd-det"' : '')+'><td class="vd-loja">'+escapeHtml(c)+'</td>'+cols(t, dd, proj(t, dd), ob)+'</tr>'; });
+      if(ls.length > 1){ var tt = junta(ls, [canal]), dt = canal==='ECOMMERCE' ? dc : du; temSeg(tt); linhas.push('<tr class="vd-tot"><td class="vd-loja">Total</td>'+cols(tt, dt, proj(tt, dt), canal==='ATACADO' && temObAtc ? rAtc.ob : 0)+'</tr>'); }
       var ab = (VH.aberto = VH.aberto || {})[canal], sf = ls.length > 1;
-      return '<tbody class="vd-g'+(sf ? ' vd-sf'+(ab ? '' : ' vd-fech') : '')+'" data-vdc="'+canal+'"><tr class="vd-cab"><td colspan="5">'+(sf ? '<span class="vd-chev">▸</span>' : '')+rot+(sf ? '<span class="vd-n copy-img-no">'+ls.length+' lojas · '+(ab ? 'clique para recolher' : 'clique para abrir')+'</span>' : '')+'</td></tr>'+linhas.join('')+'</tbody>';
+      return '<tbody class="vd-g'+(sf ? ' vd-sf'+(ab ? '' : ' vd-fech') : '')+'" data-vdc="'+canal+'"><tr class="vd-cab"><td colspan="'+(VM ? 4 : 5)+'">'+(sf ? '<span class="vd-chev">▸</span>' : '')+rot+(sf ? '<span class="vd-n copy-img-no">'+ls.length+' lojas · '+(ab ? 'clique para recolher' : 'clique para abrir')+'</span>' : '')+'</td></tr>'+linhas.join('')+'</tbody>';
     }
     var ddLoja = function(c){ return LOJA_MUNICIPIO[c] ? duLoja(c) : du; }, ddEcm = function(){ return dc; };
     var tAll = junta(todas, VH_CANAIS);
@@ -10392,16 +10435,23 @@ function vhDesenhar(){
       var cm = sub(t.m, t.sm), e = function(v){ return v===null ? '' : '<em>md '+fmtMoney(v).replace('R$ ','')+'</em>'; };
       return '<tr class="vd-tot"><td class="vd-loja">Atacado + e-com</td>'+ho('h')+ho('o')+'<td class="vd-cm">'+lin('Total', t.m, e(mdT), true)+lin('Clientes', cm, e(mdC))+linS(t.sm, e(mdS))+'</td>'+celP(pAE, rAE.ob)+'</tr>';
     })());
+    if(VM){   // Vendas Mês: P&A com mês, mês anterior e projeção
+      var tAE2 = rAE.t; temSeg(tAE2);
+      pa = '<tbody class="vd-g"><tr class="vd-cab"><td colspan="4">P&amp;A · grupo</td></tr>' +
+        '<tr class="vd-tot"><td class="vd-loja">Atacado + e-com</td>'+celM(tAE2, {conc:0})+celPm(tAE2)+celP(pAE, rAE.ob)+'</tr>' +
+        '<tr class="vd-tot"><td class="vd-loja">Todos os canais</td>'+temSeg(tAll)+celM(tAll, du)+celPm(tAll)+celP(pAll, 0)+'</tr></tbody>';
+    }
     if(!(temA && temE)) pa = pa.replace(/<tr class="vd-tot"><td class="vd-loja">Atacado \+ e-com<\/td>.*?<\/tr>/, '');   // só um dos dois canais: a linha repetiria o canal
     var tb = document.getElementById('vhDet');
-    tb.setAttribute('data-ver', vhDetVer());
-    tb.innerHTML = '<thead><tr><th>Canal · loja</th><th class="vd-ch">Hoje'+(ehHoje ? '' : ' ('+fmtDateFull(dD).slice(0,5)+')')+'</th><th class="vd-co">Ontem'+(ontem ? ' ('+fmtDateFull(vhDt(ontem)).slice(0,5)+')' : '')+'</th><th class="vd-cm">Mês</th><th class="vd-cp">Projeção</th></tr></thead>' +
+    tb.setAttribute('data-ver', VM ? 'tudo' : vhDetVer());
+    tb.innerHTML = VM ? '<thead><tr><th>Canal · loja</th><th class="vd-cm">Mês ('+fmtDateFull(ini).slice(0,5)+' a '+fmtDateFull(dD).slice(0,5)+')</th><th class="vd-co">'+escapeHtml(rotP)+' ('+fmtDateFull(pIni).slice(0,5)+' a '+fmtDateFull(pFim).slice(0,5)+')</th><th class="vd-cp">'+(fech ? 'Fechamento' : 'Projeção')+'</th></tr></thead>' + hAtc + hEcm + hOfi + hAce + pa :
+      '<thead><tr><th>Canal · loja</th><th class="vd-ch">Hoje'+(ehHoje ? '' : ' ('+fmtDateFull(dD).slice(0,5)+')')+'</th><th class="vd-co">Ontem'+(ontem ? ' ('+fmtDateFull(vhDt(ontem)).slice(0,5)+')' : '')+'</th><th class="vd-cm">Mês</th><th class="vd-cp">Projeção</th></tr></thead>' +
       hAtc + hEcm + hOfi + hAce + pa;
     vhDetSeg();
   })();
 
   // matriz canal x loja
-  var colsM = todas.filter(function(c){ return VH_CANAIS.some(function(k){ return A[c][k] && A[c][k].m.f > 0.5; }); });
+  var colsM = todas.filter(function(c){ return VH_CANAIS.some(function(k){ return A[c][k] && (A[c][k].m.f > 0.5 || (VM && A[c][k].p.f > 0.5)); }); });
   function td(o, gt){ return '<td'+(gt?' class="gt"':'')+'>'+(o && o.f > 0.5 ? fmtMoney(o.f).replace('R$ ','')+'<small>'+vhP(vhMg(o))+'</small>' : '—')+'</td>'; }
   function linha(rot, cls, get){ var tot = z(); var tds = colsM.map(function(c){ var o = get(c); if(o) soma(tot, o.f, o.l); return td(o); }).join('');
     return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+rot+'</td>'+tds+td(tot, true)+'</tr>'; }
@@ -10413,10 +10463,12 @@ function vhDesenhar(){
     lc('OFICINA', 'Oficina', '', function(c){ return A[c].OFICINA && A[c].OFICINA.m; }) +
     lc('ACESSORIOS', 'Acessórios', '', function(c){ return A[c].ACESSORIOS && A[c].ACESSORIOS.m; }) +
     linha('Vendas totais', 'tot', function(c){ var t = z(); VH_CANAIS.forEach(function(k){ var x = A[c][k]; if(x) soma(t, x.m.f, x.m.l); }); return t; }) +
+    (VM ? linha('Mês anterior', 'sub', function(c){ var t = z(); VH_CANAIS.forEach(function(k){ var x = A[c][k]; if(x) soma(t, x.p.f, x.p.l); }); return t; }) : '') +
     linha('Acumulado '+dD.getFullYear(), '', function(c){ return ano[c]; });
   document.getElementById('vhMat').innerHTML = '<thead><tr><th>Canal</th>'+colsM.map(function(c){ return '<th title="'+escapeHtml(vhRegiao(c))+'">'+escapeHtml(c)+'</th>'; }).join('')+'<th>Grupo</th></tr></thead><tbody>'+body+'</tbody>';
-  document.getElementById('vhNota').innerHTML = 'Média diária = vendas do mês até ontem ÷ dias úteis concluídos (feriados do município de cada loja; e-commerce por dias corridos). Tendência = média diária × dias úteis do mês. ▲▼ = venda do dia comparada com a média diária.' +
+  document.getElementById('vhNota').innerHTML = VM ? 'Mês anterior = '+(VM.aberto ? 'mesmos dias do mês anterior (1 a '+pFim.getDate()+')' : 'mês anterior inteiro')+'. Média diária = vendas do mês'+(fech ? '' : ' até ontem')+' ÷ dias úteis '+(fech ? 'do mês' : 'concluídos')+' (feriados do município de cada loja; e-commerce por dias corridos). '+(fech ? 'Mês fechado: a projeção é o próprio fechamento.' : 'Tendência = média diária × dias úteis do mês.')+' Metas mensais da planilha (aba meta_lojas).' : 'Média diária = vendas do mês até ontem ÷ dias úteis concluídos (feriados do município de cada loja; e-commerce por dias corridos). Tendência = média diária × dias úteis do mês. ▲▼ = venda do dia comparada com a média diária.' +
     ' Metas mensais da planilha (aba meta_lojas).' + (pode ? ' Loja sem meta na planilha: clique na meta do quadro para definir (vale para o mês todo).' : '');
+  if(VM){ vhLigar(); vhResumo(); return; }   // Vendas Mês: não mexe nos alertas nem no Painel do Dashboard
   try{ alGerar(d, obj, dia, lojas); }catch(e){}
   // resumo para o Painel (tela de acompanhamento)
   VH.sum = {E: eOk ? E : null, EL:EL, dia:dia, ehHoje:ehHoje, semana:semana, dD:dD, ontem:ontem, gTot:gTot, rG:rG, rAtc:rAtc, rEcm:rEcm, rAE:rAE, rotAE:rotAE, du:du, dc:dc, nObj:nObj, temObAtc:temObAtc,
@@ -10644,7 +10696,26 @@ function vpAbcPizza(A){
 // estoque por nome da loja
 function vhEstLojas(E){ var o = {}; ((E && E.lojas) || []).forEach(function(r){ o[dimNome('loja', r[0]) || ''] = +r[1] || 0; }); return o; }
 /* ---------- Vendas Hoje: Cards (guia Vendas) ou Painel (Dashboard), conforme a guia aberta ---------- */
-function vhAtivo(){ return state.currentView==='dashboard' || (state.currentView==='vendas' && VX.aba==='hoje'); }
+function vhAtivo(){ return state.currentView==='dashboard' || (state.currentView==='vendas' && (VX.aba==='hoje' || VX.aba==='mes')); }
+/* Vendas Mês (guia Vendas): o mesmo quadro de Vendas Hoje para um mês escolhido; "ontem" vira o mês anterior
+   (mês em andamento: mesmos dias do mês anterior; mês fechado: mês anterior inteiro) e o resumo é o do mês */
+function vmAtivo(){ return state.currentView==='vendas' && VX.aba==='mes'; }
+function vmMes(){ var hoje = isoDia(new Date()).slice(0,7), v = VH.vmSel; if(!v){ try{ v = localStorage.getItem('vhMesSel'); }catch(e){} }
+  return v && /^\d{4}-\d{2}$/.test(v) && v <= hoje ? v : hoje; }
+function vmDias(m){   // dia usado no mês escolhido e o dia equivalente no mês anterior
+  var hoje = new Date(), hj = isoDia(hoje), a = +m.slice(0,4), mm = +m.slice(5,7);
+  var fim = new Date(a, mm, 0, 12), aberto = hj.slice(0,7)===m, d = aberto ? hoje : fim;
+  var pf = new Date(a, mm-1, 0, 12), pd = aberto ? new Date(a, mm-2, Math.min(d.getDate(), pf.getDate()), 12) : pf;
+  return {dia: isoDia(d), pdia: isoDia(pd), pini: isoDia(new Date(a, mm-2, 1, 12)), aberto: aberto};
+}
+function vmSelDesenhar(){
+  var el = document.getElementById('vhMesSel'); if(!el) return; var vm = vmAtivo(); el.hidden = !vm; if(!vm) return;
+  var m = vmMes(), d = new Date(), ops = [];
+  for(var i = 0; i < 24; i++){ var x = new Date(d.getFullYear(), d.getMonth()-i, 1, 12), k = isoDia(x).slice(0,7);
+    var nm = x.toLocaleDateString('pt-BR', {month:'long', year:'numeric'}); ops.push('<option value="'+k+'"'+(k===m?' selected':'')+'>'+nm.charAt(0).toUpperCase()+nm.slice(1)+'</option>'); }
+  if(el.getAttribute('data-k')!==m+'|'+isoDia(d).slice(0,7)){ el.innerHTML = ops.join(''); el.setAttribute('data-k', m+'|'+isoDia(d).slice(0,7)); }
+  el.value = m;
+}
 function vhModoAplicar(){
   VH.modo = state.currentView==='dashboard' ? 'painel' : 'cards';
   if(VH.modo==='painel' && !VH.prox) VH.prox = Date.now() + VP_INTERVALO;
@@ -11896,16 +11967,16 @@ function vhResFiltroBarra(){
 }
 function vhResumo(){
   var box = document.getElementById('vhRes'); if(!box || !VH.d) return;
-  var f = vhResFiltros(painelFiltros(null)), dia = String(VH.d.dia).slice(0,10), ver = vhResVer(), mes = ver==='mes';
+  var f = vhResFiltros(painelFiltros(null)), dia = String(VH.d.dia).slice(0,10), VMr = VH.d.vm && vmAtivo(), ver = VMr ? 'mes' : vhResVer(), mes = ver==='mes';
   var dias = mes ? [dia] : (ver==='hoje' ? [dia] : (ver==='ontem' ? [VH.ontem] : [VH.ontem, dia])).filter(Boolean);
-  vhResSeg(); vhResFiltroBarra();
+  vhResSeg(); vhResFiltroBarra(); document.getElementById('vhResVer').hidden = !!VMr;
   document.getElementById('vhResTit').textContent = mes ? 'Resumo do mês' : 'Resumo do dia';
   document.getElementById('vhResSubT').innerHTML = (mes ? 'Mês até o dia comparado com o mesmo período dos meses anteriores, com a projeção de fechamento' : 'O que foi destaque: faturamento, quantidades, clientes e vendedores bem acima da média')+' &middot; clique num item para filtrar os demais';
   if(!dias.length){ box.innerHTML = '<p class="note-muted">Não há um dia anterior com vendas neste mês para comparar.</p>'; return; }
   var falta = dias.filter(function(d){ return !VH.res[vhResChave(f, d, mes)]; });
   if(falta.length){
     box.innerHTML = '<p class="note-muted status-txt">'+(mes ? 'Comparando o mês com o mesmo período dos meses anteriores…' : 'Comparando '+(dias.length > 1 ? 'os dias' : 'o dia')+' com a média dos dias anteriores…')+'</p>';
-    falta.forEach(function(d){ vhResBuscar(f, d, mes, function(){ if(VX.aba==='hoje' && state.currentView==='vendas' && VH.modo!=='painel') vhResumo(); }); });
+    falta.forEach(function(d){ vhResBuscar(f, d, mes, function(){ if((VX.aba==='hoje' || VX.aba==='mes') && state.currentView==='vendas' && VH.modo!=='painel') vhResumo(); }); });
     return;
   }
   box.innerHTML = dias.map(function(d){
@@ -12031,6 +12102,10 @@ function vhLigar(){
     document.getElementById('vhDet').setAttribute('data-ver', vhDetVer()); vhDetSeg();
   });
   var dcp = document.getElementById('vhDetCopiar'); dcp.innerHTML = ICO_COPIA; dcp.addEventListener('click', function(){ copiarCard(dcp, document.getElementById('vhDetCard'), 'vendas-hoje-canal-loja.png'); });
+  document.getElementById('vhMesSel').addEventListener('change', function(){
+    VH.vmSel = this.value; try{ localStorage.setItem('vhMesSel', this.value); }catch(e){}
+    VH.resF = {}; vxHoje();
+  });
   document.getElementById('vhResVer').addEventListener('click', function(ev){
     var b = ev.target.closest('[data-vrv]'); if(!b) return;
     try{ localStorage.setItem('vhResVer', b.getAttribute('data-vrv')); }catch(e){}
@@ -14581,7 +14656,7 @@ var ABAS_TODAS = ABAS.map(function(a){ return a.k; });
 // abas dentro de cada guia: gravadas em profiles.abas como "guia.aba"; guia sem nenhuma = todas as abas dela
 var SUBABAS = {
   vendas: [{k:'lojas', t:'Lojas'}, {k:'marcas', t:'Marcas'}, {k:'grupos', t:'Grupos'}, {k:'produtos', t:'Produtos'}, {k:'insights', t:'Insights'},
-           {k:'regioes', t:'Regiões'}, {k:'lojames', t:'Loja × Mês'}, {k:'hoje', t:'Vendas Hoje'}],
+           {k:'regioes', t:'Regiões'}, {k:'lojames', t:'Loja × Mês'}, {k:'mes', t:'Vendas Mês'}, {k:'hoje', t:'Vendas Hoje'}],
   vendedores: [{k:'consult', t:'Consultoria'}, {k:'planos', t:'Planos em andamento'}, {k:'maratona', t:'Maratona de Pontos'}],
   clientes: [{k:'analise', t:'Análise de clientes'}, {k:'disp', t:'Clientes Disponíveis'}, {k:'cidades', t:'Cidades que mais compram'}, {k:'cidmov', t:'Cidades que mais mudaram'}],
   concorrencia: [{k:'conc', t:'Concorrência'}, {k:'cad', t:'Sugestão Cadastro'}],
