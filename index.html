@@ -13147,7 +13147,29 @@ function vxLigar(){
 
 }
 
+// clique em gráfico ou filtro redesenha a página: segura a altura e a rolagem para a tela não pular
+// (se a pessoa rolar a página no meio, a posição dela é que vale)
+var SEGURA = null;
+function seguraRolagem(){
+  if(SEGURA){ clearTimeout(SEGURA.t); return; }
+  var main = document.querySelector('.main'); if(!main) return;
+  SEGURA = {y: window.scrollY, main: main, mexeu: false};
+  SEGURA.f = function(){ if(SEGURA) SEGURA.mexeu = true; };
+  ['wheel','touchmove','keydown','mousedown'].forEach(function(ev){ window.addEventListener(ev, SEGURA.f, {passive:true}); });
+  main.style.minHeight = main.offsetHeight+'px';
+}
+function soltaRolagem(){
+  if(!SEGURA) return; var S = SEGURA;
+  function volta(){ if(SEGURA===S && !S.mexeu && Math.abs(window.scrollY - S.y) > 2) window.scrollTo(0, S.y); }
+  volta(); requestAnimationFrame(volta); setTimeout(volta, 150); setTimeout(volta, 500);
+  clearTimeout(S.t);
+  S.t = setTimeout(function(){ volta(); S.main.style.minHeight = ''; ['wheel','touchmove','keydown','mousedown'].forEach(function(ev){ window.removeEventListener(ev, S.f); }); if(SEGURA===S) SEGURA = null; }, 1200);
+}
 async function renderAll(refreshing){
+  seguraRolagem();
+  try{ return await renderAll0(refreshing); } finally { soltaRolagem(); }
+}
+async function renderAll0(refreshing){
   filtroAplicado();
   var fBase = painelFiltros(null), per = painelPeriodo(), comP = precisaProdutos();
   var fEst = filtrosEstoque(), chave = JSON.stringify([fBase, per, state.status, state.soParados, state.diasMin, state.estLoja, comP]);
