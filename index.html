@@ -620,6 +620,11 @@ body.vp-full-on{overflow:hidden;}
 .vp-k .l{font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--text-2); font-weight:600;}
 .vp-k{container-type:inline-size;} .vp-k .v{font-family:'Sora',sans-serif; font-size:clamp(15px,11.5cqi,32px); font-weight:800; margin-top:4px; white-space:nowrap; overflow:hidden;}
 .vp-k.g .v{font-size:clamp(22px,14cqi,52px); color:var(--grp-t);} .vp-k .s{font-size:12.5px; color:var(--text-2); margin-top:4px; line-height:1.45;}
+.vp-load{position:sticky; top:8px; z-index:30; display:flex; align-items:center; gap:10px; margin:0 0 10px; padding:10px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--accent); font-weight:700; font-size:14px; box-shadow:0 6px 20px rgba(0,0,0,.3);}
+.vp-load.erro{border-color:#ef4444; color:#ef4444;}
+.vp-load-sp{width:16px; height:16px; flex:none; border-radius:50%; border:2.5px solid var(--border); border-top-color:var(--accent); animation:vpGira .8s linear infinite;}
+@keyframes vpGira{to{transform:rotate(360deg);}}
+#vpBody.vp-carr > :not(.vp-load){opacity:.3; pointer-events:none; transition:opacity .15s;}
 .vp-canais{display:grid; grid-template-columns:repeat(var(--vp-n,4),1fr); gap:var(--vp-gap); margin-bottom:var(--vp-gap);}
 .vp-cn{background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--cn, var(--border)); border-radius:12px; padding:10px 14px;} .vp-cn .cn-n{color:var(--cn); filter:brightness(1.15);}
 .vp-cn{container-type:inline-size;} .vp-cn-l{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; color:var(--text-2); margin-top:3px;} .vp-cn-l > span:first-child{min-width:68px; color:var(--text-muted);}
@@ -10869,6 +10874,7 @@ function vxHoje(){
     VH.pend = key;
     document.getElementById('vhKpis').innerHTML = '<p class="note-muted status-txt">'+(VM ? 'Carregando as vendas do mês…' : 'Carregando as vendas do dia…')+'</p>';
     document.getElementById('vhCards').innerHTML = ''; document.getElementById('vhMat').innerHTML = '';
+    vpCarregando(true);   // painel do Dashboard: avisa na hora que está buscando (troca de loja ou de canal)
     var prH = rpcMemo('bi_vendas_hoje', {f:f, dia:dia});
     if(bfOn && VH.bfNfs.length) prH = Promise.all([prH, bfNfLinhas(f)]).then(function(r){ return bfNfAplicar(r[0], r[1]); });
     if(VM) prH = Promise.all([prH, rpcMemo('bi_vendas_hoje', {f:f, dia:VM.pdia})]).then(function(r){ var d = Object.assign({}, r[0] || {}); d.vm = VM; d.vmP = r[1] || {}; return d; });
@@ -10877,6 +10883,7 @@ function vxHoje(){
       if(vhAtivo()) vxHoje();
     }).catch(function(e){
       if(VH.pend!==key) return; VH.pend = null;
+      vpCarregando(false, 'Não foi possível buscar as vendas agora. Toque em Atualizar para tentar de novo.');
       var sess = /jwt|401|expired|not authenticated|sem acesso/i.test(String(e && (e.message||e.code||e)));
       VH.erroAte = Date.now() + (sess ? 5*60000 : 60000);   // sessão vencida: tenta de novo em 5 min; outro erro: em 1 min
       if(sess && VH.d && VH.d.dia){ toast('Sua sessão expirou. Entre de novo para atualizar o painel.'); return; }
@@ -12313,9 +12320,21 @@ function acExcel(bt){
     X.writeFile(wb, 'Acompanhamento - '+R.c.nome.replace(/[\\\/:*?"<>|]/g, '')+' - '+R.P.ini+' a '+R.P.fim+'.xlsx');
   }).catch(function(){ toast('Não foi possível gerar o Excel.'); }).then(function(){ bt.disabled = false; });
 }
+// aviso de carregamento no painel do Dashboard: escurece o que está na tela (números antigos) e diz o que está sendo buscado
+function vpCarregando(on, erro){
+  var box = document.getElementById('vpBody'); if(!box || !vpVisivel()) return;
+  var av = box.querySelector(':scope > .vp-load');
+  if(!on && !erro){ box.classList.remove('vp-carr'); if(av) av.remove(); return; }
+  if(!av){ av = document.createElement('div'); av.className = 'vp-load'; box.insertBefore(av, box.firstChild); }
+  if(erro){ box.classList.remove('vp-carr'); av.classList.add('erro'); av.textContent = erro; return; }
+  var a = vpLojaAtual(); av.classList.remove('erro');
+  av.innerHTML = '<span class="vp-load-sp"></span>Buscando as vendas de '+escapeHtml(a ? a.nome : 'todas as lojas')+'…';
+  box.classList.add('vp-carr');
+}
 function vhPainel(){
   if(vpVis()===5){ acPainel(); return; }
   var S = VH.sum, box = document.getElementById('vpBody'); if(!S || !box) return;
+  box.classList.remove('vp-carr');
   var c = vhCarga();
   var VV = vpVis(), V2 = VV===2 || VV===4; vpVisMarcar();
   if(!VV){ box.innerHTML = '<p class="note-muted">Nenhum visual do painel está liberado para o seu usuário. Peça ao BI para liberar no cadastro de usuários.</p>'; return; }
@@ -12417,6 +12436,7 @@ function vhPainel(){
       lista('Top 5 clientes', 'compras '+quando, RR.clientes, nm7, null, 5) + lista('Top 5 produtos', 'faturamento '+quando, RR.produtos, nm7, null, 5) + '</div>' : '<p class="note-muted status-txt">Carregando os destaques…</p>';
     box.innerHTML = bfPainel(S, RR, dsB);
   } else box.innerHTML = kp + cn + lj + (vpVis()===3 ? '' : ds) + vpTicker(RR, S.E);   // Visual 3: sem os destaques, cards maiores
+  if(VH.pend) vpCarregando(true);   // redesenho no meio de uma busca (ex.: ticker chegou): mantém o aviso
   vpAjustar(); vpCaber(box); clearTimeout(vhPainel.t); vhPainel.t = setTimeout(function(){ vpAjustar(); vpCaber(box); }, 500);
 }
 // valores grandes: se o número não couber na largura do card, reduz a fonte só dele (nunca corta o valor)
