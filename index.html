@@ -840,7 +840,6 @@ body.vp-full-on{overflow:hidden;}
 .op-card > .op-cp:hover, .op-kpiw > .op-cpk:hover, .op-cpt:hover{opacity:1;}
 .op-card > .vx-ct{padding-right:30px;}
 .op-cpt{vertical-align:middle; margin-left:4px; opacity:.6;}
-#productsTable td.tc-codigo, #productsTable td.tc-nome{cursor:copy;}
 td.cp-ok{background:rgba(120,200,80,.18)!important;}
 .vh-c:hover .copy-img{opacity:1;}
 .vh-c .vh-ch{padding-right:30px;}
@@ -6108,7 +6107,8 @@ function copiarCard(btn, alvo, nome){
     return pr.then(function(blob){ baixarBlob(blob, nome || nomeArquivoCard(panel)); toast('Imagem do card baixada.'); fim(true); });
   }).catch(function(){ fim(false); toast('Não foi possível gerar a imagem deste card.'); });
 }
-// Produtos: clicar no código ou no nome copia o código (o resto da linha abre o detalhe)
+// Produtos: com o mouse sobre a linha (ou a última clicada), a tecla Home copia o código do produto
+var PROD_SEL = null;
 function copiarCodigo(td){
   var t = td ? td.textContent.trim() : ''; if(!t) return;
   function ok(){ toast('Código copiado: '+t); td.classList.add('cp-ok'); setTimeout(function(){ td.classList.remove('cp-ok'); }, 900); }
@@ -8829,8 +8829,8 @@ function renderTable(){
   } else {
     tbody.innerHTML = pageRows.map(function(r){
       return '<tr data-id="'+r.id+'">' +
-        '<td class="mono tc-codigo" title="Clique para copiar o código">'+r.codigo+'</td>' +
-        '<td class="prodcell tc-nome" title="Clique para copiar o código">'+r.nome+'</td>' +
+        '<td class="mono tc-codigo">'+r.codigo+'</td>' +
+        '<td class="prodcell tc-nome">'+r.nome+'</td>' +
         '<td class="tc-loja"'+(r.lojaTit && r.lojaTit!==r.loja ? ' title="'+escapeHtml(r.lojaTit)+'"' : '')+'>'+escapeHtml(r.loja)+'</td>' +
         '<td class="tc-marca">'+r.marca+'</td>' +
         '<td class="tc-categoria">'+r.categoria+'</td>' +
@@ -14776,9 +14776,20 @@ function bindEvents(){
   document.getElementById('productsTbody').addEventListener('click', function(ev){
     if(ev.target.closest('td.rp')) return;
     var tr = ev.target.closest('tr[data-id]'); if(!tr) return;
-    if(ev.target.closest('td.tc-codigo, td.tc-nome')){ copiarCodigo(tr.querySelector('td.tc-codigo')); return; }
-    openDrawer(tr.getAttribute('data-id'));
+    PROD_SEL = tr; openDrawer(tr.getAttribute('data-id'));
   });
+  (function(){
+    var tb = document.getElementById('productsTbody'), sobre = null;
+    tb.addEventListener('mouseover', function(ev){ sobre = ev.target.closest('tr[data-id]'); });
+    tb.addEventListener('mouseleave', function(){ sobre = null; });
+    document.addEventListener('keydown', function(ev){
+      if(ev.key!=='Home' || ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey) return;
+      var a = document.activeElement; if(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
+      if(!tb.offsetParent) return;   // só com a tabela de Produtos visível
+      var tr = sobre && tb.contains(sobre) ? sobre : (PROD_SEL && tb.contains(PROD_SEL) ? PROD_SEL : null); if(!tr) return;
+      ev.preventDefault(); copiarCodigo(tr.querySelector('td.tc-codigo'));
+    });
+  })();
   document.getElementById('alertsList').addEventListener('click', function(ev){
     var it = ev.target.closest('.alert-item[data-id]'); if(it) openDrawer(it.getAttribute('data-id'));
   });
