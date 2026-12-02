@@ -49,6 +49,8 @@ COLS_OPCIONAIS = {'razao', 'cidade', 'tipo_cliente', 'nome_vendedor', 'equipe', 
                   'prazo', 'grupo_cliente', 'pessoa', 'funcao', 'grupo_peca', 'aplicacao', 'curva_gm', 'cep',
                   'custo_u', 'clsf', 'origem', 'mva', 'ipi', 'preco_tab'}
 # CEP do cliente (zonas da capital): entra pela aba vendas ou transacionadores mesmo sem estar no mapa do banco
+# aba his (histórico mensal resumido): colunas fixas
+HIS_COLS = ['comp', 'canal', 'loja', 'emitente', 'origem', 'custo', 'fat', 'lb']
 CIDADE_CAPITAL = {'SP - SAO PAULO', 'SP - SÃO PAULO', 'SP - SP', 'SAO PAULO', 'SÃO PAULO'}
 CEP_NOMES = ('CEP', 'CEP_CLIENTE', 'CEP CLIENTE', 'CEP_CLI', 'NUM_CEP')
 # zonas da cidade de São Paulo pela faixa de CEP (Correios): só os 5 primeiros dígitos importam
@@ -105,15 +107,29 @@ def ler_abas(nome, buf, spec):
         raise ValueError(f'arquivo sem as abas {faltam}')
     # abas opcionais (ex.: transacionadores) que o arquivo não tiver são ignoradas
     nomes = {papel: existentes[normaliza(a)] for papel, a in nomes.items() if normaliza(a) in existentes}
+    # histórico mensal resumido (aba "his", últimos 60 meses): entra mesmo sem estar no mapa do banco
+    if 'his' not in nomes and normaliza('his') in existentes:
+        nomes['his'] = existentes[normaliza('his')]
     lidas = pd.read_excel(buf, sheet_name=list(nomes.values()), engine=engine)
     out = {}
     for papel, a in nomes.items():
         df = lidas[a]
         reais = {normaliza(c) for c in df.columns}
+        if papel == 'his' and papel not in abas:
+            falta = [c for c in HIS_COLS if c.upper() not in reais]
+            if falta:
+                log(f'AVISO his: sem as colunas {falta}; aba ignorada nesta carga')
+                continue
+            out['his'] = df.rename(columns={c: normaliza(c).lower() for c in df.columns})[HIS_COLS]
+            log(f'his: {len(out["his"])} linhas lidas')
+            continue
         # colunas opcionais que mudam entre versões do arquivo: entram só se existirem
         colunas = {k: c for k, c in abas[papel]['colunas'].items()
                    if k not in COLS_OPCIONAIS or (c and normaliza(c) in reais)}
         # aba lojas: a divisão das lojas (R1, R5, R9...) vem da coluna DIVISIONGM quando o arquivo tem
+        # aba estoque: pedido pendente (coluna PEND) mesmo sem estar no mapa do banco
+        if papel == 'estoque' and 'pend' not in colunas and 'PEND' in reais:
+            colunas['pend'] = 'PEND'
         if papel == 'lojas' and 'DIVISIONGM' in reais:
             colunas['divisao'] = 'DIVISIONGM'
         if papel in ('vendas', 'transacionadores') and 'cep' not in colunas:
@@ -235,6 +251,8 @@ def preparar(dfs, regras):
     e['clsf'] = texto(e['clsf']).str.strip() if 'clsf' in e else None
     # preço de tabela (coluna TABELA da aba estoque), quando o arquivo traz
     e['preco_tab'] = numero(e['preco_tab']).where(lambda x: x > 0) if 'preco_tab' in e else None
+    # pedido pendente: quantidade comprada que não chegou (1000 ou mais = reposição bloqueada no sistema)
+    e['pend'] = numero(e['pend']).clip(lower=0) if 'pend' in e else None
     for c in ('dt_ult_vend', 'dt_ult_comp'):
         d = datas(e[c]) if c in e else pd.Series(pd.NaT, index=e.index)
         e[c] = d.where(d >= pd.Timestamp('2000-01-01'))
@@ -246,7 +264,7 @@ def preparar(dfs, regras):
     e = e.groupby(['loja', 'sku'], as_index=False).agg(
         est_fis=('est_fis', 'sum'), est_custo=('est_custo', 'sum'), dt_ult_vend=('dt_ult_vend', 'max'),
         dt_ult_comp=('dt_ult_comp', 'max'), parado=('parado', 'any'), linha=('linha', 'first'), descricao=('descricao', 'first'),
-        custo_u=('custo_u', 'max'), clsf=('clsf', 'first'), preco_tab=('preco_tab', 'max'))
+        custo_u=('custo_u', 'max'), clsf=('clsf', 'first'), preco_tab=('preco_tab', 'max'), pend=('pend', 'max'))
 
     # produtos (vendas + estoque): catálogo; linha da venda de maior faturamento, senão a do estoque
     skus = pd.Index(sorted(set(v['sku']) | set(e['sku'])))
@@ -422,6 +440,23 @@ def gravar_metas(cur, dfs):
         cur.executemany('insert into public.bi_maratona_cfg (mes, linha_mes) values (%s, %s)',
                         [(int(m), l) for m, l in lin[['mes', 'linha']].itertuples(index=False)])
         log(f'maratona: pesos de {t["mes"].nunique()} meses, linha do mês em {len(lin)}')
+
+
+def gravar_his(cur, h):
+    """Aba his: faturamento, custo e LB por mês x canal x loja x emitente x origem (últimos 60 meses). Troca a tabela inteira."""
+    t = pd.DataFrame({'comp': datas(h['comp'])})
+    t = t.assign(comp=t['comp'].dt.to_period('M').dt.to_timestamp())
+    for c in ('canal', 'loja', 'emitente', 'origem'):
+        t[c] = texto(h[c]).str.strip().fillna('N/D')
+    for c in ('custo', 'fat', 'lb'):
+        t[c] = numero(h[c]).fillna(0)
+    t = t.dropna(subset=['comp']).groupby(['comp', 'canal', 'loja', 'emitente', 'origem'], as_index=False)[['custo', 'fat', 'lb']].sum()
+    for c in ('custo', 'fat', 'lb'):
+        t[c] = t[c].round(2)
+    t['comp'] = t['comp'].dt.strftime('%Y-%m-%d')
+    cur.execute('delete from public.bi_venda_mes')
+    copiar(cur, 'bi_venda_mes', t)
+    log(f'histórico mensal: {len(t)} linhas, {t["comp"].min()} a {t["comp"].max()}')
 
 
 def gravar_estoque(cur, est):
@@ -633,7 +668,7 @@ def gravar_infobi(conn, dfs, regras, loja_info_atual, arq):
                             'dt_ult_comp': e['dt_ult_comp'].dt.strftime('%Y-%m-%d'), 'parado': e['parado'].astype(bool)})
         # colunas novas (custo unitário e classificação fiscal): só quando o banco já tem
         cur.execute("""select array_agg(column_name::text) from information_schema.columns
-                       where table_schema = 'public' and table_name = 'bi_estoque' and column_name in ('custo_u', 'clsf', 'preco_tab')""")
+                       where table_schema = 'public' and table_name = 'bi_estoque' and column_name in ('custo_u', 'clsf', 'preco_tab', 'pend')""")
         novas = cur.fetchone()[0] or []
         if 'custo_u' in novas:
             est['custo_u'] = pd.to_numeric(e['custo_u'], errors='coerce').round(4)
@@ -641,6 +676,8 @@ def gravar_infobi(conn, dfs, regras, loja_info_atual, arq):
             est['clsf'] = e['clsf']
         if 'preco_tab' in novas:
             est['preco_tab'] = pd.to_numeric(e['preco_tab'], errors='coerce').round(4)
+        if 'pend' in novas:
+            est['pend'] = pd.to_numeric(e['pend'], errors='coerce').round(3)
         if trocar_estoque:
             gravar_estoque(cur, est)
             # foto do estoque do dia (comparação com o dia anterior em Vendas Hoje); banco sem a função: segue sem ela
@@ -665,6 +702,11 @@ def gravar_infobi(conn, dfs, regras, loja_info_atual, arq):
             cur.execute('delete from public.bi_clsf')
             copiar(cur, 'bi_clsf', tab)
             log(f'classificações fiscais: {len(tab)}')
+
+        # histórico mensal resumido (aba his): troca inteira, quando o arquivo e o banco têm
+        cur.execute("select to_regclass('public.bi_venda_mes') is not null")
+        if trocar_estoque and 'his' in dfs and cur.fetchone()[0]:
+            gravar_his(cur, dfs['his'])
 
         # metas (lojas e vendedores) e maratona, quando o arquivo e o banco têm
         if trocar_estoque:
