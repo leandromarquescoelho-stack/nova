@@ -840,7 +840,7 @@ body.vp-full-on{overflow:hidden;}
 .op-card > .op-cp:hover, .op-kpiw > .op-cpk:hover, .op-cpt:hover{opacity:1;}
 .op-card > .vx-ct{padding-right:30px;}
 .op-cpt{vertical-align:middle; margin-left:4px; opacity:.6;}
-td.cp-ok{background:rgba(120,200,80,.18)!important;}
+#productsTbody td.cp-ok{background-color:color-mix(in srgb, var(--surface) 72%, #78c850)!important;}
 .vh-c:hover .copy-img{opacity:1;}
 .vh-c .vh-ch{padding-right:30px;}
 .vh-dias span{font-size:11.5px; padding:5px 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--text-2);}
@@ -1383,6 +1383,8 @@ table.data-table thead th[data-active="true"] .sort-ico{opacity:1; color:var(--a
 table.data-table tbody td{ padding:10px 12px; border-bottom:1px solid var(--border); white-space:nowrap; color:var(--text-2); }
 table.data-table tbody tr{cursor:pointer; transition:background .12s;}
 table.data-table tbody tr:hover{background:var(--surface-2);}
+#productsTbody tr.prod-sel td{background-color:color-mix(in srgb, var(--surface) 86%, var(--accent));}
+#productsTbody tr.prod-sel td:first-child{box-shadow:inset 3px 0 0 var(--accent);}
 table.data-table tbody tr:last-child td{border-bottom:none;}
 table.data-table td.prodcell{color:var(--text); font-weight:600;}
 .status-pill{display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700;}
@@ -6109,6 +6111,7 @@ function copiarCard(btn, alvo, nome){
 }
 // Produtos: com o mouse sobre a linha (ou a última clicada), a tecla Home copia o código do produto
 var PROD_SEL = null;
+function prodSel(tr){ if(PROD_SEL && PROD_SEL!==tr) PROD_SEL.classList.remove('prod-sel'); PROD_SEL = tr; if(tr) tr.classList.add('prod-sel'); }
 function copiarCodigo(td){
   var t = td ? td.textContent.trim() : ''; if(!t) return;
   function ok(){ toast('Código copiado: '+t); td.classList.add('cp-ok'); setTimeout(function(){ td.classList.remove('cp-ok'); }, 900); }
@@ -14776,18 +14779,40 @@ function bindEvents(){
   document.getElementById('productsTbody').addEventListener('click', function(ev){
     if(ev.target.closest('td.rp')) return;
     var tr = ev.target.closest('tr[data-id]'); if(!tr) return;
-    PROD_SEL = tr; openDrawer(tr.getAttribute('data-id'));
+    prodSel(tr); openDrawer(tr.getAttribute('data-id'));
   });
+  // linha selecionada em Produtos: clique (ou cursor na quantidade) seleciona; setas ↑/↓ andam pelas linhas (e viram a página); Home copia o código
   (function(){
     var tb = document.getElementById('productsTbody'), sobre = null;
     tb.addEventListener('mouseover', function(ev){ sobre = ev.target.closest('tr[data-id]'); });
     tb.addEventListener('mouseleave', function(){ sobre = null; });
+    tb.addEventListener('focusin', function(ev){ var t = ev.target.closest('tr[data-id]'); if(t) prodSel(t); });
+    function vivo(t){ return t && tb.contains(t) ? t : null; }
+    function digitandoFora(){ var a = document.activeElement; return a && !tb.contains(a) && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); }
+    function mover(tr, foco){
+      prodSel(tr); tr.scrollIntoView({block:'nearest'});
+      if(foco){ var i = tr.querySelector('.rp-in'); if(i){ i.focus(); i.select(); } }
+      if(document.getElementById('drawer').classList.contains('open')) openDrawer(tr.getAttribute('data-id'));
+    }
     document.addEventListener('keydown', function(ev){
-      if(ev.key!=='Home' || ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey) return;
-      var a = document.activeElement; if(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
-      if(!tb.offsetParent) return;   // só com a tabela de Produtos visível
-      var tr = sobre && tb.contains(sobre) ? sobre : (PROD_SEL && tb.contains(PROD_SEL) ? PROD_SEL : null); if(!tr) return;
-      ev.preventDefault(); copiarCodigo(tr.querySelector('td.tc-codigo'));
+      if(ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey || !tb.offsetParent) return;   // só com a tabela de Produtos visível
+      if(ev.key==='Home'){
+        var a = document.activeElement, tr = vivo(PROD_SEL) || (a && tb.contains(a) ? a.closest('tr[data-id]') : null) || vivo(sobre);
+        if(!tr || (digitandoFora() && !vivo(sobre))) return;
+        ev.preventDefault(); copiarCodigo(tr.querySelector('td.tc-codigo')); return;
+      }
+      if(ev.key!=='ArrowDown' && ev.key!=='ArrowUp') return;
+      if(digitandoFora()) return;
+      var desce = ev.key==='ArrowDown', foco = document.activeElement && tb.contains(document.activeElement) && document.activeElement.classList.contains('rp-in');
+      var atual = vivo(PROD_SEL) || vivo(sobre), linhas = tb.querySelectorAll('tr[data-id]'); if(!linhas.length) return;
+      ev.preventDefault();
+      if(!atual){ mover(desce ? linhas[0] : linhas[linhas.length-1], foco); return; }
+      var prox = desce ? atual.nextElementSibling : atual.previousElementSibling;
+      if(prox && prox.matches('tr[data-id]')){ mover(prox, foco); return; }
+      var bt = document.querySelector('#pagination [data-pg="'+(desce ? 'next' : 'prev')+'"]');   // fim da página: vai para a próxima/anterior
+      if(!bt || bt.disabled) return;
+      bt.click();
+      var ls = tb.querySelectorAll('tr[data-id]'); if(ls.length) mover(desce ? ls[0] : ls[ls.length-1], foco);
     });
   })();
   document.getElementById('alertsList').addEventListener('click', function(ev){
