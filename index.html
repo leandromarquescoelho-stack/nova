@@ -478,7 +478,13 @@ select.tbtn{ appearance:none; -webkit-appearance:none; padding-right:28px;
 .op-anos button{--c:var(--grp); font-family:'JetBrains Mono',monospace; padding:6px 10px;}
 .op-tbl th.num, .op-tbl td.num{text-align:right;} .op-tbl td.op-atu{font-weight:700; color:var(--grp-t);}
 .op-tbl tfoot td{font-weight:700; border-top:1px solid var(--border-strong); padding:8px 10px; white-space:nowrap;}
-.op-tbl tr[data-opc]{cursor:pointer;} .op-tbl tr.op-sel{background:rgba(242,200,17,.08);}
+.op-tbl tr[data-opc], .op-tbl tr[data-opl]{cursor:pointer;}
+.op-tbl tr.op-g td{font-weight:700; background:var(--surface-2);} .op-tbl tr.op-g small{font-weight:500; color:var(--text-muted); font-size:10.5px; margin-left:4px;}
+.op-tbl tr.op-off{opacity:.45;} .op-tbl tr.op-off:hover{opacity:.8;}
+.op-tbl tr.op-l td.nm{padding-left:34px; font-weight:600;} .op-tbl tr.op-l .op-cn{margin:0 7px 0 0;}
+.op-chev{font:inherit; border:0; background:transparent; color:var(--text-muted); cursor:pointer; width:20px; padding:0; margin-right:4px;} .op-chev:hover{color:var(--text);}
+.op-filt-l{display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:11.5px; color:var(--text-muted); margin:-2px 0 10px;} .op-filt-l[hidden]{display:none;}
+.op-lchip{font:inherit; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:8px; border:1px solid var(--grp); background:rgba(242,200,17,.1); color:var(--text); cursor:pointer;} .op-lclr{border-color:var(--border-strong); background:var(--surface-2); font-weight:600;} .op-tbl tr.op-sel{background:rgba(242,200,17,.08);}
 .op-tbl tr.op-atu-l{background:rgba(242,200,17,.06);} .op-tbl small{font-size:10px; color:var(--text-muted);}
 .op-cn{display:inline-block; width:8px; height:8px; border-radius:2px; margin-left:4px; vertical-align:middle;}
 .op-dest ul{margin:6px 0 0; padding-left:18px; font-size:12.5px; line-height:1.55;} .op-dest li{margin:2px 0;}
@@ -3011,8 +3017,7 @@ table.data-table.vp-tbl{min-width:720px;}
           </div>
           <div class="vx-card"><div class="vx-ct">Faturamento mês a mês</div><div class="vx-cs">Últimos 4 anos ou os anos escolhidos (o mês em andamento fica de fora até fechar) &middot; clique no ano da legenda para esconder ou mostrar a linha</div><div class="vx-cw" style="height:320px;"><canvas id="opMes"></canvas></div></div>
           <div class="vx-card op-dest"><div class="vx-ct">O que o histórico mostra</div><div id="opDest"></div></div>
-          <div class="vx-card"><div class="vx-ct">Crescimento por canal</div><div class="vx-cs">Faturamento de cada ano, crescimento e participação do ano de referência (p.p. = mudança na participação) &middot; clique no canal para filtrar</div><div class="vx-scroll"><table class="vx-tbl op-tbl" id="opTC"></table></div></div>
-          <div class="vx-card"><div class="vx-ct">Crescimento por loja</div><div class="vx-cs">Mesmas colunas, por loja &middot; o quadradinho é a cor do canal principal da loja</div><div class="vx-scroll" style="max-height:none;"><table class="vx-tbl op-tbl" id="opTL"></table></div></div>
+          <div class="vx-card"><div class="vx-ct">Crescimento por canal e loja</div><div class="vx-cs">Clique no canal para filtrar e ver as lojas dele (▸ abre sem filtrar) &middot; clique na loja para filtrar (dá para marcar várias) &middot; p.p. = mudança na participação</div><div class="op-filt-l" id="opFiltLoja" hidden></div><div class="vx-scroll" style="max-height:none;"><table class="vx-tbl op-tbl" id="opTC"></table></div></div>
           <div class="vx-card"><div class="vx-ct" id="opTMt">Mês a mês</div><div class="vx-cs">Mês em andamento comparado com a parte proporcional do mesmo mês do ano anterior (dias corridos)</div><div class="vx-scroll" style="max-height:none;"><table class="vx-tbl op-tbl" id="opTM"></table></div></div>
           <p class="note-muted" style="font-size:11px;">Base: histórico mensal resumido do arquivo (guia "his", últimos 60 meses), atualizado a cada carga. O período do painel não muda esta página; os filtros de loja e canal valem.</p>
         </div>
@@ -10365,13 +10370,14 @@ function vxTrocarAba(aba){
 /* ---------- OnePage: crescimento por ano e comparativos (histórico mensal resumido da aba "his", últimos 60 meses) ----------
    Mesmo período = janeiro até o último mês fechado de cada ano (compara o ano atual com os anteriores de forma justa).
    Ano inteiro = os 12 meses (o ano atual vai até onde há dados). Filtros de loja e canal do painel valem aqui. */
-var OP = {modo:'per', seq:0, canais:[], anos:[]};   // anos: nenhum marcado = todos; o mais recente marcado é o ano de referência   // canais: nenhum marcado = todos; marcados somam
+var OP = {modo:'per', seq:0, canais:[], anos:[], lojas:[], abertos:{}};   // anos: nenhum marcado = todos; o mais recente marcado é o ano de referência   // canais: nenhum marcado = todos; marcados somam
 var OP_CANAIS = [['ATACADO','Atacado'], ['ECOMMERCE','E-commerce'], ['OFICINA','Oficina'], ['ACESSORIOS','Acessórios']];
 var OP_TRACO = {2:[5, 5], 3:[10, 8], 4:[16, 11], 5:[22, 14]};   // tracejado dos anos anteriores: quanto mais antigo, maior o traço e o espaço
 var OP_MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 function opDiasMes(y, m){ return new Date(y, m, 0).getDate(); }
 function opBase(d){
   var todos = d.r || [], lj = state.regiao && state.regiao.length ? toSet(state.regiao) : null, cn = state.canal && state.canal.length ? toSet(state.canal) : null;
+  var lo = OP.lojas.length ? toSet(OP.lojas) : null;   // lojas marcadas na tabela (as outras lojas do canal continuam na tabela para marcar mais)
   if(OP.canais.length){ var sel = toSet(OP.canais); if(cn){ Object.keys(sel).forEach(function(k){ if(!cn[k]) delete sel[k]; }); } cn = sel; }
   var mx = '', tem = {};
   todos.forEach(function(r){ if(r[0] > mx) mx = r[0]; tem[r[0]] = 1; });
@@ -10381,15 +10387,18 @@ function opBase(d){
   var fechado = dia >= opDiasMes(Y, M), Mf = fechado ? M : M-1;
   if(Mf < 1) Mf = M;   // janeiro em andamento: compara o próprio janeiro
   function zero(){ return {fat:0, lb:0, fatP:0, lbP:0, m:{}}; }
-  var ano = {}, can = {}, loj = {}, lojCan = {};
+  var ano = {}, can = {}, loj = {}, lojCan = {}, cl = {};
   todos.forEach(function(r){
     if((lj && !lj[r[2]]) || (cn && !cn[r[1]])) return;
     var y = +r[0].slice(0,4), m = +r[0].slice(5,7), f = +r[3]||0, l = +r[4]||0, per = m <= Mf;
-    [[ano, 'T'], [can, r[1]], [loj, r[2]]].forEach(function(p){
+    var clc = cl[r[1]] = cl[r[1]] || {};
+    [[ano, 'T'], [can, r[1]], [loj, r[2]], [clc, r[2]]].forEach(function(p, ip){
+      if(lo && !lo[r[2]] && ip!==3) return;
       var g = p[0][p[1]] = p[0][p[1]] || {}, o = g[y] = g[y] || zero();
       o.fat += f; o.lb += l; if(per){ o.fatP += f; o.lbP += l; }
       var mm = o.m[m] = o.m[m] || {fat:0, lb:0}; mm.fat += f; mm.lb += l;
     });
+    if(lo && !lo[r[2]]) return;
     var lc = lojCan[r[2]] = lojCan[r[2]] || {}; lc[r[1]] = (lc[r[1]]||0) + f;
   });
   // anos comparáveis: com todos os meses do período no histórico (o 1º ano costuma vir incompleto)
@@ -10401,7 +10410,7 @@ function opBase(d){
   }
   var principal = {};
   Object.keys(lojCan).forEach(function(l){ var c = lojCan[l], b = null; Object.keys(c).forEach(function(k){ if(b===null || c[k] > c[b]) b = k; }); principal[l] = b; });
-  var B = {Y:Y, M:M, Mf:Mf, dia:dia, fechado:fechado, anos:anos, ano:ano.T || {}, can:can, loj:loj, principal:principal,
+  var B = {Y:Y, M:M, Mf:Mf, dia:dia, fechado:fechado, anos:anos, ano:ano.T || {}, can:can, loj:loj, cl:cl, principal:principal,
     Yatu:Y, Matu:M, fechAtu:fechado, livre:!OP.anos.length};
   // anos escolhidos: aparecem só eles; o mais recente vira a referência das comparações (contra o ano anterior a ele)
   var sel = OP.anos.filter(function(y){ return anos.indexOf(y)!==-1; }).sort();
@@ -10434,7 +10443,7 @@ function opAlternarAno(y){ var j = OP.anos.indexOf(y); if(j===-1) OP.anos.push(y
 function opDesenhar(B){
   var Y = B.Y, A = B.ano, a0 = A[Y], a1 = A[Y-1], per = OP.modo==='per';
   document.getElementById('opSub').innerHTML = (per ? 'Mesmo período de cada ano: <b>'+opPerTxt(B)+'</b>' : 'Ano inteiro'+(B.fechado && B.M===12 ? '' : ' &middot; '+B.Yatu+' até '+String(B.dia).padStart(2,'0')+'/'+OP_MES[B.M-1])) +
-    (B.livre ? ' &middot; histórico de '+B.anos[0]+' a '+B.Yatu : ' &middot; anos <b>'+B.vis.join(', ')+'</b> (referência '+Y+')')+(OP.canais.length ? ' &middot; <b>'+OP_CANAIS.filter(function(c){ return OP.canais.indexOf(c[0])!==-1; }).map(function(c){ return c[1]; }).join(' + ')+'</b>' : ' &middot; todos os canais')+(state.regiao.length || state.canal.length ? ' &middot; com os filtros de loja e canal' : '');
+    (B.livre ? ' &middot; histórico de '+B.anos[0]+' a '+B.Yatu : ' &middot; anos <b>'+B.vis.join(', ')+'</b> (referência '+Y+')')+(OP.canais.length ? ' &middot; <b>'+OP_CANAIS.filter(function(c){ return OP.canais.indexOf(c[0])!==-1; }).map(function(c){ return c[1]; }).join(' + ')+'</b>' : ' &middot; todos os canais')+(OP.lojas.length ? ' &middot; lojas: <b>'+OP.lojas.map(escapeHtml).join(', ')+'</b>' : '')+(state.regiao.length || state.canal.length ? ' &middot; com os filtros de loja e canal' : '');
   document.getElementById('opAnos').innerHTML = B.anos.map(function(y){ var on = OP.anos.indexOf(y)!==-1;
     return '<button type="button" data-opa="'+y+'" aria-pressed="'+on+'">'+y+'</button>'; }).join('');
   document.getElementById('opCanais').innerHTML = OP_CANAIS.map(function(c){ var on = OP.canais.indexOf(c[0])!==-1;
@@ -10506,27 +10515,45 @@ function opGraficos(B){
       plugins:{legend:{position:'top', align:'end', labels:{color:muted, font:fonte, boxWidth:34, boxHeight:2}}, tooltip:{callbacks:{label:function(c){ return ' '+c.dataset.label+': '+(c.parsed.y===null ? '—' : fmtMoney(c.parsed.y)); }}}},
       scales:{x:eixoX, y:eixoY(false)}}});
 }
-function opTabela(id, B, grupo, nomeHtml){
+// canal e loja numa tabela só: o canal agrupa as lojas (▸ abre e fecha); clicar no canal ou na loja filtra a OnePage
+function opTabGrupo(B){
   var Y = B.Y, anos = B.livre ? B.vis.slice(window.innerWidth < 700 ? -3 : -5) : B.vis, tot0 = opV(B.ano[Y],'fat'), tot1 = opV(B.ano[Y-1],'fat');
-  var rows = Object.keys(grupo).map(function(k){ var g = grupo[k]; return {k:k, g:g, f0:opV(g[Y],'fat'), f1:opV(g[Y-1],'fat')}; })
-    .filter(function(r){ return anos.some(function(y){ return Math.abs(opV(r.g[y],'fat')) >= 1000; }); })
-    .sort(function(a, b){ return b.f0 - a.f0 || b.f1 - a.f1; });
-  var head = '<thead><tr><th>'+(id==='opTC' ? 'Canal' : 'Loja')+'</th>'+anos.map(function(y){ return '<th class="num">'+y+(y===B.Yatu && OP.modo!=='per' && !(B.fechAtu && B.Matu===12) ? '*' : '')+'</th>'; }).join('') +
-    '<th class="num">Cresc. '+Y+' × '+(Y-1)+'</th><th class="num">Margem '+Y+'</th><th class="num">Part. '+Y+'</th></tr></thead>';
-  var body = rows.map(function(r){
-    var m0 = opMg(r.g[Y]), m1 = opMg(r.g[Y-1]), p0 = tot0 > 0 ? r.f0/tot0*100 : 0, p1 = tot1 > 0 ? r.f1/tot1*100 : 0;
-    return '<tr'+(id==='opTC' ? ' data-opc="'+escapeHtml(r.k)+'" title="Clique para somar só este canal (clique de novo para tirar)"'+(OP.canais.indexOf(r.k)!==-1 ? ' class="op-sel"' : '') : '')+'><td class="nm">'+nomeHtml(r.k)+'</td>'+anos.map(function(y){ var v = opV(r.g[y],'fat'); return '<td class="mn num'+(y===Y ? ' op-atu' : '')+'">'+(v ? vxM(v) : '—')+'</td>'; }).join('') +
+  var nc = anos.length + 4;
+  function linhas(grupo){
+    return Object.keys(grupo).map(function(k){ var g = grupo[k]; return {k:k, g:g, f0:opV(g[Y],'fat'), f1:opV(g[Y-1],'fat')}; })
+      .filter(function(r){ return anos.some(function(y){ return Math.abs(opV(r.g[y],'fat')) >= 1000; }); })
+      .sort(function(a, b){ return b.f0 - a.f0 || b.f1 - a.f1; });
+  }
+  function cels(r){
+    var m0 = opMg(r.g[Y]), p0 = tot0 > 0 ? r.f0/tot0*100 : 0, p1 = tot1 > 0 ? r.f1/tot1*100 : 0;
+    return anos.map(function(y){ var v = opV(r.g[y],'fat'); return '<td class="mn num'+(y===Y ? ' op-atu' : '')+'">'+(v ? vxM(v) : '—')+'</td>'; }).join('') +
       '<td class="mn num">'+seta(vxVarPct(r.f0, r.f1))+'</td><td class="mn num" style="color:'+(m0===null ? 'inherit' : vxMcT(m0))+'">'+(m0===null ? '—' : vxP(m0))+'</td>' +
-      '<td class="mn num">'+p0.toFixed(1).replace('.',',')+'% <small>'+opDpp(r.f1 ? p0 : null, r.f1 ? p1 : null)+'</small></td></tr>';
+      '<td class="mn num">'+p0.toFixed(1).replace('.',',')+'% <small>'+opDpp(r.f1 ? p0 : null, r.f1 ? p1 : null)+'</small></td>';
+  }
+  var head = '<thead><tr><th>Canal / loja</th>'+anos.map(function(y){ return '<th class="num">'+y+(y===B.Yatu && OP.modo!=='per' && !(B.fechAtu && B.Matu===12) ? '*' : '')+'</th>'; }).join('') +
+    '<th class="num">Cresc. '+Y+' × '+(Y-1)+'</th><th class="num">Margem '+Y+'</th><th class="num">Part. '+Y+'</th></tr></thead>';
+  var body = linhas(B.can).map(function(r){
+    var ab = !!OP.abertos[r.k] || OP.canais.indexOf(r.k)!==-1, filt = OP.canais.indexOf(r.k)!==-1, lojas = linhas(B.cl[r.k] || {});
+    var h = '<tr class="op-g'+(filt ? ' op-sel' : '')+'" data-opc="'+escapeHtml(r.k)+'" title="Clique para filtrar este canal e ver as lojas (clique de novo para tirar)">' +
+      '<td class="nm"><button type="button" class="op-chev" data-opab="'+escapeHtml(r.k)+'" aria-expanded="'+ab+'" title="Abrir ou fechar as lojas sem filtrar">'+(ab ? '▾' : '▸')+'</button>' +
+      '<span style="color:'+(CN_COR[r.k] || 'inherit')+'">'+escapeHtml(r.k)+'</span> <small>'+lojas.length+' loja'+(lojas.length===1 ? '' : 's')+'</small></td>'+cels(r)+'</tr>';
+    if(ab) h += lojas.map(function(x){
+      var sel = OP.lojas.indexOf(x.k)!==-1;
+      return '<tr class="op-l'+(sel ? ' op-sel' : (OP.lojas.length ? ' op-off' : ''))+'" data-opl="'+escapeHtml(x.k)+'" title="Clique para filtrar esta loja (dá para marcar várias)"><td class="nm"><i class="op-cn" style="background:'+(CN_COR[r.k] || 'var(--neu)')+'"></i>'+escapeHtml(x.k)+'</td>'+cels(x)+'</tr>';
+    }).join('');
+    return h;
   }).join('');
+  if(!body) body = '<tr><td colspan="'+nc+'" class="note-muted">Sem vendas para os filtros atuais.</td></tr>';
   var t = B.ano, mt = opMg(t[Y]);
   var foot = '<tfoot><tr><td class="nm">Total</td>'+anos.map(function(y){ return '<td class="mn num">'+vxM(opV(t[y],'fat'))+'</td>'; }).join('') +
     '<td class="mn num">'+seta(vxVarPct(tot0, tot1))+'</td><td class="mn num">'+(mt===null ? '—' : vxP(mt))+'</td><td class="mn num">100%</td></tr></tfoot>';
-  document.getElementById(id).innerHTML = head+'<tbody>'+body+'</tbody>'+foot;
+  document.getElementById('opTC').innerHTML = head+'<tbody>'+body+'</tbody>'+foot;
+  var fl = document.getElementById('opFiltLoja');
+  fl.innerHTML = OP.lojas.length ? 'Lojas no filtro: '+OP.lojas.map(function(l){ return '<button type="button" class="op-lchip" data-opl="'+escapeHtml(l)+'" title="Tirar do filtro">'+escapeHtml(l)+' ✕</button>'; }).join('')+'<button type="button" class="op-lchip op-lclr" data-oplclr="1">Limpar lojas</button>' : '';
+  fl.hidden = !OP.lojas.length;
 }
 function opTabelas(B){
-  opTabela('opTC', B, B.can, function(k){ return '<span style="color:'+(CN_COR[k] || 'inherit')+'">'+escapeHtml(k)+'</span>'; });
-  opTabela('opTL', B, B.loj, function(k){ var c = B.principal[k]; return escapeHtml(k)+(c ? ' <i class="op-cn" style="background:'+(CN_COR[c] || 'var(--neu)')+'" title="Canal principal: '+escapeHtml(c)+'"></i>' : ''); });
+  opTabGrupo(B);
   // mês a mês: ano atual x anterior
   var Y = B.Y, a0 = B.ano[Y] || {m:{}}, a1 = B.ano[Y-1] || {m:{}}, s0 = 0, s1 = 0, l0 = 0, l1 = 0, linhas = '';
   document.getElementById('opTMt').textContent = 'Mês a mês: '+Y+' × '+(Y-1);
@@ -10566,8 +10593,13 @@ function opDestaques(B){
 document.addEventListener('click', function(ev){
   var ya = ev.target.closest('#opAnos [data-opa]');
   if(ya){ opAlternarAno(+ya.getAttribute('data-opa')); return; }
-  var lc = ev.target.closest('#opTC tbody tr[data-opc]');   // linha da tabela de canais = botão do canal
-  if(lc){ var kc = lc.getAttribute('data-opc'), ic = OP.canais.indexOf(kc); if(ic===-1) OP.canais.push(kc); else OP.canais.splice(ic, 1); vxOnePage(); return; }
+  var ch = ev.target.closest('#opTC [data-opab]');   // ▸ só abre/fecha as lojas
+  if(ch){ var ka = ch.getAttribute('data-opab'); if(OP.canais.indexOf(ka)===-1){ OP.abertos[ka] = !OP.abertos[ka]; vxOnePage(); } return; }
+  var lc = ev.target.closest('#opTC tbody tr[data-opc]');   // canal: filtra e abre as lojas
+  if(lc){ var kc = lc.getAttribute('data-opc'), ic = OP.canais.indexOf(kc); if(ic===-1){ OP.canais.push(kc); OP.abertos[kc] = true; } else { OP.canais.splice(ic, 1); OP.abertos[kc] = false; } vxOnePage(); return; }
+  var ll = ev.target.closest('#opTC tbody tr[data-opl], #opFiltLoja [data-opl]');   // loja: entra/sai do filtro
+  if(ll){ var kl = ll.getAttribute('data-opl'), il = OP.lojas.indexOf(kl); if(il===-1) OP.lojas.push(kl); else OP.lojas.splice(il, 1); vxOnePage(); return; }
+  if(ev.target.closest('#opFiltLoja [data-oplclr]')){ OP.lojas = []; vxOnePage(); return; }
   var c = ev.target.closest('#opCanais [data-opc]');
   if(c){ var k = c.getAttribute('data-opc'), i = OP.canais.indexOf(k); if(i===-1) OP.canais.push(k); else OP.canais.splice(i, 1); vxOnePage(); return; }
   var b = ev.target.closest('#opModo [data-v]'); if(!b) return;
