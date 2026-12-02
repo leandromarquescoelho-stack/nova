@@ -458,7 +458,7 @@ select.tbtn{ appearance:none; -webkit-appearance:none; padding-right:28px;
 .vx-kl{font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.14em; margin-bottom:4px;}
 .vx-kv{font-family:'Sora',sans-serif; font-size:21px; font-weight:700; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .vx-ks{font-size:11px; color:var(--text-muted); margin-top:2px;}
-.vx-abas{display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:6px; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:8px; margin-bottom:16px; width:100%;}
+.vx-abas{display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:6px; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:8px; margin-bottom:16px; width:100%;}
 .vx-abas button{font:inherit; font-size:13px; font-weight:700; padding:9px 6px; min-width:0; overflow:hidden; text-overflow:ellipsis; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); border-radius:10px; cursor:pointer; white-space:nowrap; display:flex; align-items:center; justify-content:center; gap:7px; transition:background .15s, color .15s, border-color .15s, box-shadow .15s, transform .15s;}
 .vx-abas button:hover{border-color:var(--vx-cy-t); color:var(--vx-cy-t); transform:translateY(-1px);}
 .vx-abas button[aria-pressed="true"]{background:var(--pbi-grad); border-color:transparent; color:var(--pbi-ink); box-shadow:0 0 0 2px rgba(242,200,17,.35), 0 6px 18px rgba(242,200,17,.4);}
@@ -466,6 +466,15 @@ select.tbtn{ appearance:none; -webkit-appearance:none; padding-right:28px;
 @media(max-width:1100px){ .vx-abas{grid-template-columns:repeat(5,minmax(0,1fr));} .vx-abas button{font-size:13px;} }
 @media(max-width:640px){ .vx-abas{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;} .vx-abas button{font-size:13px; padding:10px 8px;} }
 .vx-tc[hidden]{display:none;}
+.op-topo{align-items:center; margin-top:0;} .op-tit{font-size:15px;}
+#opModo button{font-size:12px; padding:6px 12px;}
+.op-tbl th.num, .op-tbl td.num{text-align:right;} .op-tbl td.op-atu{font-weight:700; color:var(--grp-t);}
+.op-tbl tfoot td{font-weight:700; border-top:1px solid var(--border-strong); padding:8px 10px; white-space:nowrap;}
+.op-tbl tr.op-atu-l{background:rgba(242,200,17,.06);} .op-tbl small{font-size:10px; color:var(--text-muted);}
+.op-cn{display:inline-block; width:8px; height:8px; border-radius:2px; margin-left:4px; vertical-align:middle;}
+.op-dest ul{margin:6px 0 0; padding-left:18px; font-size:12.5px; line-height:1.55;} .op-dest li{margin:2px 0;}
+@media(max-width:640px){ .op-topo{align-items:flex-start;} #opKpis{grid-template-columns:1fr 1fr;} #opKpis .vx-kv{font-size:17px;} }
+
 /* ---- Vendas Hoje ---- */
 .vh-topo{display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin:2px 0 12px;}
 .vh-tit{font-family:'Sora',sans-serif; font-size:20px; margin:0;}
@@ -1273,6 +1282,8 @@ button.stock-stat{font:inherit; color:inherit; text-align:left; cursor:pointer; 
 .rp-in:focus{outline:none; border-style:solid; border-color:var(--accent);}
 td.rp.ed .rp-in{border-style:solid; border-color:rgba(242,200,17,.6);}
 .rp-cob{display:block; font-size:9.5px; line-height:1.15; color:var(--text-muted); margin-top:1px; white-space:nowrap;}
+.rp-bloq-c{color:var(--st-bad); font-weight:700; font-size:11px;} .tc-zero{color:var(--text-muted);}
+.rp-cob .rp-pend{color:var(--text-2); font-weight:700;} .rp-cob .rp-bloq{color:var(--st-bad); font-weight:700;}
 #tabPanel.tab-full{position:fixed; inset:0; z-index:950; margin:0 !important; border-radius:0; display:flex; flex-direction:column; overflow:hidden; background:var(--surface); padding:16px 20px;}
 #tabPanel:fullscreen{background:var(--surface);}
 #tabPanel.tab-full .table-scroll{flex:1 1 auto; max-height:none; min-height:0;}
@@ -2787,6 +2798,7 @@ table.data-table.vp-tbl{min-width:720px;}
         <button type="button" data-vxaba="lojames" aria-pressed="false">&#128197; Loja &times; Mês</button>
         <button type="button" data-vxaba="mes" aria-pressed="false">&#128198; Vendas Mês</button>
         <button type="button" data-vxaba="hoje" aria-pressed="false">&#9889; Vendas Hoje</button>
+        <button type="button" data-vxaba="onepage" aria-pressed="false">&#128200; OnePage</button>
       </div>
       <div class="vx-kpis" id="vxKpis"></div>
 
@@ -2971,6 +2983,24 @@ table.data-table.vp-tbl{min-width:720px;}
         <div class="vx-card vh-res" id="vhResCard"><div class="vh-res-h"><div><div class="vx-ct" id="vhResTit">Resumo do dia</div><div class="vx-cs" id="vhResSubT">O que foi destaque: faturamento, quantidades, clientes e vendedores bem acima da média &middot; clique num item para filtrar os demais</div></div><div class="seg copy-img-no vd-ver" id="vhResVer" role="group" aria-label="Dia do resumo"></div><button type="button" class="copy-img vh-cp2" id="vhResCopiar" title="Copiar o resumo do dia como imagem" aria-label="Copiar o resumo do dia como imagem"></button></div><div id="vhResF"></div><div id="vhRes"></div></div>
         </div>
       </div>
+      <div class="vx-tc" data-vxpainel="onepage" hidden>
+        <div class="vh-topo op-topo"><div><div class="vx-ct op-tit">OnePage &middot; crescimento por ano</div><div class="vx-cs" id="opSub" style="margin:0;"></div></div>
+          <div class="seg" id="opModo" title="Mesmo período: janeiro até o último mês fechado em todos os anos (comparação justa com o ano atual) · Ano inteiro: os 12 meses"><button type="button" data-v="per" aria-pressed="true">Mesmo período</button><button type="button" data-v="ano" aria-pressed="false">Ano inteiro</button></div></div>
+        <p class="note-muted status-txt" id="opMsg">Carregando o histórico…</p>
+        <div id="opCorpo" hidden>
+          <div class="vx-kpis" id="opKpis"></div>
+          <div class="vx-g2">
+            <div class="vx-card"><div class="vx-ct">Faturamento por ano</div><div class="vx-cs">Ano atual em dourado &middot; em cima de cada barra, o crescimento sobre o ano anterior</div><div class="vx-cw"><canvas id="opAno"></canvas></div></div>
+            <div class="vx-card"><div class="vx-ct">Margem por ano</div><div class="vx-cs">Lucro bruto ÷ faturamento &middot; verde-lima acima de 15%, cinza de 10% a 15%, vermelho abaixo de 10%</div><div class="vx-cw"><canvas id="opMgA"></canvas></div></div>
+          </div>
+          <div class="vx-card"><div class="vx-ct">Faturamento mês a mês</div><div class="vx-cs">Últimos 4 anos (o mês em andamento fica de fora até fechar) &middot; clique no ano da legenda para esconder ou mostrar a linha</div><div class="vx-cw" style="height:320px;"><canvas id="opMes"></canvas></div></div>
+          <div class="vx-card op-dest"><div class="vx-ct">O que o histórico mostra</div><div id="opDest"></div></div>
+          <div class="vx-card"><div class="vx-ct">Crescimento por canal</div><div class="vx-cs">Faturamento de cada ano, crescimento e participação do ano atual (p.p. = mudança na participação)</div><div class="vx-scroll"><table class="vx-tbl op-tbl" id="opTC"></table></div></div>
+          <div class="vx-card"><div class="vx-ct">Crescimento por loja</div><div class="vx-cs">Mesmas colunas, por loja &middot; o quadradinho é a cor do canal principal da loja</div><div class="vx-scroll" style="max-height:none;"><table class="vx-tbl op-tbl" id="opTL"></table></div></div>
+          <div class="vx-card"><div class="vx-ct" id="opTMt">Mês a mês</div><div class="vx-cs">Mês em andamento comparado com a parte proporcional do mesmo mês do ano anterior (dias corridos)</div><div class="vx-scroll" style="max-height:none;"><table class="vx-tbl op-tbl" id="opTM"></table></div></div>
+          <p class="note-muted" style="font-size:11px;">Base: histórico mensal resumido do arquivo (guia "his", últimos 60 meses), atualizado a cada carga. O período do painel não muda esta página; os filtros de loja e canal valem.</p>
+        </div>
+      </div>
       </section>
 
       <!-- ============ ESTOQUE ============ -->
@@ -3100,12 +3130,13 @@ table.data-table.vp-tbl{min-width:720px;}
                 <th data-k="categoria" class="tc-categoria">Categoria <span class="sort-ico">&#9650;</span></th>
                 <th data-k="modelo" class="tc-modelo">Aplicação <span class="sort-ico">&#9650;</span></th>
                 <th data-k="estoqueAtual" class="tc-estoqueAtual">Estoque <span class="sort-ico">&#9650;</span></th>
+                <th data-k="pend" class="tc-pend num" title="Pedido pendente: já comprado, ainda não chegou. Bloqueado = reposição bloqueada no sistema (PEND de 1000 ou mais).">Pendente <span class="sort-ico">&#9650;</span></th>
                 <th data-k="estoqueMin" class="tc-estoqueMin">Mínimo <span class="sort-ico">&#9650;</span></th>
                 <th data-k="qtdPeriodo" class="tc-qtdPeriodo">Vendas <span class="sort-ico">&#9650;</span></th>
                 <th data-k="fatPeriodo" class="tc-fatPeriodo">Faturamento <span class="sort-ico">&#9650;</span></th>
                 <th data-k="giro" class="tc-giro" title="Giro em dias: (estoque a custo ÷ CMV do mês) × 30">Giro (dias) <span class="sort-ico">&#9650;</span></th>
                 <th data-k="status" class="tc-status">Status <span class="sort-ico">&#9650;</span></th>
-                <th data-k="repo" class="tc-repo num rp-th" title="Quanto comprar para o estoque cobrir os dias escolhidos: venda média do mês ÷ 30 × dias − estoque atual (arredondado para cima; sem venda, nada). − e + mudam 5 dias (o número também pode ser digitado). Clique no valor de cada item para editar; Enter vai para o próximo; F4 abre e fecha a ficha do produto. Embaixo, quantos dias o estoque atual cobre.">Reposição <span class="cc-pct-w rp-hd" id="rpHd"></span><span class="sort-ico">&#9650;</span></th>
+                <th data-k="repo" class="tc-repo num rp-th" title="Quanto comprar para o estoque cobrir os dias escolhidos: venda média do mês ÷ 30 × dias − estoque atual − pedido pendente (arredondado para cima; sem venda, nada). Item bloqueado no sistema (PEND de 1000 ou mais) fica sem sugestão. − e + mudam 5 dias (o número também pode ser digitado). Clique no valor de cada item para editar; Enter vai para o próximo; F4 abre e fecha a ficha do produto. Embaixo, quantos dias o estoque atual cobre.">Reposição <span class="cc-pct-w rp-hd" id="rpHd"></span><span class="sort-ico">&#9650;</span></th>
               </tr>
             </thead>
             <tbody id="productsTbody"></tbody>
@@ -3689,8 +3720,9 @@ var PRODINFO = {};
 
 /* ---------- estoque por loja x produto (data da última venda e compra) ---------- */
 var EST = REAL.est || {};
-['loja','produto','est','custo','vend','comp','parado'].forEach(function(k){ if(!Array.isArray(EST[k])) EST[k] = []; });
+['loja','produto','est','custo','vend','comp','parado','pend'].forEach(function(k){ if(!Array.isArray(EST[k])) EST[k] = []; });
 var EST_POR_PROD = {};
+var RP_BLOQ = 1000;   // PEND a partir disto = reposição bloqueada (peça que não se compra mais)
 EST.produto.forEach(function(pid, i){ (EST_POR_PROD[pid] = EST_POR_PROD[pid] || []).push(i); });
 var REF_DIA = DAYS[N_DAYS-1];
 // cadastro de produtos e estoque item a item: só quando uma aba precisa (o dashboard não precisa)
@@ -3714,7 +3746,7 @@ function carregarProdutos(){
     rpcMemo('bi_estoque_itens', {})
   ]).then(function(r){
     var e = r[1] || {};
-    ['loja','produto','est','custo','vend','comp','parado','custo_u','clsf'].forEach(function(k){ EST[k] = Array.isArray(e[k]) ? e[k] : []; });
+    ['loja','produto','est','custo','vend','comp','parado','custo_u','clsf','pend'].forEach(function(k){ EST[k] = Array.isArray(e[k]) ? e[k] : []; });
     EST.impostos = e.impostos || {};
     Object.keys(EST_POR_PROD).forEach(function(k){ delete EST_POR_PROD[k]; });
     EST.produto.forEach(function(pid, i){ (EST_POR_PROD[pid] = EST_POR_PROD[pid] || []).push(i); });
@@ -3725,13 +3757,16 @@ function carregarProdutos(){
 // estoque do produto nas lojas do recorte; dias sem movimentação = desde a última venda ou compra (a mais recente entre as lojas)
 function estoqueDe(pid, lset){
   var ix = EST_POR_PROD[pid]; if(!ix) return null;
-  var o = {est:0, custo:0, ult:null, parado:false, loja:null, dias:null}, maior = -Infinity, achou = false;
+  var o = {est:0, custo:0, ult:null, parado:false, loja:null, dias:null, pend:0, bloq:0, n:0}, maior = -Infinity, achou = false;
   ix.forEach(function(i){
     var lj = dimNome('loja', EST.loja[i]);
     if(lset && !lset[lj]) return;
     achou = true;
     var e = n0(EST.est[i]);
     o.est += e; o.custo += n0(EST.custo[i]);
+    // pedido pendente (já comprado): 1000 ou mais é o bloqueio de reposição do sistema, não quantidade
+    var pd = n0(EST.pend && EST.pend[i]); o.n++;
+    if(pd>=RP_BLOQ) o.bloq++; else if(pd>0) o.pend += pd;
     if(EST.parado[i] && e>0) o.parado = true;
     if(e>maior){ maior = e; o.loja = lj; }
     var dv = EST.vend[i], dc = EST.comp[i];
@@ -3868,7 +3903,7 @@ function novoProduto(id, r, lset){
     precoUnit: qt>0 ? Math.round(ft/qt*100)/100 : 0,
     estoqueAtual: Math.round(est), estoqueMin: Math.max(1, Math.round(qt/MESES_EFETIVOS*1.5)),
     giro: giro, cmvMes: cmvMes, diasSemGiro: s ? s.dias : null, parado: !!(s && s.parado), isBucket: false, soEstoque: !r,
-    estCusto: s ? s.custo : 0,
+    estCusto: s ? s.custo : 0, pend: s ? s.pend : 0, bloq: !!(s && s.n && s.bloq===s.n), bloqN: s ? s.bloq : 0,
     fat: ft, qtd: qt, custo: ft-lt, lb: lt, margemPct: ft>0 ? lt/ft*100 : 0,
     fatP: r ? c2(r[1]) : 0, qtdP: r ? n0(r[2]) : 0, lbP: r ? c2(r[3]) : 0,
     fatPrev: r ? c2(r[4]) : 0, qtdPrev: r ? n0(r[5]) : 0, lbPrev: r ? c2(r[6]) : 0,
@@ -8195,7 +8230,7 @@ function renderSellers(){
 
 /* colunas da tabela de produtos: o usuário escolhe quais aparecem (Código e Produto sempre); vale também para o Excel */
 var TC_COLS = [{k:'codigo', t:'Código', obr:1}, {k:'nome', t:'Produto', obr:1}, {k:'loja', t:'Loja'}, {k:'marca', t:'Marca'}, {k:'categoria', t:'Categoria'}, {k:'modelo', t:'Aplicação'},
-  {k:'estoqueAtual', t:'Estoque'}, {k:'estoqueMin', t:'Mínimo'}, {k:'qtdPeriodo', t:'Vendas'}, {k:'fatPeriodo', t:'Faturamento'}, {k:'giro', t:'Giro (dias)'}, {k:'status', t:'Status'}, {k:'repo', t:'Reposição'}];
+  {k:'estoqueAtual', t:'Estoque'}, {k:'pend', t:'Pendente'}, {k:'estoqueMin', t:'Mínimo'}, {k:'qtdPeriodo', t:'Vendas'}, {k:'fatPeriodo', t:'Faturamento'}, {k:'giro', t:'Giro (dias)'}, {k:'status', t:'Status'}, {k:'repo', t:'Reposição'}];
 var TC_OFF = (function(){ try{ var v = JSON.parse(localStorage.getItem('nc_tab_cols_off')||'[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } })();
 function tcOn(k){ return TC_OFF.indexOf(k)===-1 || TC_COLS.some(function(c){ return c.k===k && c.obr; }); }
 function tcAplicar(){
@@ -8380,10 +8415,16 @@ function tabFull(on){
 var RP_DIAS = (function(){ try{ var v = +localStorage.getItem('nc_rep_dias'); return v>0 && v<=365 ? v : 45; }catch(e){ return 45; } })();
 var RP_ED = (function(){ try{ return JSON.parse(localStorage.getItem('nc_rep_ed')||'{}')||{}; }catch(e){ return {}; } })();
 function rpChave(r){ return r.codigo+'|'+(TAB_LOJA.on ? r.loja : ''); }
-function rpBase(r){ var m = r.mediaMes||0; if(m<=0) return 0; return Math.max(0, Math.ceil(m/30*RP_DIAS - Math.max(0, r.estoqueAtual||0))); }
+// pedido pendente (PEND) conta como estoque a caminho; item bloqueado no sistema (PEND 1000 ou mais em todas as lojas) não tem sugestão
+function rpBase(r){ var m = r.mediaMes||0; if(m<=0 || r.bloq) return 0; return Math.max(0, Math.ceil(m/30*RP_DIAS - Math.max(0, r.estoqueAtual||0) - Math.max(0, r.pend||0))); }
 function rpValor(r){ var e = RP_ED[rpChave(r)]; return e!=null ? e : rpBase(r); }
 function rpSalvar(){ try{ localStorage.setItem('nc_rep_ed', JSON.stringify(RP_ED)); localStorage.setItem('nc_rep_dias', String(RP_DIAS)); }catch(e){} }
-function rpCob(r){ var m = r.mediaMes||0; if(m<=0) return 'sem venda'; var d = Math.max(0, r.estoqueAtual||0)/(m/30); return 'cobre '+(d>=999 ? '999+' : Math.round(d))+' d'; }
+function pendTxt(r){ return r.bloq ? '<span class="rp-bloq-c" title="Reposição bloqueada no sistema">Bloqueado</span>' : ((r.pend||0)>0 ? fmtUn(r.pend) : '<span class="tc-zero">—</span>'); }
+function rpCob(r){
+  if(r.bloq) return '<b class="rp-bloq" title="Reposição bloqueada no sistema (PEND de 1000 ou mais): peça que não se compra mais">bloqueado</b>';
+  var pd = (r.pend||0)>0 ? ' · <b class="rp-pend" title="Pedido pendente: já comprado, ainda não chegou (entra no cálculo como estoque)">'+fmtUn(r.pend)+' pend.</b>' : '';
+  var bl = r.bloqN ? ' · <span class="rp-bloq" title="Bloqueado no sistema em '+r.bloqN+' loja(s)">'+r.bloqN+' bloq.</span>' : '';
+  var m = r.mediaMes||0; if(m<=0) return 'sem venda'+pd+bl; var d = (Math.max(0, r.estoqueAtual||0)+Math.max(0, r.pend||0))/(m/30); return 'cobre '+(d>=999 ? '999+' : Math.round(d))+' d'+pd+bl; }
 function rpTd(r){
   var ed = RP_ED[rpChave(r)]!=null, v = rpValor(r);
   return '<td class="mono tc-repo rp'+(ed?' ed':'')+'" data-rp="'+escapeHtml(rpChave(r))+'"><div class="rp-w"><input type="text" inputmode="numeric" class="rp-in" value="'+fmtUn(v)+'" aria-label="Reposição sugerida para '+escapeHtml(r.codigo)+'">' +
@@ -8556,7 +8597,8 @@ function tabBase(todas){
     return {
       id:p.id, codigo:p.codigo, nome:descSemCod(p.nome, p.codigo), marca:p.marca, categoria:p.categoria,
       modelo: p.modelo+(p.modelo2?' / '+p.modelo2:''), estoqueAtual:p.estoqueAtual, estoqueMin:p.estoqueMin,
-      qtdPeriodo:qtdPeriodo, fatPeriodo:fatPeriodo, giro:p.giro, status:stockStatus(p), abc:abcMap[p.id], loja:p.loja||'', lojaTit:'', mediaMes:mediaMes
+      qtdPeriodo:qtdPeriodo, fatPeriodo:fatPeriodo, giro:p.giro, status:stockStatus(p), abc:abcMap[p.id], loja:p.loja||'', lojaTit:'', mediaMes:mediaMes,
+      pend:p.pend||0, bloq:!!p.bloq, bloqN:p.bloqN||0
     };
   });
   if(!TAB_LOJA.on) rows.forEach(function(r){ var o = lojasEst(+r.id); r.loja = o.txt; r.lojaTit = o.tit; });
@@ -8577,6 +8619,7 @@ function tableRows(){
   }
   rows.sort(function(a,b){
     var av=a[state.sortKey], bv=b[state.sortKey];
+    if(state.sortKey==='pend'){ av = a.bloq ? 1e9 : (av||0); bv = b.bloq ? 1e9 : (bv||0); }   // bloqueados juntos, no topo do decrescente
     if(typeof av==='string'){ av=av.toLowerCase(); bv=bv.toLowerCase(); var c = av<bv?-1:(av>bv?1:0); return state.sortDir==='asc'?c:-c; }
     var c2 = av-bv; return state.sortDir==='asc'?c2:-c2;
   });
@@ -8594,17 +8637,17 @@ function renderTable(){
   tmAplicar(); catAplicar(); tabPerTxt(); rpTotal(rows); setTimeout(tcFixa, 0);
   if(!FZ && tabPerCustom() && !TAB_LOJA.on && !TAB_PER.m){
     tabPerCarregar();
-    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center; color:var(--text-muted); padding:26px;">'+(TAB_PER.erro ? 'Não foi possível carregar as vendas do período escolhido. Tente de novo.' : 'Calculando as vendas do período escolhido…')+'</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center; color:var(--text-muted); padding:26px;">'+(TAB_PER.erro ? 'Não foi possível carregar as vendas do período escolhido. Tente de novo.' : 'Calculando as vendas do período escolhido…')+'</td></tr>';
     document.getElementById('pagination').innerHTML = ''; return;
   }
   document.getElementById('productsTable').classList.toggle('por-loja', TAB_LOJA.on);
   Array.prototype.forEach.call(document.querySelectorAll('#tabModo [data-tm]'), function(b){ b.setAttribute('aria-pressed', String((b.getAttribute('data-tm')==='loja')===TAB_LOJA.on)); });
   if(TAB_LOJA.on && !TAB_LOJA.rows && !FZ){
-    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center; color:var(--text-muted); padding:26px;">'+(TAB_LOJA.erro ? 'Não foi possível carregar os números por loja. Tente de novo.' : 'Carregando os números de cada loja…')+'</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center; color:var(--text-muted); padding:26px;">'+(TAB_LOJA.erro ? 'Não foi possível carregar os números por loja. Tente de novo.' : 'Carregando os números de cada loja…')+'</td></tr>';
     document.getElementById('pagination').innerHTML = ''; return;
   }
   if(!pageRows.length){
-    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center; color:var(--text-muted); padding:26px;">Nenhum produto encontrado para os filtros e busca atuais.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center; color:var(--text-muted); padding:26px;">Nenhum produto encontrado para os filtros e busca atuais.</td></tr>';
   } else {
     tbody.innerHTML = pageRows.map(function(r){
       return '<tr data-id="'+r.id+'">' +
@@ -8615,6 +8658,7 @@ function renderTable(){
         '<td class="tc-categoria">'+r.categoria+'</td>' +
         '<td class="tc-modelo">'+r.modelo+'</td>' +
         '<td class="mono tc-estoqueAtual">'+r.estoqueAtual+'</td>' +
+        '<td class="mono tc-pend">'+pendTxt(r)+'</td>' +
         '<td class="mono tc-estoqueMin">'+r.estoqueMin+'</td>' +
         '<td class="mono tc-qtdPeriodo">'+fmtUn(r.qtdPeriodo)+'</td>' +
         '<td class="mono tc-fatPeriodo">'+fmtMoney(r.fatPeriodo)+'</td>' +
@@ -10147,17 +10191,206 @@ function renderVendasAbas(){
   else if(a==='regioes') vxRegioes();
   else if(a==='lojames'){ renderHeatLoja(); renderMonthChart(); }
   else if(a==='hoje' || a==='mes') vxHoje();
+  else if(a==='onepage') vxOnePage();
 }
 function vxTrocarAba(aba){
   if(!subBotaoOk('vendas', aba)) return;
   VX.aba = aba;
   Array.prototype.forEach.call(document.querySelectorAll('#vxAbas [data-vxaba]'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-vxaba')===aba)); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-vxpainel]'), function(p){ p.hidden = p.getAttribute('data-vxpainel')!==(aba==='mes' ? 'hoje' : aba); });
-  document.getElementById('vxKpis').hidden = ['insights','regioes','lojames','mes','hoje'].indexOf(aba)!==-1;   // os 4 cards só em Lojas, Marcas, Grupos e Produtos
+  document.getElementById('vxKpis').hidden = ['insights','regioes','lojames','mes','hoje','onepage'].indexOf(aba)!==-1;   // os 4 cards só em Lojas, Marcas, Grupos e Produtos
   if(aba==='insights' && !PRODUTOS_NO_PAINEL){ vxInsights(); document.getElementById('insSections').innerHTML = '<p class="note-muted status-txt">Carregando produtos…</p>'; renderAll(false); return; }
   if(aba==='produtos' && !PRODUTOS_NO_PAINEL){ document.getElementById('vxTP').innerHTML = '<tbody><tr><td class="status-txt" style="padding:20px;">Carregando produtos…</td></tr></tbody>'; renderAll(false); return; }
   renderVendasAbas();
 }
+
+/* ---------- OnePage: crescimento por ano e comparativos (histórico mensal resumido da aba "his", últimos 60 meses) ----------
+   Mesmo período = janeiro até o último mês fechado de cada ano (compara o ano atual com os anteriores de forma justa).
+   Ano inteiro = os 12 meses (o ano atual vai até onde há dados). Filtros de loja e canal do painel valem aqui. */
+var OP = {modo:'per', seq:0};
+var OP_MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function opDiasMes(y, m){ return new Date(y, m, 0).getDate(); }
+function opBase(d){
+  var todos = d.r || [], lj = state.regiao && state.regiao.length ? toSet(state.regiao) : null, cn = state.canal && state.canal.length ? toSet(state.canal) : null;
+  var mx = '', tem = {};
+  todos.forEach(function(r){ if(r[0] > mx) mx = r[0]; tem[r[0]] = 1; });
+  if(!mx) return null;
+  var Y = +mx.slice(0,4), M = +mx.slice(5,7), ult = d.ult ? String(d.ult).slice(0,10) : null, dia = opDiasMes(Y, M);
+  if(ult && ult.slice(0,7)===mx) dia = Math.min(dia, +ult.slice(8,10));
+  var fechado = dia >= opDiasMes(Y, M), Mf = fechado ? M : M-1;
+  if(Mf < 1) Mf = M;   // janeiro em andamento: compara o próprio janeiro
+  function zero(){ return {fat:0, lb:0, fatP:0, lbP:0, m:{}}; }
+  var ano = {}, can = {}, loj = {}, lojCan = {};
+  todos.forEach(function(r){
+    if((lj && !lj[r[2]]) || (cn && !cn[r[1]])) return;
+    var y = +r[0].slice(0,4), m = +r[0].slice(5,7), f = +r[3]||0, l = +r[4]||0, per = m <= Mf;
+    [[ano, 'T'], [can, r[1]], [loj, r[2]]].forEach(function(p){
+      var g = p[0][p[1]] = p[0][p[1]] || {}, o = g[y] = g[y] || zero();
+      o.fat += f; o.lb += l; if(per){ o.fatP += f; o.lbP += l; }
+      var mm = o.m[m] = o.m[m] || {fat:0, lb:0}; mm.fat += f; mm.lb += l;
+    });
+    var lc = lojCan[r[2]] = lojCan[r[2]] || {}; lc[r[1]] = (lc[r[1]]||0) + f;
+  });
+  // anos comparáveis: com todos os meses do período no histórico (o 1º ano costuma vir incompleto)
+  var anos = [];
+  for(var y = Y-6; y <= Y; y++){
+    var ok = true;
+    for(var m = 1; m <= (y===Y ? Mf : 12); m++) if(!tem[y+'-'+String(m).padStart(2,'0')]){ ok = false; break; }
+    if(ok) anos.push(y);
+  }
+  var principal = {};
+  Object.keys(lojCan).forEach(function(l){ var c = lojCan[l], b = null; Object.keys(c).forEach(function(k){ if(b===null || c[k] > c[b]) b = k; }); principal[l] = b; });
+  return {Y:Y, M:M, Mf:Mf, dia:dia, fechado:fechado, anos:anos, ano:ano.T || {}, can:can, loj:loj, principal:principal};
+}
+function opV(o, k){ if(!o) return 0; return OP.modo==='per' ? o[k+'P'] : o[k]; }
+function opMg(o){ var f = opV(o, 'fat'); return f > 0 ? opV(o, 'lb')/f*100 : null; }
+function opPerTxt(B){ return 'jan–'+OP_MES[B.Mf-1]; }
+function opDpp(a, b){ if(a===null || b===null) return ''; var d = a-b; return '<span class="'+(d>=0?'seta-up':'seta-dn')+'">'+(d>=0?'+':'')+d.toFixed(1).replace('.',',')+' p.p.</span>'; }
+function vxOnePage(){
+  var box = document.getElementById('opMsg'), seq = ++OP.seq;
+  if(CURRENT_PROFILE && CURRENT_PROFILE.role==='vendedor'){ box.hidden = false; box.textContent = 'A OnePage não está liberada para o perfil vendedor.'; document.getElementById('opCorpo').hidden = true; return; }
+  rpcMemo('bi_onepage', {}).then(function(d){
+    if(seq!==OP.seq || VX.aba!=='onepage') return;
+    var B = d && opBase(d);
+    if(!B || !B.anos.length){ box.hidden = false; box.textContent = 'O histórico mensal ainda não chegou: ele entra na próxima carga do arquivo (guia "his").'; document.getElementById('opCorpo').hidden = true; return; }
+    box.hidden = true; document.getElementById('opCorpo').hidden = false;
+    opDesenhar(B);
+  }).catch(function(ex){
+    if(seq!==OP.seq) return;
+    var m = String((ex && (ex.message || ex.code)) || ex || '');
+    box.hidden = false; document.getElementById('opCorpo').hidden = true;
+    box.textContent = /PGRST202|bi_onepage|function/i.test(m) && !/vendedor/.test(m) ? 'Falta rodar o SQL da OnePage no banco.' : (/vendedor/.test(m) ? 'A OnePage não está liberada para o perfil vendedor.' : 'Não foi possível carregar o histórico agora. Tente de novo.');
+  });
+}
+function opDesenhar(B){
+  var Y = B.Y, A = B.ano, a0 = A[Y], a1 = A[Y-1], per = OP.modo==='per';
+  document.getElementById('opSub').innerHTML = (per ? 'Mesmo período de cada ano: <b>'+opPerTxt(B)+'</b>' : 'Ano inteiro'+(B.fechado && B.M===12 ? '' : ' &middot; '+Y+' até '+String(B.dia).padStart(2,'0')+'/'+OP_MES[B.M-1])) +
+    ' &middot; histórico de '+B.anos[0]+' a '+Y+(state.regiao.length || state.canal.length ? ' &middot; com os filtros de loja e canal' : '');
+  Array.prototype.forEach.call(document.querySelectorAll('#opModo [data-v]'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-v')===OP.modo)); });
+  // KPIs
+  var f0 = opV(a0,'fat'), f1 = opV(a1,'fat'), m0 = opMg(a0), m1 = opMg(a1);
+  var rotPer = per ? opPerTxt(B) : 'ano';
+  var mm0 = a0 && a0.m[B.M] ? a0.m[B.M].fat : 0, mm1 = a1 && a1.m[B.M] ? a1.m[B.M].fat : 0, prop = B.fechado ? 1 : B.dia/opDiasMes(Y, B.M);
+  var fechados = B.anos.filter(function(y){ return y < Y; }), cagr = null;
+  if(fechados.length >= 2){ var p0 = A[fechados[0]], p1 = A[fechados[fechados.length-1]]; if(p0 && p1 && p0.fat > 0) cagr = (Math.pow(p1.fat/p0.fat, 1/(fechados.length-1)) - 1)*100; }
+  document.getElementById('opKpis').innerHTML =
+    vxKpiHtml('k0', 'Faturamento '+Y+' · '+rotPer, vxM(f0), seta(vxVarPct(f0, f1))+' vs. '+(Y-1)+' ('+vxM(f1)+')') +
+    vxKpiHtml('k1', 'Lucro bruto '+Y+' · '+rotPer, vxM(opV(a0,'lb')), 'Margem '+(m0===null ? '—' : vxP(m0))+' '+opDpp(m0, m1)) +
+    vxKpiHtml('k2', OP_MES[B.M-1]+'/'+Y+(B.fechado ? '' : ' até dia '+B.dia), vxM(mm0), seta(vxVarPct(mm0, mm1*prop))+' vs. '+OP_MES[B.M-1]+'/'+(Y-1)+(B.fechado ? '' : ' proporcional')) +
+    vxKpiHtml('k3', 'Crescimento médio ao ano', cagr===null ? '—' : (cagr>=0?'+':'')+cagr.toFixed(1).replace('.',',')+'%', fechados.length >= 2 ? fechados[0]+' → '+fechados[fechados.length-1]+' (anos fechados)' : 'precisa de 2 anos fechados');
+  opGraficos(B);
+  opTabelas(B);
+  opDestaques(B);
+}
+function opGraficos(B){
+  if(!window.Chart){ vxChartLib().then(function(){ if(VX.aba==='onepage') opGraficos(B); }).catch(function(){}); return; }
+  var Y = B.Y, A = B.ano, anos = B.anos, per = OP.modo==='per';
+  var grid = vxVar('--vx-grid'), muted = vxVar('--text-muted'), ouro = vxVar('--grp') || '#F2C811', neu = vxVar('--neu') || '#94a3b8', ok = vxVar('--st-ok'), bad = vxVar('--st-bad');
+  var fonte = {family:'JetBrains Mono', size:10};
+  var eixoX = {grid:{display:false}, border:{display:false}, ticks:{color:muted, font:fonte}};
+  function eixoY(pct){ return {grid:{color:grid}, border:{display:false}, beginAtZero:true, grace:'12%', ticks:{color:muted, font:fonte, callback:function(v){ return pct ? v+'%' : vxM(v).replace('R$ ',''); }}}; }
+  // rótulo de crescimento em cima de cada barra (vs. a barra anterior)
+  var rotulos = {id:'opRot', afterDatasetsDraw:function(ch){
+    var ds = ch.data.datasets[0], meta = ch.getDatasetMeta(0), cx = ch.ctx, pct = ch.options.opPct;
+    cx.save(); cx.font = '600 10.5px JetBrains Mono'; cx.textAlign = 'center';
+    meta.data.forEach(function(bar, i){
+      var v = ds.data[i]; if(v===null) return;
+      var t, cor = muted;
+      if(pct){ t = v.toFixed(1).replace('.',',')+'%'; }
+      else { t = vxM(v); var g = i>0 ? vxVarPct(v, ds.data[i-1]) : null; if(g!==null){ cx.fillStyle = g>=0 ? ok : bad; cx.fillText((g>=0?'+':'')+g.toFixed(1).replace('.',',')+'%', bar.x, bar.y-(ch.width < 520 ? 5 : 18)); } }
+      if(!pct && ch.width < 520) return;   // celular: só o crescimento, o valor fica no toque
+      cx.fillStyle = cor; cx.fillText(t, bar.x, bar.y-5);
+    });
+    cx.restore(); }};
+  var rot = anos.map(function(y){ return y===Y && !per && !(B.fechado && B.M===12) ? y+'*' : String(y); });
+  var fat = anos.map(function(y){ return opV(A[y], 'fat'); }), mg = anos.map(function(y){ var m = opMg(A[y]); return m===null ? null : Math.round(m*10)/10; });
+  var cores = anos.map(function(y){ return y===Y ? ouro : neu; });
+  vxDestruir('opAno');
+  VX.ch.opAno = new Chart(document.getElementById('opAno').getContext('2d'), {type:'bar', plugins:[rotulos],
+    data:{labels:rot, datasets:[{data:fat, backgroundColor:cores, borderRadius:4, maxBarThickness:56}]},
+    options:{responsive:true, maintainAspectRatio:false, animation:{duration:350}, layout:{padding:{top:8}}, opPct:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:function(c){ var g = c.dataIndex>0 ? vxVarPct(c.parsed.y, fat[c.dataIndex-1]) : null; return ' '+fmtMoney(c.parsed.y)+(g===null ? '' : ' · '+(g>=0?'+':'')+g.toFixed(1).replace('.',',')+'% vs. ano anterior'); }}}},
+      scales:{x:eixoX, y:eixoY(false)}}});
+  vxDestruir('opMgA');
+  VX.ch.opMgA = new Chart(document.getElementById('opMgA').getContext('2d'), {type:'bar', plugins:[rotulos],
+    data:{labels:rot, datasets:[{data:mg, backgroundColor:mg.map(function(m){ return vxMc(m||0); }), borderRadius:4, maxBarThickness:56}]},
+    options:{responsive:true, maintainAspectRatio:false, animation:{duration:350}, layout:{padding:{top:8}}, opPct:true,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:function(c){ return ' Margem '+vxP(c.parsed.y); }}}},
+      scales:{x:eixoX, y:eixoY(true)}}});
+  // mês a mês: uma linha por ano (atual em dourado, anterior em cinza, os demais tracejados)
+  var ult = anos.slice(-4), ds = ult.map(function(y){
+    var o = A[y] || {m:{}}, atual = y===Y, ant = y===Y-1;
+    return {label:String(y), data:OP_MES.map(function(_, i){ var x = o.m[i+1]; return x && !(atual && i+1===B.M && !B.fechado) ? x.fat : null; }),   // mês em andamento fica de fora (derrubaria a linha)
+      borderColor: atual ? ouro : (ant ? neu : neu+'88'), backgroundColor: atual ? ouro : neu, borderWidth: atual ? 3 : (ant ? 2 : 1.5),
+      borderDash: atual || ant ? [] : [5, 4], pointRadius: atual ? 3 : 0, pointHoverRadius:4, tension:.3, spanGaps:false};
+  });
+  vxDestruir('opMes');
+  VX.ch.opMes = new Chart(document.getElementById('opMes').getContext('2d'), {type:'line', data:{labels:OP_MES, datasets:ds},
+    options:{responsive:true, maintainAspectRatio:false, animation:{duration:350}, interaction:{mode:'index', intersect:false},
+      plugins:{legend:{position:'top', align:'end', labels:{color:muted, font:fonte, boxWidth:14, boxHeight:3}}, tooltip:{callbacks:{label:function(c){ return ' '+c.dataset.label+': '+(c.parsed.y===null ? '—' : fmtMoney(c.parsed.y)); }}}},
+      scales:{x:eixoX, y:eixoY(false)}}});
+}
+function opTabela(id, B, grupo, nomeHtml){
+  var Y = B.Y, anos = B.anos.slice(window.innerWidth < 700 ? -3 : -5), tot0 = opV(B.ano[Y],'fat'), tot1 = opV(B.ano[Y-1],'fat');
+  var rows = Object.keys(grupo).map(function(k){ var g = grupo[k]; return {k:k, g:g, f0:opV(g[Y],'fat'), f1:opV(g[Y-1],'fat')}; })
+    .filter(function(r){ return anos.some(function(y){ return Math.abs(opV(r.g[y],'fat')) >= 1000; }); })
+    .sort(function(a, b){ return b.f0 - a.f0 || b.f1 - a.f1; });
+  var head = '<thead><tr><th>'+(id==='opTC' ? 'Canal' : 'Loja')+'</th>'+anos.map(function(y){ return '<th class="num">'+y+(y===Y && OP.modo!=='per' && !(B.fechado && B.M===12) ? '*' : '')+'</th>'; }).join('') +
+    '<th class="num">Cresc. '+Y+'</th><th class="num">Margem '+Y+'</th><th class="num">Part. '+Y+'</th></tr></thead>';
+  var body = rows.map(function(r){
+    var m0 = opMg(r.g[Y]), m1 = opMg(r.g[Y-1]), p0 = tot0 > 0 ? r.f0/tot0*100 : 0, p1 = tot1 > 0 ? r.f1/tot1*100 : 0;
+    return '<tr><td class="nm">'+nomeHtml(r.k)+'</td>'+anos.map(function(y){ var v = opV(r.g[y],'fat'); return '<td class="mn num'+(y===Y ? ' op-atu' : '')+'">'+(v ? vxM(v) : '—')+'</td>'; }).join('') +
+      '<td class="mn num">'+seta(vxVarPct(r.f0, r.f1))+'</td><td class="mn num" style="color:'+(m0===null ? 'inherit' : vxMcT(m0))+'">'+(m0===null ? '—' : vxP(m0))+'</td>' +
+      '<td class="mn num">'+p0.toFixed(1).replace('.',',')+'% <small>'+opDpp(r.f1 ? p0 : null, r.f1 ? p1 : null)+'</small></td></tr>';
+  }).join('');
+  var t = B.ano, mt = opMg(t[Y]);
+  var foot = '<tfoot><tr><td class="nm">Total</td>'+anos.map(function(y){ return '<td class="mn num">'+vxM(opV(t[y],'fat'))+'</td>'; }).join('') +
+    '<td class="mn num">'+seta(vxVarPct(tot0, tot1))+'</td><td class="mn num">'+(mt===null ? '—' : vxP(mt))+'</td><td class="mn num">100%</td></tr></tfoot>';
+  document.getElementById(id).innerHTML = head+'<tbody>'+body+'</tbody>'+foot;
+}
+function opTabelas(B){
+  opTabela('opTC', B, B.can, function(k){ return '<span style="color:'+(CN_COR[k] || 'inherit')+'">'+escapeHtml(k)+'</span>'; });
+  opTabela('opTL', B, B.loj, function(k){ var c = B.principal[k]; return escapeHtml(k)+(c ? ' <i class="op-cn" style="background:'+(CN_COR[c] || 'var(--neu)')+'" title="Canal principal: '+escapeHtml(c)+'"></i>' : ''); });
+  // mês a mês: ano atual x anterior
+  var Y = B.Y, a0 = B.ano[Y] || {m:{}}, a1 = B.ano[Y-1] || {m:{}}, s0 = 0, s1 = 0, l0 = 0, l1 = 0, linhas = '';
+  document.getElementById('opTMt').textContent = 'Mês a mês: '+Y+' × '+(Y-1);
+  for(var m = 1; m <= 12; m++){
+    var x0 = a0.m[m], x1 = a1.m[m], f0 = x0 ? x0.fat : null, f1 = x1 ? x1.fat : null, parcial = m===B.M && !B.fechado;
+    if(f0!==null && !parcial){ s0 += f0; l0 += x0.lb; if(f1!==null){ s1 += f1; l1 += x1.lb; } }
+    var mg0 = x0 && x0.fat > 0 ? x0.lb/x0.fat*100 : null, mg1 = x1 && x1.fat > 0 ? x1.lb/x1.fat*100 : null;
+    linhas += '<tr'+(m===B.M ? ' class="op-atu-l"' : '')+'><td class="nm">'+OP_MES[m-1]+(parcial ? ' <small>(até dia '+B.dia+')</small>' : '')+'</td>' +
+      '<td class="mn num">'+(f1===null ? '—' : vxM(f1))+'</td><td class="mn num op-atu">'+(f0===null ? '—' : vxM(f0))+'</td>' +
+      '<td class="mn num">'+(f0===null || f1===null ? '—' : seta(vxVarPct(f0, parcial ? f1*B.dia/opDiasMes(Y, m) : f1)))+'</td>' +
+      '<td class="mn num">'+(mg1===null ? '—' : vxP(mg1))+'</td><td class="mn num" style="color:'+(mg0===null ? 'inherit' : vxMcT(mg0))+'">'+(mg0===null ? '—' : vxP(mg0))+'</td></tr>';
+  }
+  document.getElementById('opTM').innerHTML = '<thead><tr><th>Mês</th><th class="num">'+(Y-1)+'</th><th class="num">'+Y+'</th><th class="num">Var.</th><th class="num">Margem '+(Y-1)+'</th><th class="num">Margem '+Y+'</th></tr></thead><tbody>'+linhas+'</tbody>' +
+    '<tfoot><tr><td class="nm">Acumulado '+opPerTxt(B)+'</td><td class="mn num">'+vxM(s1)+'</td><td class="mn num">'+vxM(s0)+'</td><td class="mn num">'+seta(vxVarPct(s0, s1))+'</td>' +
+    '<td class="mn num">'+(s1 > 0 ? vxP(l1/s1*100) : '—')+'</td><td class="mn num">'+(s0 > 0 ? vxP(l0/s0*100) : '—')+'</td></tr></tfoot>';
+}
+// o que o histórico mostra: quem puxa e quem freia o crescimento, tendência de 2 anos e margem
+function opDestaques(B){
+  var Y = B.Y, itens = [];
+  function lista(grupo, rot){
+    var rs = Object.keys(grupo).map(function(k){ var g = grupo[k]; return {k:k, f0:opV(g[Y],'fat'), f1:opV(g[Y-1],'fat'), f2:opV(g[Y-2],'fat')}; }).filter(function(r){ return r.f1 > 0 && r.f0 > 0; });
+    if(!rs.length) return;
+    rs.forEach(function(r){ r.d = r.f0 - r.f1; r.g = (r.f0/r.f1 - 1)*100; });
+    rs.sort(function(a, b){ return b.d - a.d; });
+    var top = rs[0], pior = rs[rs.length-1];
+    if(top.d > 0) itens.push('<b>'+escapeHtml(top.k)+'</b> é '+rot+' que mais acrescentou: '+vxM(top.d)+' a mais que em '+(Y-1)+' ('+seta(top.g)+').');
+    if(pior.d < 0) itens.push('<b>'+escapeHtml(pior.k)+'</b> é '+rot+' que mais perdeu: '+vxM(-pior.d)+' a menos que em '+(Y-1)+' ('+seta(pior.g)+').');
+    var duas = rs.filter(function(r){ return r.f2 > 0 && r.f1 < r.f2 && r.f0 < r.f1; }).sort(function(a, b){ return a.f0/a.f2 - b.f0/b.f2; });
+    if(duas.length) itens.push(rot.charAt(0).toUpperCase()+rot.slice(1)+' em queda há 2 anos seguidos: '+duas.slice(0, 4).map(function(r){ return '<b>'+escapeHtml(r.k)+'</b> ('+seta((r.f0/r.f2 - 1)*100)+' desde '+(Y-2)+')'; }).join(', ')+'.');
+  }
+  lista(B.can, 'o canal');
+  lista(B.loj, 'a loja');
+  var m0 = opMg(B.ano[Y]), m1 = opMg(B.ano[Y-1]);
+  if(m0!==null && m1!==null && Math.abs(m0-m1) >= 0.3) itens.push('A margem do grupo '+(m0 > m1 ? 'subiu' : 'caiu')+' de '+vxP(m1)+' para '+vxP(m0)+' no mesmo período.');
+  document.getElementById('opDest').innerHTML = itens.length ? '<ul>'+itens.map(function(t){ return '<li>'+t+'</li>'; }).join('')+'</ul>' : '<p class="note-muted">Sem destaques para os filtros atuais.</p>';
+}
+document.addEventListener('click', function(ev){
+  var b = ev.target.closest('#opModo [data-v]'); if(!b) return;
+  OP.modo = b.getAttribute('data-v'); vxOnePage();
+});
 
 /* ---------- Vendas Hoje: dia, mês e tendência por loja, inspirado no relatório de faturamento diário ----------
    Loja: atacado, oficina e acessórios pela loja; e-commerce também pela loja (não pelo emitente). Média diária = vendas do mês até ontem ÷ dias
@@ -14348,7 +14581,7 @@ function bindEvents(){
     var rows = tableRows();
     var EXP = {codigo:['Código', function(r){ return r.codigo; }], nome:['Produto', function(r){ return r.nome; }], loja:['Loja', function(r){ return TAB_LOJA.on ? r.loja : (r.lojaTit||r.loja); }],
       marca:['Marca', function(r){ return r.marca; }], categoria:['Categoria', function(r){ return r.categoria; }], modelo:['Aplicação', function(r){ return r.modelo; }],
-      estoqueAtual:['Estoque Atual', function(r){ return r.estoqueAtual; }], estoqueMin:['Estoque Mínimo', function(r){ return r.estoqueMin; }], qtdPeriodo:['Vendas', function(r){ return Math.round(r.qtdPeriodo); }],
+      estoqueAtual:['Estoque Atual', function(r){ return r.estoqueAtual; }], pend:['Pendente', function(r){ return r.bloq ? 'Bloqueado' : (r.pend||0); }], estoqueMin:['Estoque Mínimo', function(r){ return r.estoqueMin; }], qtdPeriodo:['Vendas', function(r){ return Math.round(r.qtdPeriodo); }],
       fatPeriodo:['Faturamento', function(r){ return Math.round(r.fatPeriodo); }], giro:['Giro (dias)', function(r){ return giroTxt(r.giro); }], status:['Status', function(r){ return STATUS_LABEL[r.status]; }],
       repo:['Reposição ('+RP_DIAS+' dias)', function(r){ return r.repo; }]};
     var cols = TC_COLS.filter(function(c){ return tcOn(c.k); }).map(function(c){ return EXP[c.k]; });
@@ -14690,7 +14923,7 @@ var ABAS_TODAS = ABAS.map(function(a){ return a.k; });
 // abas dentro de cada guia: gravadas em profiles.abas como "guia.aba"; guia sem nenhuma = todas as abas dela
 var SUBABAS = {
   vendas: [{k:'lojas', t:'Lojas'}, {k:'marcas', t:'Marcas'}, {k:'grupos', t:'Grupos'}, {k:'produtos', t:'Produtos'}, {k:'insights', t:'Insights'},
-           {k:'regioes', t:'Regiões'}, {k:'lojames', t:'Loja × Mês'}, {k:'mes', t:'Vendas Mês'}, {k:'hoje', t:'Vendas Hoje'}],
+           {k:'regioes', t:'Regiões'}, {k:'lojames', t:'Loja × Mês'}, {k:'mes', t:'Vendas Mês'}, {k:'hoje', t:'Vendas Hoje'}, {k:'onepage', t:'OnePage'}],
   vendedores: [{k:'consult', t:'Consultoria'}, {k:'planos', t:'Planos em andamento'}, {k:'maratona', t:'Maratona de Pontos'}],
   clientes: [{k:'analise', t:'Análise de clientes'}, {k:'disp', t:'Clientes Disponíveis'}, {k:'cidades', t:'Cidades que mais compram'}, {k:'cidmov', t:'Cidades que mais mudaram'}],
   concorrencia: [{k:'conc', t:'Concorrência'}, {k:'cad', t:'Sugestão Cadastro'}],
@@ -14732,7 +14965,7 @@ function visChipsHtml(p, disabled){
   return '<div class="u-sub" data-sg="dashboard"><span class="u-sub-g">Visuais do painel</span><div class="u-abas" data-grp="vis">'+chipsHtml(VISUAIS, visDoPerfil(p), disabled)+'</div></div>' +
     '<div class="u-sub" data-sg="dashboard"><span class="u-sub-g">Visuais por loja e canal</span><div class="u-abas" data-grp="vloja">'+chipsHtml(vlojasItens(), p && p.role==='bi' ? ['todas'] : vlojasMarcadas(p), disabled)+'</div></div>';
 }
-function subBotaoOk(g, k){ return subOk(g, k); }
+function subBotaoOk(g, k){ if(g==='vendas' && k==='onepage' && CURRENT_PROFILE && CURRENT_PROFILE.role==='vendedor') return false; return subOk(g, k); }
 function subabasAplicar(){
   Object.keys(SUBABAS_UI).forEach(function(g){
     var u = SUBABAS_UI[g], box = document.querySelector(u.box); if(!box) return;
