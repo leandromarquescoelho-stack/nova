@@ -10537,8 +10537,21 @@ function opGraficos(B){
   vxDestruir('opMes');
   VX.ch.opMes = new Chart(document.getElementById('opMes').getContext('2d'), {type:'line', data:{labels:OP_MES, datasets:ds},
     options:{responsive:true, maintainAspectRatio:false, animation:{duration:350}, interaction:{mode:'index', intersect:false},
-      plugins:{legend:{position:'top', align:'end', labels:{color:muted, font:fonte, boxWidth:34, boxHeight:2}}, tooltip:{callbacks:{label:function(c){ return ' '+c.dataset.label+': '+(c.parsed.y===null ? '—' : fmtMoney(c.parsed.y)); }}}},
+      plugins:{legend:{position:'top', align:'end', labels:{color:muted, font:fonte, usePointStyle:true, pointStyleWidth:54, boxHeight:12, generateLabels:opLegTraco}}, tooltip:{callbacks:{label:function(c){ return ' '+c.dataset.label+': '+(c.parsed.y===null ? '—' : fmtMoney(c.parsed.y)); }}}},
       scales:{x:eixoX, y:eixoY(false)}}});
+}
+// legenda do mês a mês: a amostra de cada ano é a própria linha (mesma cor, espessura e tracejado do gráfico)
+function opLegTraco(chart){
+  var itens = Chart.defaults.plugins.legend.labels.generateLabels(chart);
+  return itens.map(function(it){
+    var d = chart.data.datasets[it.datasetIndex], tr = d.borderDash || [], w = 54, h = 12;
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var x = c.getContext('2d'); x.globalAlpha = it.hidden ? .35 : 1;
+    x.strokeStyle = d.borderColor; x.lineWidth = d.borderWidth || 2; x.lineCap = 'butt'; x.setLineDash(tr);
+    x.beginPath(); x.moveTo(0, h/2); x.lineTo(w, h/2); x.stroke();
+    if(d.pointRadius){ x.setLineDash([]); x.fillStyle = d.backgroundColor; x.beginPath(); x.arc(w/2, h/2, d.pointRadius, 0, Math.PI*2); x.fill(); }
+    it.pointStyle = c; it.lineWidth = 0; return it;
+  });
 }
 // canal e loja numa tabela só: o canal agrupa as lojas (▸ abre e fecha); clicar no canal ou na loja filtra a OnePage
 function opTabGrupo(B){
