@@ -1224,8 +1224,13 @@ tr.vend-row:hover td{ background:var(--surface-2); }
 .stock-stat{padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border);}
 button.stock-stat{font:inherit; color:inherit; text-align:left; cursor:pointer; width:100%;} button.stock-stat:hover{border-color:var(--border-strong);} button.stock-stat[aria-pressed="true"]{background:var(--surface-3); border-color:var(--accent);}
 .stock-stat .n{font-family:'Sora',sans-serif; font-size:18px; font-weight:700;}
-.stock-stats-sm{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:14px; min-width:0;} .stock-stats-sm .stock-stat{padding:7px 11px;} .stock-stats-sm .stock-stat .n{font-size:15px;} .stock-stats-sm .stock-stat .l{font-size:9.5px;}
-@media (max-width:700px){ .stock-stats-sm{grid-template-columns:1fr 1fr;} }
+.stock-stats-sm{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-bottom:14px; min-width:0;} .stock-stats-sm .stock-stat{padding:7px 11px;} .stock-stats-sm .stock-stat .n{font-size:15px;} .stock-stats-sm .stock-stat .l{font-size:9.5px;}
+@media (max-width:700px){ .stock-stats-sm{grid-template-columns:1fr 1fr;} .stock-stats-sm .arq-card{grid-column:1 / -1;} }
+.arq-card .n small{font-size:11px; color:var(--text-muted); font-weight:600;}
+.arq-card{border-style:dashed;} .arq-card[aria-pressed="true"]{border-style:solid; border-color:var(--grp);}
+.arq-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:9px 12px; margin:-6px 0 14px; border:1px solid var(--grp); border-radius:10px; background:rgba(242,200,17,.07); font-size:12.5px;}
+.arq-bar[hidden]{display:none;} .arq-t{flex:1; min-width:220px;} .arq-falta{color:var(--st-bad); font-weight:700; cursor:help;}
+.arq-acoes{display:flex; gap:6px; flex-wrap:wrap;} .arq-acoes .tbtn{font-size:12px; padding:5px 10px;}
 .stock-stat .l{font-size:10.5px; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin-top:2px; display:flex; align-items:center; gap:5px;}
 .dotb{width:7px; height:7px; border-radius:50%; flex:none;}
 
@@ -3090,6 +3095,7 @@ table.data-table.vp-tbl{min-width:720px;}
       </div>
       <div class="es-aba" data-esaba="produtos" hidden>
       <div class="stock-stats stock-stats-sm" id="stockStats2"></div>
+      <div class="arq-bar" id="arqBar" hidden></div>
       <!-- ---- detailed table ---- -->
       <div class="panel" style="margin-bottom:14px;" id="tabPanel">
         <div class="panel-head">
@@ -7928,11 +7934,127 @@ function renderStockHealth(){
   var cardsSt = order.map(function(k){
     return '<button type="button" class="stock-stat" data-st="'+k+'" aria-pressed="'+(state.estStatus===k)+'" title="Clique para filtrar a aba Estoque"><div class="n">'+fmtUn(counts[k])+'</div><div class="l"><span class="dotb" style="background:'+STATUS_COLOR[k]+'"></span>'+labels[k]+'</div></button>';
   }).join('');
-  document.getElementById('stockStats').innerHTML = cardsSt; document.getElementById('stockStats2').innerHTML = cardsSt;
+  document.getElementById('stockStats').innerHTML = cardsSt; document.getElementById('stockStats2').innerHTML = cardsSt + arqCard();
   Array.prototype.forEach.call(document.querySelectorAll('#stockStats [data-st], #stockStats2 [data-st]'), function(b){
     b.addEventListener('click', function(){ var k = b.getAttribute('data-st'); state.estStatus = state.estStatus===k ? null : k; state.page = 1; renderAll(false); });
   });
 }
+
+/* ---------- Analisar por arquivo: lista de códigos (Excel, CSV ou TXT) -> tabela e relatório de sugestões só desses itens ----------
+   O arquivo é lido neste navegador (nada vai para o servidor); a lista fica guardada aqui até limpar. */
+var ARQ = (function(){ try{ var v = JSON.parse(localStorage.getItem('nc_arq_cod')||'null'); return v && Array.isArray(v.cods) && v.cods.length ? v : null; }catch(e){ return null; } })();
+var ARQ_MEMO = {k:null, r:null};
+var ARQ_CAB = ['CODIGO','CÓDIGO','COD','CÓD','PN','SKU','PRODUTO','COD_PRODUTO','CODIGO_PRODUTO','REFERENCIA','REFERÊNCIA','PART NUMBER','PARTNUMBER'];
+function arqNorm(c){ return String(c==null ? '' : c).trim().toUpperCase().replace(/\s+/g, ''); }
+function arqSalvar(){ try{ if(ARQ) localStorage.setItem('nc_arq_cod', JSON.stringify(ARQ)); else localStorage.removeItem('nc_arq_cod'); }catch(e){} ARQ_MEMO.k = null; }
+// códigos do arquivo -> produtos do cadastro (compara sem espaços e maiúsculas; tenta também sem os zeros à esquerda)
+function arqCasar(){
+  if(!ARQ) return null;
+  var k = ARQ.cods.length+'|'+ARQ.nome+'|'+Object.keys(PRODINFO).length;
+  if(ARQ_MEMO.k===k) return ARQ_MEMO.r;
+  var ix = {}, ix0 = {};
+  Object.keys(PRODINFO).forEach(function(id){ var n = arqNorm(PRODINFO[id].pn); if(!n) return; ix[n] = id; ix0[n.replace(/^0+(?=.)/, '')] = id; });
+  var ids = {}, faltam = [];
+  ARQ.cods.forEach(function(c){ var n = arqNorm(c), id = ix[n] || ix0[n.replace(/^0+(?=.)/, '')]; if(id) ids[id] = c; else faltam.push(c); });
+  ARQ_MEMO = {k:k, r:{ids:ids, faltam:faltam, n:Object.keys(ids).length}};
+  return ARQ_MEMO.r;
+}
+function arqLinhasDe(aoa){
+  aoa = (aoa||[]).filter(function(l){ return l && l.some(function(v){ return String(v==null ? '' : v).trim()!==''; }); });
+  if(!aoa.length) return [];
+  var col = 0, ini = 0, cab = aoa[0].map(function(v){ return String(v==null ? '' : v).trim().toUpperCase(); });
+  var achou = cab.findIndex(function(v){ return ARQ_CAB.indexOf(v)!==-1; });
+  if(achou!==-1){ col = achou; ini = 1; }
+  var vistos = {}, out = [];
+  for(var i = ini; i < aoa.length; i++){
+    var v = aoa[i][col]; if(v==null) continue;
+    if(typeof v==='number') v = Number.isInteger(v) ? String(v) : String(v);
+    v = String(v).trim(); if(!v || vistos[arqNorm(v)]) continue;
+    vistos[arqNorm(v)] = 1; out.push(v);
+  }
+  return out;
+}
+function arqLer(file){
+  var nome = file.name || 'arquivo', ext = (nome.split('.').pop()||'').toLowerCase();
+  if(file.size > 15*1024*1024){ toast('Arquivo grande demais (máximo 15 MB).'); return; }
+  function pronto(cods){
+    if(!cods.length){ toast('Não encontrei códigos no arquivo. Deixe os códigos na primeira coluna (ou numa coluna chamada Código/PN).'); return; }
+    if(cods.length > 20000){ toast('O arquivo tem '+fmtUn(cods.length)+' códigos; usei os primeiros 20.000.'); cods = cods.slice(0, 20000); }
+    ARQ = {nome:nome, cods:cods, em:Date.now()}; arqSalvar();
+    state.page = 1;
+    carregarProdutos().catch(function(){}).then(function(){ renderAll(false); var r = arqCasar(); toast(fmtUn(cods.length)+' códigos lidos · '+fmtUn(r ? r.n : 0)+' no cadastro'+(r && r.faltam.length ? ' · '+fmtUn(r.faltam.length)+' não encontrados' : '')); });
+  }
+  if(ext==='csv' || ext==='txt'){
+    var fr = new FileReader();
+    fr.onload = function(){ var t = String(fr.result||''); pronto(arqLinhasDe(t.split(/\r?\n/).map(function(l){ return l.split(/[;,\t|]/).map(function(x){ return x.replace(/^"|"$/g, ''); }); }))); };
+    fr.readAsText(file, 'utf-8'); return;
+  }
+  if(['xlsx','xls','xlsb','xlsm','ods'].indexOf(ext)===-1){ toast('Envie um arquivo Excel (.xlsx, .xls, .xlsb), CSV ou TXT.'); return; }
+  toast('Lendo '+nome+'…');
+  carregarXlsx().then(function(X){
+    var fr = new FileReader();
+    fr.onload = function(){
+      try{
+        var wb = X.read(new Uint8Array(fr.result), {type:'array'}), ws = wb.Sheets[wb.SheetNames[0]];
+        pronto(arqLinhasDe(X.utils.sheet_to_json(ws, {header:1, raw:true, defval:null})));
+      }catch(e){ toast('Não consegui ler o arquivo. Salve como .xlsx ou .csv e tente de novo.'); }
+    };
+    fr.readAsArrayBuffer(file);
+  }).catch(function(){ toast('Não foi possível carregar o leitor de Excel agora. Tente um .csv.'); });
+}
+function arqEscolher(){
+  var inp = document.getElementById('arqInp');
+  if(!inp){ inp = document.createElement('input'); inp.type = 'file'; inp.id = 'arqInp'; inp.hidden = true; inp.accept = '.xlsx,.xls,.xlsb,.xlsm,.ods,.csv,.txt';
+    inp.addEventListener('change', function(){ var f = inp.files && inp.files[0]; inp.value = ''; if(f) arqLer(f); }); document.body.appendChild(inp); }
+  inp.click();
+}
+function arqCard(){
+  var r = arqCasar();
+  return '<button type="button" class="stock-stat arq-card" id="arqBtn" aria-pressed="'+(!!ARQ)+'" title="Envie um Excel, CSV ou TXT com os códigos dos produtos (primeira coluna ou coluna Código/PN): a tabela e o relatório de sugestões ficam só com esses itens">' +
+    '<div class="n">'+(r ? fmtUn(r.n)+'<small> / '+fmtUn(ARQ.cods.length)+'</small>' : '&#128196;')+'</div><div class="l"><span class="dotb" style="background:var(--grp)"></span>Analisar por arquivo</div></button>';
+}
+function arqBarra(nTab){
+  var b = document.getElementById('arqBar'); if(!b) return;
+  var r = arqCasar();
+  if(!r){ b.hidden = true; b.innerHTML = ''; return; }
+  var fora = r.n - nTab;
+  b.hidden = false;
+  b.innerHTML = '<span class="arq-ic">&#128196;</span><span class="arq-t"><b>'+escapeHtml(ARQ.nome)+'</b> &middot; '+fmtUn(ARQ.cods.length)+' códigos &middot; '+fmtUn(nTab)+' na tabela' +
+    (fora > 0 ? ' &middot; <span title="Estão no cadastro, mas sem estoque e sem venda no período ou fora dos filtros atuais">'+fmtUn(fora)+' sem movimento</span>' : '') +
+    (r.faltam.length ? ' &middot; <span class="arq-falta" title="'+escapeHtml(r.faltam.slice(0, 40).join(', '))+(r.faltam.length > 40 ? '…' : '')+'">'+fmtUn(r.faltam.length)+' não cadastrados</span>' : '')+'</span>' +
+    '<span class="arq-acoes"><button type="button" class="tbtn" data-arq="rel">&#11015; Relatório de sugestões</button><button type="button" class="tbtn" data-arq="trocar">Trocar arquivo</button><button type="button" class="tbtn" data-arq="limpar">Limpar</button></span>';
+}
+// relatório: itens do arquivo com estoque, pendente, vendas, média, sugestão e valor; depois os sem movimento e os não cadastrados
+function arqRelatorio(){
+  var r = arqCasar(); if(!r) return;
+  var rows = tableRows(), vistos = {};
+  var cab = ['Código', 'Produto', 'Loja', 'Marca', 'Categoria', 'Estoque', 'Pendente', 'Vendas no período', 'Média/mês', 'Reposição ('+RP_DIAS+' dias)', 'Custo médio', 'Valor da reposição', 'Situação'];
+  var dados = rows.map(function(x){
+    vistos[x.id] = 1;
+    var cm = x.cm || 0;
+    return [x.codigo, x.nome, x.loja, x.marca, x.categoria, x.estoqueAtual, x.bloq ? 'Bloqueado' : (x.pend||0), Math.round(x.qtdPeriodo||0), Math.round((x.mediaMes||0)*10)/10,
+      x.repo||0, cm ? Math.round(cm*100)/100 : null, cm ? Math.round((x.repo||0)*cm*100)/100 : null, x.bloq ? 'Reposição bloqueada' : (STATUS_LABEL[x.status] || '')];
+  });
+  Object.keys(r.ids).forEach(function(id){
+    if(vistos[id]) return;
+    var p = PRODINFO[id] || {};
+    dados.push([p.pn || r.ids[id], descSemCod(p.nome, p.pn), '', dimNome('marca', p.marca), dimNome('categoria', p.cat), 0, 0, 0, 0, 0, null, null, 'Sem estoque e sem venda no período (ou fora dos filtros)']);
+  });
+  r.faltam.forEach(function(c){ dados.push([c, '', '', '', '', null, null, null, null, null, null, null, 'Código não encontrado no cadastro']); });
+  var d = new Date(), dt = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  carregarXlsx().catch(function(){ return null; }).then(function(X){
+    baixarPlanilha(X, 'sugestoes_arquivo_'+dt, 'Sugestões', cab, dados, [14, 40, 14, 14, 18, 9, 10, 10, 9, 12, 11, 14, 30]);
+    toast('Relatório com '+fmtUn(dados.length)+' linha(s)');
+  });
+}
+document.addEventListener('click', function(ev){
+  if(ev.target.closest('#arqBtn')){ arqEscolher(); return; }
+  var b = ev.target.closest('#arqBar [data-arq]'); if(!b) return;
+  var a = b.getAttribute('data-arq');
+  if(a==='rel') arqRelatorio();
+  else if(a==='trocar') arqEscolher();
+  else if(a==='limpar'){ ARQ = null; arqSalvar(); state.page = 1; renderAll(false); }
+});
 
 /* ---------- simulador: estoque sem venda há N dias ou mais ---------- */
 var SIM_FAIXAS = [[0,30,'#1fb08a'],[31,60,'#22d3ee'],[61,90,'#3b82f6'],[91,180,'#fab219'],[181,270,'#d9772e'],[271,365,'#ef4444'],[366,1e9,'#9b1c1c']];
@@ -8608,6 +8730,7 @@ function tabBase(todas){
 function tableRows(){
   var rows = FZ ? FZ.rows.map(function(r){ return Object.assign({}, r); }) : tabBase(false);
   rows.forEach(function(r){ r.repo = rpValor(r); });
+  var arq = arqCasar(); if(arq) rows = rows.filter(function(r){ return !!arq.ids[r.id]; });   // analisar por arquivo: só os códigos enviados
   TM_TODAS = {}; rows.forEach(function(r){ TM_TODAS[r.marca] = (TM_TODAS[r.marca]||0) + 1; });
   if(TM_OFF.length){ var tmOff = toSet(TM_OFF); rows = rows.filter(function(r){ return !tmOff[r.marca]; }); }
   TCAT_TODAS = {}; rows.forEach(function(r){ TCAT_TODAS[r.categoria] = (TCAT_TODAS[r.categoria]||0) + 1; });
@@ -8628,6 +8751,7 @@ function tableRows(){
 
 function renderTable(){
   var rows = tableRows();
+  arqBarra(rows.length);
   var totalPages = Math.max(1, Math.ceil(rows.length/state.pageSize));
   state.page = Math.min(state.page, totalPages);
   var startI = (state.page-1)*state.pageSize;
