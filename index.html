@@ -468,6 +468,13 @@ select.tbtn{ appearance:none; -webkit-appearance:none; padding-right:28px;
 .vx-tc[hidden]{display:none;}
 .op-topo{align-items:center; margin-top:0;} .op-tit{font-size:15px;}
 #opModo button{font-size:12px; padding:6px 12px;}
+.op-topo > div:first-child{flex:1; min-width:220px;}
+.op-canais{display:flex; gap:6px; flex-wrap:wrap;}
+.op-canais button{font:inherit; font-size:12px; font-weight:700; padding:6px 11px; border-radius:9px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-2); cursor:pointer; display:inline-flex; align-items:center; gap:6px;}
+.op-canais button i{width:9px; height:9px; border-radius:3px; background:var(--c); opacity:.5;}
+.op-canais button:hover{border-color:var(--c); color:var(--text);}
+.op-canais button[aria-pressed="true"]{border-color:var(--c); color:var(--text); background:color-mix(in srgb, var(--c) 16%, var(--surface-2)); box-shadow:inset 0 0 0 1px var(--c);}
+.op-canais button[aria-pressed="true"] i{opacity:1;}
 .op-tbl th.num, .op-tbl td.num{text-align:right;} .op-tbl td.op-atu{font-weight:700; color:var(--grp-t);}
 .op-tbl tfoot td{font-weight:700; border-top:1px solid var(--border-strong); padding:8px 10px; white-space:nowrap;}
 .op-tbl tr.op-atu-l{background:rgba(242,200,17,.06);} .op-tbl small{font-size:10px; color:var(--text-muted);}
@@ -2990,7 +2997,8 @@ table.data-table.vp-tbl{min-width:720px;}
       </div>
       <div class="vx-tc" data-vxpainel="onepage" hidden>
         <div class="vh-topo op-topo"><div><div class="vx-ct op-tit">OnePage &middot; crescimento por ano</div><div class="vx-cs" id="opSub" style="margin:0;"></div></div>
-          <div class="seg" id="opModo" title="Mesmo período: janeiro até o último mês fechado em todos os anos (comparação justa com o ano atual) · Ano inteiro: os 12 meses"><button type="button" data-v="per" aria-pressed="true">Mesmo período</button><button type="button" data-v="ano" aria-pressed="false">Ano inteiro</button></div></div>
+          <div class="seg" id="opModo" title="Mesmo período: janeiro até o último mês fechado em todos os anos (comparação justa com o ano atual) · Ano inteiro: os 12 meses"><button type="button" data-v="per" aria-pressed="true">Mesmo período</button><button type="button" data-v="ano" aria-pressed="false">Ano inteiro</button></div>
+          <div class="op-canais" id="opCanais" title="Clique nos canais para somar só eles (nenhum marcado = todos)"></div></div>
         <p class="note-muted status-txt" id="opMsg">Carregando o histórico…</p>
         <div id="opCorpo" hidden>
           <div class="vx-kpis" id="opKpis"></div>
@@ -10354,11 +10362,13 @@ function vxTrocarAba(aba){
 /* ---------- OnePage: crescimento por ano e comparativos (histórico mensal resumido da aba "his", últimos 60 meses) ----------
    Mesmo período = janeiro até o último mês fechado de cada ano (compara o ano atual com os anteriores de forma justa).
    Ano inteiro = os 12 meses (o ano atual vai até onde há dados). Filtros de loja e canal do painel valem aqui. */
-var OP = {modo:'per', seq:0};
+var OP = {modo:'per', seq:0, canais:[]};   // canais: nenhum marcado = todos; marcados somam
+var OP_CANAIS = [['ATACADO','Atacado'], ['ECOMMERCE','E-commerce'], ['OFICINA','Oficina'], ['ACESSORIOS','Acessórios']];
 var OP_MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 function opDiasMes(y, m){ return new Date(y, m, 0).getDate(); }
 function opBase(d){
   var todos = d.r || [], lj = state.regiao && state.regiao.length ? toSet(state.regiao) : null, cn = state.canal && state.canal.length ? toSet(state.canal) : null;
+  if(OP.canais.length){ var sel = toSet(OP.canais); if(cn){ Object.keys(sel).forEach(function(k){ if(!cn[k]) delete sel[k]; }); } cn = sel; }
   var mx = '', tem = {};
   todos.forEach(function(r){ if(r[0] > mx) mx = r[0]; tem[r[0]] = 1; });
   if(!mx) return null;
@@ -10412,7 +10422,9 @@ function vxOnePage(){
 function opDesenhar(B){
   var Y = B.Y, A = B.ano, a0 = A[Y], a1 = A[Y-1], per = OP.modo==='per';
   document.getElementById('opSub').innerHTML = (per ? 'Mesmo período de cada ano: <b>'+opPerTxt(B)+'</b>' : 'Ano inteiro'+(B.fechado && B.M===12 ? '' : ' &middot; '+Y+' até '+String(B.dia).padStart(2,'0')+'/'+OP_MES[B.M-1])) +
-    ' &middot; histórico de '+B.anos[0]+' a '+Y+(state.regiao.length || state.canal.length ? ' &middot; com os filtros de loja e canal' : '');
+    ' &middot; histórico de '+B.anos[0]+' a '+Y+(OP.canais.length ? ' &middot; <b>'+OP_CANAIS.filter(function(c){ return OP.canais.indexOf(c[0])!==-1; }).map(function(c){ return c[1]; }).join(' + ')+'</b>' : ' &middot; todos os canais')+(state.regiao.length || state.canal.length ? ' &middot; com os filtros de loja e canal' : '');
+  document.getElementById('opCanais').innerHTML = OP_CANAIS.map(function(c){ var on = OP.canais.indexOf(c[0])!==-1;
+    return '<button type="button" data-opc="'+c[0]+'" aria-pressed="'+on+'" style="--c:'+CN_COR[c[0]]+'"><i></i>'+c[1]+'</button>'; }).join('');
   Array.prototype.forEach.call(document.querySelectorAll('#opModo [data-v]'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-v')===OP.modo)); });
   // KPIs
   var f0 = opV(a0,'fat'), f1 = opV(a1,'fat'), m0 = opMg(a0), m1 = opMg(a1);
@@ -10535,6 +10547,8 @@ function opDestaques(B){
   document.getElementById('opDest').innerHTML = itens.length ? '<ul>'+itens.map(function(t){ return '<li>'+t+'</li>'; }).join('')+'</ul>' : '<p class="note-muted">Sem destaques para os filtros atuais.</p>';
 }
 document.addEventListener('click', function(ev){
+  var c = ev.target.closest('#opCanais [data-opc]');
+  if(c){ var k = c.getAttribute('data-opc'), i = OP.canais.indexOf(k); if(i===-1) OP.canais.push(k); else OP.canais.splice(i, 1); vxOnePage(); return; }
   var b = ev.target.closest('#opModo [data-v]'); if(!b) return;
   OP.modo = b.getAttribute('data-v'); vxOnePage();
 });
