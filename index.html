@@ -3114,7 +3114,7 @@ table.data-table.vp-tbl{min-width:720px;}
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               Exportar Excel
             </button>
-            <button class="tbtn" id="exportCompra" title="Arquivo CSV para compra, sem cabeçalho: código do produto; quantidade a comprar (coluna Reposição); código da loja. Só os itens com reposição acima de zero, por loja, com os filtros e a busca atuais.">
+            <button class="tbtn" id="exportCompra" title="Arquivo CSV para compra, sem cabeçalho: código do produto; quantidade a comprar (coluna Reposição); código GM da loja (coluna CODE_GM da aba lojas; sem ele, o código interno). Só os itens com reposição acima de zero, por loja, com os filtros e a busca atuais.">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               CSV de compra
             </button>
@@ -8611,7 +8611,7 @@ function rpLigar(){
   th.addEventListener('focusin', function(e){ if(e.target.id==='rpDias') e.target.select(); });
 }
 
-/* CSV de compra: sem cabeçalho · código do produto ; quantidade (Reposição) ; código da loja — sempre por loja */
+/* CSV de compra: sem cabeçalho · código do produto ; quantidade (Reposição) ; código GM da loja (code_gm; sem ele, o código interno) — sempre por loja */
 function csvCompra(){
   var btn = document.getElementById('exportCompra');
   if(btn.disabled) return;

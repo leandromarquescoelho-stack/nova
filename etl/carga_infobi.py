@@ -132,6 +132,9 @@ def ler_abas(nome, buf, spec):
             colunas['pend'] = 'PEND'
         if papel == 'lojas' and 'DIVISIONGM' in reais:
             colunas['divisao'] = 'DIVISIONGM'
+        # aba lojas: código GM da loja (CSV de compra da reposição), quando o arquivo tem
+        if papel == 'lojas' and 'code_gm' not in colunas and 'CODE_GM' in reais:
+            colunas['code_gm'] = 'CODE_GM'
         if papel in ('vendas', 'transacionadores') and 'cep' not in colunas:
             achada = next((c for c in CEP_NOMES if c in reais), None)
             if achada:
@@ -367,8 +370,16 @@ def gravar_metas(cur, dfs):
         t = t.dropna(subset=['codigo', 'nome']).drop_duplicates('codigo')
         for c in ('regiao', 'divisao'):
             t[c] = texto(t[c]) if c in t else None
+        cols = ['codigo', 'nome', 'regiao', 'divisao']
+        cur.execute("select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'bi_loja' and column_name = 'code_gm')")
+        if 'code_gm' in t and cur.fetchone()[0]:
+            # número do Excel (12345.0) vira texto sem o ".0"
+            t['code_gm'] = t['code_gm'].map(lambda x: str(int(x)) if isinstance(x, float) and x == x and x.is_integer() else x)
+            t['code_gm'] = texto(t['code_gm'])
+            cols.append('code_gm')
+            log(f'lojas: código GM em {int(t["code_gm"].notna().sum())} de {len(t)}')
         cur.execute('delete from public.bi_loja')
-        copiar(cur, 'bi_loja', t[['codigo', 'nome', 'regiao', 'divisao']])
+        copiar(cur, 'bi_loja', t[cols])
         lojas = dict(zip(t['codigo'], t['nome']))
         log(f'lojas: {len(t)}')
     # metas mensais das lojas -> bi_objetivo (chave = nome da loja no atacado, ECOMMERCE no e-commerce)
