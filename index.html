@@ -1247,11 +1247,15 @@ tr.vend-row:hover td{ background:var(--surface-2); }
 button.stock-stat{font:inherit; color:inherit; text-align:left; cursor:pointer; width:100%;} button.stock-stat:hover{border-color:var(--border-strong);} button.stock-stat[aria-pressed="true"]{background:var(--surface-3); border-color:var(--accent);}
 .stock-stat .n{font-family:'Sora',sans-serif; font-size:18px; font-weight:700;}
 .stock-stats-sm{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-bottom:14px; min-width:0;} .stock-stats-sm .stock-stat{padding:7px 11px;} .stock-stats-sm .stock-stat .n{font-size:15px;} .stock-stats-sm .stock-stat .l{font-size:9.5px;}
-@media (max-width:700px){ .stock-stats-sm{grid-template-columns:1fr 1fr;} .stock-stats-sm .arq-card{grid-column:1 / -1;} }
+#tabPanel > .panel-head > div:first-child{min-width:240px; flex:1 1 260px;}
+#tabPanel > .panel-head > .stock-stats-in{flex:1 1 600px; max-width:740px; min-width:min(100%, 560px); margin:0; align-self:center; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px;}
+.stock-stats-in .stock-stat{padding:4px 7px; border-radius:9px;} .stock-stats-in .stock-stat .n{font-size:13px; line-height:1.2;} .stock-stats-in .stock-stat .l{font-size:8.5px; letter-spacing:0; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stock-stats-in .arq-card .n small{font-size:10px;}
+@media (max-width:700px){ #tabPanel > .panel-head > .stock-stats-in{min-width:100%; grid-template-columns:repeat(2,minmax(0,1fr));} .stock-stats-sm{grid-template-columns:1fr 1fr;} .stock-stats-sm .arq-card{grid-column:1 / -1;} }
 .arq-card .n small{font-size:11px; color:var(--text-muted); font-weight:600;}
 .arq-card{border-style:dashed;} .arq-card[aria-pressed="true"]{border-style:solid; border-color:var(--grp);}
 .arq-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:9px 12px; margin:-6px 0 14px; border:1px solid var(--grp); border-radius:10px; background:rgba(242,200,17,.07); font-size:12.5px;}
-.arq-bar[hidden]{display:none;} .arq-t{flex:1; min-width:220px;} .arq-falta{color:var(--st-bad); font-weight:700; cursor:help;}
+#tabPanel > .arq-bar{margin:-4px 0 12px;} .arq-bar[hidden]{display:none;} .arq-t{flex:1; min-width:220px;} .arq-falta{color:var(--st-bad); font-weight:700; cursor:help;}
 .arq-acoes{display:flex; gap:6px; flex-wrap:wrap;} .arq-acoes .tbtn{font-size:12px; padding:5px 10px;}
 .stock-stat .l{font-size:10.5px; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin-top:2px; display:flex; align-items:center; gap:5px;}
 .dotb{width:7px; height:7px; border-radius:50%; flex:none;}
@@ -1316,7 +1320,7 @@ td.rp.ed .rp-in{border-style:solid; border-color:rgba(242,200,17,.6);}
 #tabPanel.tab-full .table-scroll{flex:1 1 auto; max-height:none; min-height:0;}
 #tabPanel.tab-full .pagination{flex:0 0 auto;}
 body.tab-full-on{overflow:hidden;}
-#tabPanel > .panel-head{gap:10px;} #tabPanel > .panel-head > div:first-child{flex:1; min-width:0;}
+#tabPanel > .panel-head{gap:10px;} #tabPanel > .panel-head > div:first-child{flex:1 1 260px; min-width:240px;}
 #productsTable .tc-codigo, #productsTable .tc-nome{position:sticky; z-index:1; background:var(--surface);}
 #productsTable .tc-codigo{left:0;} #productsTable .tc-nome{left:var(--tc2l, 92px); box-shadow:inset -1px 0 0 var(--border);}
 #productsTable thead th.tc-codigo, #productsTable thead th.tc-nome{z-index:3; background:var(--surface-2);}
@@ -2145,6 +2149,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .est-dest .ed .v{font-size:19px; white-space:nowrap; font-weight:800; margin-top:4px; font-family:'JetBrains Mono',monospace;}
 .est-dest .ed.big .v{font-size:28px;}
 .est-dest .ed .s{font-size:11.5px; color:var(--text-2); margin-top:4px; line-height:1.5;}
+.est-dest .ed-hora{display:inline-block; margin-left:10px; padding:1px 8px; border-radius:999px; border:1px solid var(--border); color:var(--text); font-weight:600; white-space:nowrap;}
 @media (max-width:1100px){.est-dest{grid-template-columns:repeat(2,minmax(0,1fr));} .est-dest .ed.big{grid-column:span 2;}}
 .status-txt{ color:var(--status-txt) !important; font-weight:600; }
 .note-muted{ font-size:11px; color:var(--text-muted); margin-top:10px; line-height:1.6; }
@@ -3119,14 +3124,14 @@ table.data-table.vp-tbl{min-width:720px;}
       </div>
       </div>
       <div class="es-aba" data-esaba="produtos" hidden>
-      <div class="stock-stats stock-stats-sm" id="stockStats2"></div>
-      <div class="arq-bar" id="arqBar" hidden></div>
       <!-- ---- detailed table ---- -->
       <div class="panel" style="margin-bottom:14px;" id="tabPanel">
         <div class="panel-head">
           <div><h2>Detalhamento de Produtos</h2><div class="psub">Catálogo completo &middot; filtros aplicados refletem aqui</div><div class="tab-per-txt" id="tabPerTxt"></div></div>
+          <div class="stock-stats stock-stats-sm stock-stats-in" id="stockStats2"></div>
           <div class="rp-tot" id="rpTot" title="Valor da reposição: soma de quantidade sugerida × custo médio da peça (custo do estoque ÷ quantidade em estoque, somando todas as lojas), em todas as linhas da tabela com os filtros, marcas e busca atuais"></div>
         </div>
+        <div class="arq-bar" id="arqBar" hidden></div>
         <div class="table-toolbar">
           <div class="search-box">
             <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -8153,7 +8158,7 @@ function renderSimulador(){
   leg.innerHTML = fx.map(function(o){ var lbl = o.f[1]>=1e9 ? 'mais de '+(o.f[0]-1) : o.f[0]+' a '+o.f[1]; return '<span><i style="background:'+o.f[2]+'"></i>'+lbl+' dias · '+fmtCurto(o.v)+'</span>'; }).join('');
   var catRows = Object.keys(cat).map(function(k){ return {label:k, key:k, value:cat[k].fat, sub: cat[k].n+' itens'}; }).sort(function(a,b){ return b.value-a.value; });
   renderBarList('simCat', catRows, {fk:'categoria'});
-  var top = itens.filter(function(p){ return p.diasSemGiro>=X; }).sort(function(a,b){ return b.estCusto-a.estCusto; }).slice(0,40);
+  var top = itens.filter(function(p){ return p.diasSemGiro>=X; }).sort(function(a,b){ return b.estCusto-a.estCusto; }).slice(0,100);
   document.getElementById('simTop').innerHTML = top.length ? top.map(function(p){
     return '<div class="sim-row" data-id="'+escapeHtml(p.id)+'"><div style="min-width:0"><div class="n">'+escapeHtml(p.nome)+'</div><div class="m">'+escapeHtml(p.categoria||'')+' · '+fmtUn(p.estoqueAtual)+' peças · '+fmtUn(p.diasSemGiro)+' dias</div></div><div class="v">'+fmtMoney(p.estCusto)+'</div></div>';
   }).join('') : '<p class="note-muted">Nenhum item com '+X+' dias ou mais sem venda nos filtros atuais.</p>';
@@ -8161,7 +8166,17 @@ function renderSimulador(){
   document.getElementById('simNota').textContent = typeof STOCK_ITENS!=='undefined' && STOCK_ITENS ? '' :
     'Base atual: produtos com venda no ano, estoque somado entre as lojas e o menor número de dias entre elas. Itens sem nenhuma venda no ano ainda não entram.';
   var ap = document.getElementById('simAplicar'); ap.textContent = state.diasMin===X ? 'Remover filtro' : 'Filtrar painel';
+  simAltura();
 }
+// Estoque parado: as duas listas ocupam a altura livre da tela (mínimo de 240px)
+function simAltura(){
+  ['simCat','simTop'].forEach(function(id){
+    var el = document.getElementById(id); if(!el || !el.offsetParent) return;
+    var nota = document.getElementById('simNota'), resto = 34 + (nota && nota.offsetHeight ? nota.offsetHeight + 8 : 0);
+    el.style.maxHeight = Math.max(240, Math.floor(window.innerHeight - el.getBoundingClientRect().top - resto))+'px';
+  });
+}
+window.addEventListener('resize', function(){ clearTimeout(simAltura.t); simAltura.t = setTimeout(simAltura, 150); });
 
 // destaque da aba Estoque: valor total a custo e giro (mesma conta do dashboard), mais parado e itens críticos
 function renderEstoqueDestaque(){
@@ -8177,7 +8192,7 @@ function renderEstoqueDestaque(){
   });
   function ed(l, v, s, big){ return '<div class="ed'+(big?' big':'')+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'; }
   box.innerHTML =
-    ed('Valor total do estoque', fmtMoney(k.estValor), fmtUn(k.estQtd)+' peças em '+fmtUn(itens)+' itens · a custo', true) +
+    ed('Valor total do estoque', fmtMoney(k.estValor), fmtUn(k.estQtd)+' peças em '+fmtUn(itens)+' itens · a custo'+estHoraTxt(), true) +
     ed('Giro de estoque', k.giroDias!==null ? fmtUn(k.giroDias)+' dias' : '—', '(estoque a custo ÷ CMV do mês) × 30', true) +
     ed('CMV do mês', fmtMoney(k.cmvMes), 'custo das vendas dos últimos 30 dias'+(k.cmvExato ? '' : ' (estimado: faturamento − lucro bruto)')) +
     ed('Estoque parado', fmtMoney(parado), (k.estValor>0 ? (parado/k.estValor*100).toFixed(1).replace('.',',') : '0')+'% do valor · sem venda ou compra');
@@ -15110,6 +15125,12 @@ function bindBuscas(){
 /* ============================================================
    REFRESH / TEMPO REAL
    ============================================================ */
+// momento do estoque: horário em que a última planilha foi salva (se não houver, o horário da carga)
+function estHoraTxt(){
+  var c = REAL.carga, x = c && (c.arquivo_salvo_em || c.carregado_em); if(!x) return '';
+  var d = new Date(x); if(isNaN(d)) return '';
+  return '<span class="ed-hora" title="Horário da última planilha: o valor do estoque é a posição desse momento">posição de '+fmtDateFull(d)+' às '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'</span>';
+}
 function cargaLabel(c){
   if(!c || !(c.arquivo_salvo_em || c.carregado_em)) return '';
   function dh(x){ var d = new Date(x); return fmtDateFull(d)+' às '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
