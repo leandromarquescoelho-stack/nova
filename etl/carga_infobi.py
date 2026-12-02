@@ -704,9 +704,14 @@ def gravar_infobi(conn, dfs, regras, loja_info_atual, arq):
             log(f'classificações fiscais: {len(tab)}')
 
         # histórico mensal resumido (aba his): troca inteira, quando o arquivo e o banco têm
-        cur.execute("select to_regclass('public.bi_venda_mes') is not null")
-        if trocar_estoque and 'his' in dfs and cur.fetchone()[0]:
-            gravar_his(cur, dfs['his'])
+        # (banco sem a tabela ou sem permissão para a carga: segue sem o histórico, em vez de derrubar a carga)
+        cur.execute("""select to_regclass('public.bi_venda_mes') is not null
+                          and has_table_privilege('public.bi_venda_mes', 'insert, delete')""")
+        if trocar_estoque and 'his' in dfs:
+            if cur.fetchone()[0]:
+                gravar_his(cur, dfs['his'])
+            else:
+                log('AVISO his: banco sem a tabela bi_venda_mes ou sem permissão; histórico mensal fica para a próxima carga')
 
         # metas (lojas e vendedores) e maratona, quando o arquivo e o banco têm
         if trocar_estoque:
