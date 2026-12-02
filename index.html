@@ -834,6 +834,14 @@ body.vp-full-on{overflow:hidden;}
 .vh-geral{position:static!important; width:auto!important; height:auto!important; display:inline-flex!important; align-items:center; gap:6px; font:inherit; font-size:12px!important; font-weight:800; padding:6px 12px!important; border-radius:999px!important; border:1px solid var(--accent)!important; background:var(--surface)!important; color:var(--accent)!important; cursor:pointer; opacity:1!important;}
 .vh-c{position:relative;}
 .vh-c .copy-img{position:absolute; top:10px; right:10px; opacity:.55;}
+.op-card, .op-kpiw{position:relative;}
+.op-card > .op-cp{position:absolute; top:10px; right:10px; opacity:.55; z-index:2;}
+.op-kpiw > .op-cpk{position:absolute; top:-6px; right:-6px; opacity:.55; z-index:2;}
+.op-card > .op-cp:hover, .op-kpiw > .op-cpk:hover, .op-cpt:hover{opacity:1;}
+.op-card > .vx-ct{padding-right:30px;}
+.op-cpt{vertical-align:middle; margin-left:4px; opacity:.6;}
+#productsTable td.tc-codigo, #productsTable td.tc-nome{cursor:copy;}
+td.cp-ok{background:rgba(120,200,80,.18)!important;}
 .vh-c:hover .copy-img{opacity:1;}
 .vh-c .vh-ch{padding-right:30px;}
 .vh-dias span{font-size:11.5px; padding:5px 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--text-2);}
@@ -3004,21 +3012,21 @@ table.data-table.vp-tbl{min-width:720px;}
         </div>
       </div>
       <div class="vx-tc" data-vxpainel="onepage" hidden>
-        <div class="vh-topo op-topo"><div><div class="vx-ct op-tit">OnePage &middot; crescimento por ano</div><div class="vx-cs" id="opSub" style="margin:0;"></div></div>
+        <div class="vh-topo op-topo"><div><div class="vx-ct op-tit">OnePage &middot; crescimento por ano <button type="button" class="copy-img op-cpt" id="opCpTudo" title="Copiar a OnePage inteira como imagem" aria-label="Copiar a OnePage inteira como imagem"></button></div><div class="vx-cs" id="opSub" style="margin:0;"></div></div>
           <div class="seg" id="opModo" title="Mesmo período: janeiro até o último mês fechado em todos os anos (comparação justa com o ano atual) · Ano inteiro: os 12 meses"><button type="button" data-v="per" aria-pressed="true">Mesmo período</button><button type="button" data-v="ano" aria-pressed="false">Ano inteiro</button></div>
           <div class="op-canais op-anos" id="opAnos" title="Clique nos anos para ver só eles; o mais recente marcado vira a referência das comparações (nenhum marcado = todos)"></div>
           <div class="op-canais" id="opCanais" title="Clique nos canais para somar só eles (nenhum marcado = todos)"></div></div>
         <p class="note-muted status-txt" id="opMsg">Carregando o histórico…</p>
         <div id="opCorpo" hidden>
-          <div class="vx-kpis" id="opKpis"></div>
+          <div class="op-kpiw"><button type="button" class="copy-img op-cp op-cpk" data-opcp="onepage-indicadores.png" title="Copiar este quadro como imagem" aria-label="Copiar este quadro como imagem"></button><div class="vx-kpis" id="opKpis"></div></div>
           <div class="vx-g2">
-            <div class="vx-card"><div class="vx-ct">Faturamento por ano</div><div class="vx-cs">Ano de referência em dourado &middot; em cima de cada barra, o crescimento sobre o ano anterior a ela &middot; clique na barra para filtrar o ano</div><div class="vx-cw"><canvas id="opAno"></canvas></div></div>
-            <div class="vx-card"><div class="vx-ct">Margem por ano</div><div class="vx-cs">Lucro bruto ÷ faturamento &middot; verde-lima acima de 15%, cinza de 10% a 15%, vermelho abaixo de 10% &middot; clique na barra para filtrar o ano</div><div class="vx-cw"><canvas id="opMgA"></canvas></div></div>
+            <div class="vx-card op-card"><button type="button" class="copy-img op-cp" data-opcp="faturamento-por-ano.png" title="Copiar este quadro como imagem" aria-label="Copiar este quadro como imagem"></button><div class="vx-ct">Faturamento por ano</div><div class="vx-cs">Ano de referência em dourado &middot; em cima de cada barra, o crescimento sobre o ano anterior a ela &middot; clique na barra para filtrar o ano</div><div class="vx-cw"><canvas id="opAno"></canvas></div></div>
+            <div class="vx-card op-card"><button type="button" class="copy-img op-cp" data-opcp="margem-por-ano.png" title="Copiar este quadro como imagem" aria-label="Copiar este quadro como imagem"></button><div class="vx-ct">Margem por ano</div><div class="vx-cs">Lucro bruto ÷ faturamento &middot; verde-lima acima de 15%, cinza de 10% a 15%, vermelho abaixo de 10% &middot; clique na barra para filtrar o ano</div><div class="vx-cw"><canvas id="opMgA"></canvas></div></div>
           </div>
-          <div class="vx-card"><div class="vx-ct">Faturamento mês a mês</div><div class="vx-cs">Últimos 4 anos ou os anos escolhidos (o mês em andamento fica de fora até fechar) &middot; clique no ano da legenda para esconder ou mostrar a linha</div><div class="vx-cw" style="height:320px;"><canvas id="opMes"></canvas></div></div>
-          <div class="vx-card op-dest"><div class="vx-ct">O que o histórico mostra</div><div id="opDest"></div></div>
-          <div class="vx-card"><div class="vx-ct">Crescimento por canal e loja</div><div class="vx-cs">Clique no canal para filtrar e ver as lojas dele (▸ abre sem filtrar) &middot; clique na loja para filtrar (dá para marcar várias) &middot; p.p. = mudança na participação</div><div class="op-filt-l" id="opFiltLoja" hidden></div><div class="vx-scroll" style="max-height:none;"><table class="vx-tbl op-tbl" id="opTC"></table></div></div>
-          <div class="vx-card"><div class="vx-ct" id="opTMt">Mês a mês</div><div class="vx-cs">Mês em andamento comparado com a parte proporcional do mesmo mês do ano anterior (dias corridos)</div><div class="vx-scroll" style="max-height:none;"><table class="vx-tbl op-tbl" id="opTM"></table></div></div>
+          <div class="vx-card op-card"><button type="button" class="copy-img op-cp" data-opcp="faturamento-mes-a-mes.png" title="Copiar este quadro como imagem" aria-label="Copiar este quadro como imagem"></button><div class="vx-ct">Faturamento mês a mês</div><div class="vx-cs">Últimos 4 anos ou os anos escolhidos (o mês em andamento fica de fora até fechar) &middot; clique no ano da legenda para esconder ou mostrar a linha</div><div class="vx-cw" style="height:320px;"><canvas id="opMes"></canvas></div></div>
+          <div class="vx-card op-card op-dest"><button type="button" class="copy-img op-cp" data-opcp="o-que-o-historico-mostra.png" title="Copiar este quadro como imagem" aria-label="Copiar este quadro como imagem"></button><div class="vx-ct">O que o histórico mostra</div><div id="opDest"></div></div>
+          <div class="vx-card op-card"><button type="button" class="copy-img op-cp" data-opcp="crescimento-canal-loja.png" title="Copiar este quadro como imagem" aria-label="Copiar este quadro como imagem"></button><div class="vx-ct">Crescimento por canal e loja</div><div class="vx-cs">Clique no canal para filtrar e ver as lojas dele (▸ abre sem filtrar) &middot; clique na loja para filtrar (dá para marcar várias) &middot; p.p. = mudança na participação</div><div class="op-filt-l" id="opFiltLoja" hidden></div><div class="vx-scroll" style="max-height:none;"><table class="vx-tbl op-tbl" id="opTC"></table></div></div>
+          <div class="vx-card op-card"><button type="button" class="copy-img op-cp" data-opcp="mes-a-mes.png" title="Copiar este quadro como imagem" aria-label="Copiar este quadro como imagem"></button><div class="vx-ct" id="opTMt">Mês a mês</div><div class="vx-cs">Mês em andamento comparado com a parte proporcional do mesmo mês do ano anterior (dias corridos)</div><div class="vx-scroll" style="max-height:none;"><table class="vx-tbl op-tbl" id="opTM"></table></div></div>
           <p class="note-muted" style="font-size:11px;">Base: histórico mensal resumido do arquivo (guia "his", últimos 60 meses), atualizado a cada carga. O período do painel não muda esta página; os filtros de loja e canal valem.</p>
         </div>
       </div>
@@ -6100,6 +6108,13 @@ function copiarCard(btn, alvo, nome){
     return pr.then(function(blob){ baixarBlob(blob, nome || nomeArquivoCard(panel)); toast('Imagem do card baixada.'); fim(true); });
   }).catch(function(){ fim(false); toast('Não foi possível gerar a imagem deste card.'); });
 }
+// Produtos: clicar no código ou no nome copia o código (o resto da linha abre o detalhe)
+function copiarCodigo(td){
+  var t = td ? td.textContent.trim() : ''; if(!t) return;
+  function ok(){ toast('Código copiado: '+t); td.classList.add('cp-ok'); setTimeout(function(){ td.classList.remove('cp-ok'); }, 900); }
+  function velho(){ var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); var r = false; try{ r = document.execCommand('copy'); }catch(e){} a.remove(); r ? ok() : toast('Não foi possível copiar.'); }
+  if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, velho); else velho();
+}
 function iniciarCopiaCards(){
   Array.prototype.forEach.call(document.querySelectorAll('.panel > .panel-head'), function(head){
     if(head.querySelector('.copy-img')) return;
@@ -8814,8 +8829,8 @@ function renderTable(){
   } else {
     tbody.innerHTML = pageRows.map(function(r){
       return '<tr data-id="'+r.id+'">' +
-        '<td class="mono tc-codigo">'+r.codigo+'</td>' +
-        '<td class="prodcell tc-nome">'+r.nome+'</td>' +
+        '<td class="mono tc-codigo" title="Clique para copiar o código">'+r.codigo+'</td>' +
+        '<td class="prodcell tc-nome" title="Clique para copiar o código">'+r.nome+'</td>' +
         '<td class="tc-loja"'+(r.lojaTit && r.lojaTit!==r.loja ? ' title="'+escapeHtml(r.lojaTit)+'"' : '')+'>'+escapeHtml(r.loja)+'</td>' +
         '<td class="tc-marca">'+r.marca+'</td>' +
         '<td class="tc-categoria">'+r.categoria+'</td>' +
@@ -10422,7 +10437,17 @@ function opV(o, k){ if(!o) return 0; return OP.modo==='per' ? o[k+'P'] : o[k]; }
 function opMg(o){ var f = opV(o, 'fat'); return f > 0 ? opV(o, 'lb')/f*100 : null; }
 function opPerTxt(B){ return 'jan–'+OP_MES[B.Mf-1]; }
 function opDpp(a, b){ if(a===null || b===null) return ''; var d = a-b; return '<span class="'+(d>=0?'seta-up':'seta-dn')+'">'+(d>=0?'+':'')+d.toFixed(1).replace('.',',')+' p.p.</span>'; }
+function opCopiaLigar(){
+  var pn = document.querySelector('[data-vxpainel="onepage"]'); if(!pn || pn.dataset.cp) return; pn.dataset.cp = '1';
+  Array.prototype.forEach.call(pn.querySelectorAll('.op-cp, #opCpTudo'), function(b){ b.innerHTML = ICO_COPIA; });
+  pn.addEventListener('click', function(e){
+    var b = e.target.closest('.op-cp, #opCpTudo'); if(!b) return; e.stopPropagation();
+    if(b.id==='opCpTudo') copiarCard(b, pn, 'onepage.png');
+    else copiarCard(b, b.closest('.op-card, .op-kpiw'), b.getAttribute('data-opcp'));
+  });
+}
 function vxOnePage(){
+  opCopiaLigar();
   var box = document.getElementById('opMsg'), seq = ++OP.seq;
   if(CURRENT_PROFILE && CURRENT_PROFILE.role==='vendedor'){ box.hidden = false; box.textContent = 'A OnePage não está liberada para o perfil vendedor.'; document.getElementById('opCorpo').hidden = true; return; }
   rpcMemo('bi_onepage', {}).then(function(d){
@@ -14738,6 +14763,7 @@ function bindEvents(){
   document.getElementById('productsTbody').addEventListener('click', function(ev){
     if(ev.target.closest('td.rp')) return;
     var tr = ev.target.closest('tr[data-id]'); if(!tr) return;
+    if(ev.target.closest('td.tc-codigo, td.tc-nome')){ copiarCodigo(tr.querySelector('td.tc-codigo')); return; }
     openDrawer(tr.getAttribute('data-id'));
   });
   document.getElementById('alertsList').addEventListener('click', function(ev){
