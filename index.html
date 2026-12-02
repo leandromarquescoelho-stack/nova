@@ -475,6 +475,7 @@ select.tbtn{ appearance:none; -webkit-appearance:none; padding-right:28px;
 .op-canais button:hover{border-color:var(--c); color:var(--text);}
 .op-canais button[aria-pressed="true"]{border-color:var(--c); color:var(--text); background:color-mix(in srgb, var(--c) 16%, var(--surface-2)); box-shadow:inset 0 0 0 1px var(--c);}
 .op-canais button[aria-pressed="true"] i{opacity:1;}
+.op-anos button{--c:var(--grp); font-family:'JetBrains Mono',monospace; padding:6px 10px;}
 .op-tbl th.num, .op-tbl td.num{text-align:right;} .op-tbl td.op-atu{font-weight:700; color:var(--grp-t);}
 .op-tbl tfoot td{font-weight:700; border-top:1px solid var(--border-strong); padding:8px 10px; white-space:nowrap;}
 .op-tbl tr.op-atu-l{background:rgba(242,200,17,.06);} .op-tbl small{font-size:10px; color:var(--text-muted);}
@@ -2998,15 +2999,16 @@ table.data-table.vp-tbl{min-width:720px;}
       <div class="vx-tc" data-vxpainel="onepage" hidden>
         <div class="vh-topo op-topo"><div><div class="vx-ct op-tit">OnePage &middot; crescimento por ano</div><div class="vx-cs" id="opSub" style="margin:0;"></div></div>
           <div class="seg" id="opModo" title="Mesmo período: janeiro até o último mês fechado em todos os anos (comparação justa com o ano atual) · Ano inteiro: os 12 meses"><button type="button" data-v="per" aria-pressed="true">Mesmo período</button><button type="button" data-v="ano" aria-pressed="false">Ano inteiro</button></div>
+          <div class="op-canais op-anos" id="opAnos" title="Clique nos anos para ver só eles; o mais recente marcado vira a referência das comparações (nenhum marcado = todos)"></div>
           <div class="op-canais" id="opCanais" title="Clique nos canais para somar só eles (nenhum marcado = todos)"></div></div>
         <p class="note-muted status-txt" id="opMsg">Carregando o histórico…</p>
         <div id="opCorpo" hidden>
           <div class="vx-kpis" id="opKpis"></div>
           <div class="vx-g2">
-            <div class="vx-card"><div class="vx-ct">Faturamento por ano</div><div class="vx-cs">Ano atual em dourado &middot; em cima de cada barra, o crescimento sobre o ano anterior</div><div class="vx-cw"><canvas id="opAno"></canvas></div></div>
+            <div class="vx-card"><div class="vx-ct">Faturamento por ano</div><div class="vx-cs">Ano de referência em dourado &middot; em cima de cada barra, o crescimento sobre o ano anterior a ela</div><div class="vx-cw"><canvas id="opAno"></canvas></div></div>
             <div class="vx-card"><div class="vx-ct">Margem por ano</div><div class="vx-cs">Lucro bruto ÷ faturamento &middot; verde-lima acima de 15%, cinza de 10% a 15%, vermelho abaixo de 10%</div><div class="vx-cw"><canvas id="opMgA"></canvas></div></div>
           </div>
-          <div class="vx-card"><div class="vx-ct">Faturamento mês a mês</div><div class="vx-cs">Últimos 4 anos (o mês em andamento fica de fora até fechar) &middot; clique no ano da legenda para esconder ou mostrar a linha</div><div class="vx-cw" style="height:320px;"><canvas id="opMes"></canvas></div></div>
+          <div class="vx-card"><div class="vx-ct">Faturamento mês a mês</div><div class="vx-cs">Últimos 4 anos ou os anos escolhidos (o mês em andamento fica de fora até fechar) &middot; clique no ano da legenda para esconder ou mostrar a linha</div><div class="vx-cw" style="height:320px;"><canvas id="opMes"></canvas></div></div>
           <div class="vx-card op-dest"><div class="vx-ct">O que o histórico mostra</div><div id="opDest"></div></div>
           <div class="vx-card"><div class="vx-ct">Crescimento por canal</div><div class="vx-cs">Faturamento de cada ano, crescimento e participação do ano atual (p.p. = mudança na participação)</div><div class="vx-scroll"><table class="vx-tbl op-tbl" id="opTC"></table></div></div>
           <div class="vx-card"><div class="vx-ct">Crescimento por loja</div><div class="vx-cs">Mesmas colunas, por loja &middot; o quadradinho é a cor do canal principal da loja</div><div class="vx-scroll" style="max-height:none;"><table class="vx-tbl op-tbl" id="opTL"></table></div></div>
@@ -10362,7 +10364,7 @@ function vxTrocarAba(aba){
 /* ---------- OnePage: crescimento por ano e comparativos (histórico mensal resumido da aba "his", últimos 60 meses) ----------
    Mesmo período = janeiro até o último mês fechado de cada ano (compara o ano atual com os anteriores de forma justa).
    Ano inteiro = os 12 meses (o ano atual vai até onde há dados). Filtros de loja e canal do painel valem aqui. */
-var OP = {modo:'per', seq:0, canais:[]};   // canais: nenhum marcado = todos; marcados somam
+var OP = {modo:'per', seq:0, canais:[], anos:[]};   // anos: nenhum marcado = todos; o mais recente marcado é o ano de referência   // canais: nenhum marcado = todos; marcados somam
 var OP_CANAIS = [['ATACADO','Atacado'], ['ECOMMERCE','E-commerce'], ['OFICINA','Oficina'], ['ACESSORIOS','Acessórios']];
 var OP_MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 function opDiasMes(y, m){ return new Date(y, m, 0).getDate(); }
@@ -10397,7 +10399,13 @@ function opBase(d){
   }
   var principal = {};
   Object.keys(lojCan).forEach(function(l){ var c = lojCan[l], b = null; Object.keys(c).forEach(function(k){ if(b===null || c[k] > c[b]) b = k; }); principal[l] = b; });
-  return {Y:Y, M:M, Mf:Mf, dia:dia, fechado:fechado, anos:anos, ano:ano.T || {}, can:can, loj:loj, principal:principal};
+  var B = {Y:Y, M:M, Mf:Mf, dia:dia, fechado:fechado, anos:anos, ano:ano.T || {}, can:can, loj:loj, principal:principal,
+    Yatu:Y, Matu:M, fechAtu:fechado, livre:!OP.anos.length};
+  // anos escolhidos: aparecem só eles; o mais recente vira a referência das comparações (contra o ano anterior a ele)
+  var sel = OP.anos.filter(function(y){ return anos.indexOf(y)!==-1; }).sort();
+  B.vis = sel.length ? sel : anos;
+  if(sel.length){ var R = sel[sel.length-1]; if(R!==Y){ B.Y = R; B.M = 12; B.dia = 31; B.fechado = true; } }
+  return B;
 }
 function opV(o, k){ if(!o) return 0; return OP.modo==='per' ? o[k+'P'] : o[k]; }
 function opMg(o){ var f = opV(o, 'fat'); return f > 0 ? opV(o, 'lb')/f*100 : null; }
@@ -10421,8 +10429,10 @@ function vxOnePage(){
 }
 function opDesenhar(B){
   var Y = B.Y, A = B.ano, a0 = A[Y], a1 = A[Y-1], per = OP.modo==='per';
-  document.getElementById('opSub').innerHTML = (per ? 'Mesmo período de cada ano: <b>'+opPerTxt(B)+'</b>' : 'Ano inteiro'+(B.fechado && B.M===12 ? '' : ' &middot; '+Y+' até '+String(B.dia).padStart(2,'0')+'/'+OP_MES[B.M-1])) +
-    ' &middot; histórico de '+B.anos[0]+' a '+Y+(OP.canais.length ? ' &middot; <b>'+OP_CANAIS.filter(function(c){ return OP.canais.indexOf(c[0])!==-1; }).map(function(c){ return c[1]; }).join(' + ')+'</b>' : ' &middot; todos os canais')+(state.regiao.length || state.canal.length ? ' &middot; com os filtros de loja e canal' : '');
+  document.getElementById('opSub').innerHTML = (per ? 'Mesmo período de cada ano: <b>'+opPerTxt(B)+'</b>' : 'Ano inteiro'+(B.fechado && B.M===12 ? '' : ' &middot; '+B.Yatu+' até '+String(B.dia).padStart(2,'0')+'/'+OP_MES[B.M-1])) +
+    (B.livre ? ' &middot; histórico de '+B.anos[0]+' a '+B.Yatu : ' &middot; anos <b>'+B.vis.join(', ')+'</b> (referência '+Y+')')+(OP.canais.length ? ' &middot; <b>'+OP_CANAIS.filter(function(c){ return OP.canais.indexOf(c[0])!==-1; }).map(function(c){ return c[1]; }).join(' + ')+'</b>' : ' &middot; todos os canais')+(state.regiao.length || state.canal.length ? ' &middot; com os filtros de loja e canal' : '');
+  document.getElementById('opAnos').innerHTML = B.anos.map(function(y){ var on = OP.anos.indexOf(y)!==-1;
+    return '<button type="button" data-opa="'+y+'" aria-pressed="'+on+'">'+y+'</button>'; }).join('');
   document.getElementById('opCanais').innerHTML = OP_CANAIS.map(function(c){ var on = OP.canais.indexOf(c[0])!==-1;
     return '<button type="button" data-opc="'+c[0]+'" aria-pressed="'+on+'" style="--c:'+CN_COR[c[0]]+'"><i></i>'+c[1]+'</button>'; }).join('');
   Array.prototype.forEach.call(document.querySelectorAll('#opModo [data-v]'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-v')===OP.modo)); });
@@ -10430,7 +10440,7 @@ function opDesenhar(B){
   var f0 = opV(a0,'fat'), f1 = opV(a1,'fat'), m0 = opMg(a0), m1 = opMg(a1);
   var rotPer = per ? opPerTxt(B) : 'ano';
   var mm0 = a0 && a0.m[B.M] ? a0.m[B.M].fat : 0, mm1 = a1 && a1.m[B.M] ? a1.m[B.M].fat : 0, prop = B.fechado ? 1 : B.dia/opDiasMes(Y, B.M);
-  var fechados = B.anos.filter(function(y){ return y < Y; }), cagr = null;
+  var fechados = B.anos.filter(function(y){ return y < B.Yatu && y <= Y; }), cagr = null;
   if(fechados.length >= 2){ var p0 = A[fechados[0]], p1 = A[fechados[fechados.length-1]]; if(p0 && p1 && p0.fat > 0) cagr = (Math.pow(p1.fat/p0.fat, 1/(fechados.length-1)) - 1)*100; }
   document.getElementById('opKpis').innerHTML =
     vxKpiHtml('k0', 'Faturamento '+Y+' · '+rotPer, vxM(f0), seta(vxVarPct(f0, f1))+' vs. '+(Y-1)+' ('+vxM(f1)+')') +
@@ -10443,7 +10453,7 @@ function opDesenhar(B){
 }
 function opGraficos(B){
   if(!window.Chart){ vxChartLib().then(function(){ if(VX.aba==='onepage') opGraficos(B); }).catch(function(){}); return; }
-  var Y = B.Y, A = B.ano, anos = B.anos, per = OP.modo==='per';
+  var Y = B.Y, A = B.ano, anos = B.vis, per = OP.modo==='per';
   var grid = vxVar('--vx-grid'), muted = vxVar('--text-muted'), ouro = vxVar('--grp') || '#F2C811', neu = vxVar('--neu') || '#94a3b8', ok = vxVar('--st-ok'), bad = vxVar('--st-bad');
   var fonte = {family:'JetBrains Mono', size:10};
   var eixoX = {grid:{display:false}, border:{display:false}, ticks:{color:muted, font:fonte}};
@@ -10456,30 +10466,30 @@ function opGraficos(B){
       var v = ds.data[i]; if(v===null) return;
       var t, cor = muted;
       if(pct){ t = v.toFixed(1).replace('.',',')+'%'; }
-      else { t = vxM(v); var g = i>0 ? vxVarPct(v, ds.data[i-1]) : null; if(g!==null){ cx.fillStyle = g>=0 ? ok : bad; cx.fillText((g>=0?'+':'')+g.toFixed(1).replace('.',',')+'%', bar.x, bar.y-(ch.width < 520 ? 5 : 18)); } }
+      else { t = vxM(v); var ya = ch.options.opAnos[i], g = B.anos.indexOf(ya-1)!==-1 ? vxVarPct(v, opV(A[ya-1], 'fat')) : null; if(g!==null){ cx.fillStyle = g>=0 ? ok : bad; cx.fillText((g>=0?'+':'')+g.toFixed(1).replace('.',',')+'%', bar.x, bar.y-(ch.width < 520 ? 5 : 18)); } }
       if(!pct && ch.width < 520) return;   // celular: só o crescimento, o valor fica no toque
       cx.fillStyle = cor; cx.fillText(t, bar.x, bar.y-5);
     });
     cx.restore(); }};
-  var rot = anos.map(function(y){ return y===Y && !per && !(B.fechado && B.M===12) ? y+'*' : String(y); });
+  var rot = anos.map(function(y){ return y===B.Yatu && !per && !(B.fechAtu && B.Matu===12) ? y+'*' : String(y); });
   var fat = anos.map(function(y){ return opV(A[y], 'fat'); }), mg = anos.map(function(y){ var m = opMg(A[y]); return m===null ? null : Math.round(m*10)/10; });
   var cores = anos.map(function(y){ return y===Y ? ouro : neu; });
   vxDestruir('opAno');
   VX.ch.opAno = new Chart(document.getElementById('opAno').getContext('2d'), {type:'bar', plugins:[rotulos],
     data:{labels:rot, datasets:[{data:fat, backgroundColor:cores, borderRadius:4, maxBarThickness:56}]},
-    options:{responsive:true, maintainAspectRatio:false, animation:{duration:350}, layout:{padding:{top:8}}, opPct:false,
-      plugins:{legend:{display:false}, tooltip:{callbacks:{label:function(c){ var g = c.dataIndex>0 ? vxVarPct(c.parsed.y, fat[c.dataIndex-1]) : null; return ' '+fmtMoney(c.parsed.y)+(g===null ? '' : ' · '+(g>=0?'+':'')+g.toFixed(1).replace('.',',')+'% vs. ano anterior'); }}}},
+    options:{responsive:true, maintainAspectRatio:false, animation:{duration:350}, layout:{padding:{top:8}}, opPct:false, opAnos:anos,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:function(c){ var ya = anos[c.dataIndex], g = B.anos.indexOf(ya-1)!==-1 ? vxVarPct(c.parsed.y, opV(A[ya-1], 'fat')) : null; return ' '+fmtMoney(c.parsed.y)+(g===null ? '' : ' · '+(g>=0?'+':'')+g.toFixed(1).replace('.',',')+'% vs. ano anterior'); }}}},
       scales:{x:eixoX, y:eixoY(false)}}});
   vxDestruir('opMgA');
   VX.ch.opMgA = new Chart(document.getElementById('opMgA').getContext('2d'), {type:'bar', plugins:[rotulos],
     data:{labels:rot, datasets:[{data:mg, backgroundColor:mg.map(function(m){ return vxMc(m||0); }), borderRadius:4, maxBarThickness:56}]},
-    options:{responsive:true, maintainAspectRatio:false, animation:{duration:350}, layout:{padding:{top:8}}, opPct:true,
+    options:{responsive:true, maintainAspectRatio:false, animation:{duration:350}, layout:{padding:{top:8}}, opPct:true, opAnos:anos,
       plugins:{legend:{display:false}, tooltip:{callbacks:{label:function(c){ return ' Margem '+vxP(c.parsed.y); }}}},
       scales:{x:eixoX, y:eixoY(true)}}});
   // mês a mês: uma linha por ano (atual em dourado, anterior em cinza, os demais tracejados)
-  var ult = anos.slice(-4), ds = ult.map(function(y){
+  var ult = B.livre ? anos.slice(-4) : anos, ds = ult.map(function(y){
     var o = A[y] || {m:{}}, atual = y===Y, ant = y===Y-1;
-    return {label:String(y), data:OP_MES.map(function(_, i){ var x = o.m[i+1]; return x && !(atual && i+1===B.M && !B.fechado) ? x.fat : null; }),   // mês em andamento fica de fora (derrubaria a linha)
+    return {label:String(y), data:OP_MES.map(function(_, i){ var x = o.m[i+1]; return x && !(y===B.Yatu && i+1===B.Matu && !B.fechAtu) ? x.fat : null; }),   // mês em andamento fica de fora (derrubaria a linha)
       borderColor: atual ? ouro : (ant ? neu : neu+'88'), backgroundColor: atual ? ouro : neu, borderWidth: atual ? 3 : (ant ? 2 : 1.5),
       borderDash: atual || ant ? [] : [5, 4], pointRadius: atual ? 3 : 0, pointHoverRadius:4, tension:.3, spanGaps:false};
   });
@@ -10490,12 +10500,12 @@ function opGraficos(B){
       scales:{x:eixoX, y:eixoY(false)}}});
 }
 function opTabela(id, B, grupo, nomeHtml){
-  var Y = B.Y, anos = B.anos.slice(window.innerWidth < 700 ? -3 : -5), tot0 = opV(B.ano[Y],'fat'), tot1 = opV(B.ano[Y-1],'fat');
+  var Y = B.Y, anos = B.livre ? B.vis.slice(window.innerWidth < 700 ? -3 : -5) : B.vis, tot0 = opV(B.ano[Y],'fat'), tot1 = opV(B.ano[Y-1],'fat');
   var rows = Object.keys(grupo).map(function(k){ var g = grupo[k]; return {k:k, g:g, f0:opV(g[Y],'fat'), f1:opV(g[Y-1],'fat')}; })
     .filter(function(r){ return anos.some(function(y){ return Math.abs(opV(r.g[y],'fat')) >= 1000; }); })
     .sort(function(a, b){ return b.f0 - a.f0 || b.f1 - a.f1; });
-  var head = '<thead><tr><th>'+(id==='opTC' ? 'Canal' : 'Loja')+'</th>'+anos.map(function(y){ return '<th class="num">'+y+(y===Y && OP.modo!=='per' && !(B.fechado && B.M===12) ? '*' : '')+'</th>'; }).join('') +
-    '<th class="num">Cresc. '+Y+'</th><th class="num">Margem '+Y+'</th><th class="num">Part. '+Y+'</th></tr></thead>';
+  var head = '<thead><tr><th>'+(id==='opTC' ? 'Canal' : 'Loja')+'</th>'+anos.map(function(y){ return '<th class="num">'+y+(y===B.Yatu && OP.modo!=='per' && !(B.fechAtu && B.Matu===12) ? '*' : '')+'</th>'; }).join('') +
+    '<th class="num">Cresc. '+Y+' × '+(Y-1)+'</th><th class="num">Margem '+Y+'</th><th class="num">Part. '+Y+'</th></tr></thead>';
   var body = rows.map(function(r){
     var m0 = opMg(r.g[Y]), m1 = opMg(r.g[Y-1]), p0 = tot0 > 0 ? r.f0/tot0*100 : 0, p1 = tot1 > 0 ? r.f1/tot1*100 : 0;
     return '<tr><td class="nm">'+nomeHtml(r.k)+'</td>'+anos.map(function(y){ var v = opV(r.g[y],'fat'); return '<td class="mn num'+(y===Y ? ' op-atu' : '')+'">'+(v ? vxM(v) : '—')+'</td>'; }).join('') +
@@ -10547,6 +10557,8 @@ function opDestaques(B){
   document.getElementById('opDest').innerHTML = itens.length ? '<ul>'+itens.map(function(t){ return '<li>'+t+'</li>'; }).join('')+'</ul>' : '<p class="note-muted">Sem destaques para os filtros atuais.</p>';
 }
 document.addEventListener('click', function(ev){
+  var ya = ev.target.closest('#opAnos [data-opa]');
+  if(ya){ var y = +ya.getAttribute('data-opa'), j = OP.anos.indexOf(y); if(j===-1) OP.anos.push(y); else OP.anos.splice(j, 1); vxOnePage(); return; }
   var c = ev.target.closest('#opCanais [data-opc]');
   if(c){ var k = c.getAttribute('data-opc'), i = OP.canais.indexOf(k); if(i===-1) OP.canais.push(k); else OP.canais.splice(i, 1); vxOnePage(); return; }
   var b = ev.target.closest('#opModo [data-v]'); if(!b) return;
