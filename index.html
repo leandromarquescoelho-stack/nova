@@ -1255,7 +1255,25 @@ button.stock-stat{font:inherit; color:inherit; text-align:left; cursor:pointer; 
 .arq-card .n small{font-size:11px; color:var(--text-muted); font-weight:600;}
 .arq-card{border-style:dashed;} .arq-card[aria-pressed="true"]{border-style:solid; border-color:var(--grp);}
 .arq-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:9px 12px; margin:-6px 0 14px; border:1px solid var(--grp); border-radius:10px; background:rgba(242,200,17,.07); font-size:12.5px;}
-#tabPanel > .arq-bar{margin:-4px 0 12px;} .arq-bar[hidden]{display:none;} .arq-t{flex:1; min-width:220px;} .arq-falta{color:var(--st-bad); font-weight:700; cursor:help;}
+#tabPanel > .arq-bar{margin:-4px 0 12px;}
+.tf-btn{background:none; border:0; padding:2px 3px; margin-left:3px; color:var(--text-muted); opacity:.45; cursor:pointer; vertical-align:middle; border-radius:4px; line-height:0;}
+.tf-btn:hover{opacity:1; background:var(--surface);} .tf-btn.on{opacity:1; color:var(--accent);}
+.tsel{width:13px; height:13px; margin:0 7px 0 0; vertical-align:-2px; cursor:pointer; accent-color:var(--accent);}
+#productsTbody tr.tsel-on td{background-color:color-mix(in srgb, var(--surface) 84%, #ef4444);}
+.tf-bar{display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin:0 0 10px; padding:7px 10px; border:1px dashed var(--border-strong); border-radius:10px; font-size:12px;}
+.tf-bar[hidden]{display:none;} .tf-g{display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px;}
+.tf-chip{display:inline-flex; align-items:center; gap:4px; padding:2px 4px 2px 9px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border);}
+.tf-chip button{background:none; border:0; color:var(--text-muted); cursor:pointer; font-size:14px; line-height:1; padding:0 4px;}
+.tbtn.tf-mini{padding:3px 9px; font-size:11.5px; min-height:0;} .tbtn.tf-exc{border-color:#ef4444; color:#ef4444;}
+.tf-pop{position:fixed; z-index:1000; width:270px; background:var(--surface); border:1px solid var(--border-strong); border-radius:12px; padding:10px; box-shadow:0 12px 32px rgba(0,0,0,.35); font-size:12.5px; text-transform:none; letter-spacing:0;}
+.tf-pop[hidden]{display:none;} .tf-h{font-weight:700; margin-bottom:8px;}
+.tf-busca{width:100%; box-sizing:border-box; padding:6px 8px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit;}
+.tf-todas{display:block; margin:8px 0 4px; font-weight:600;}
+.tf-lista{max-height:240px; overflow:auto; border-top:1px solid var(--border); padding-top:4px;}
+.tf-lista label{display:flex; align-items:center; gap:6px; padding:3px 2px; cursor:pointer;} .tf-lista label[hidden]{display:none;} .tf-lista label span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .tf-lista small{color:var(--text-muted);}
+.tf-num{display:flex; gap:8px;} .tf-num label{flex:1;} .tf-num input{width:100%; box-sizing:border-box; padding:6px 8px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit;}
+.tf-atal{display:flex; gap:6px; margin-top:8px;} .tf-acoes{display:flex; gap:6px; justify-content:flex-end; margin-top:10px; flex-wrap:wrap;} .tbtn.tf-ok{border-color:var(--accent); color:var(--accent);}
+ .arq-bar[hidden]{display:none;} .arq-t{flex:1; min-width:220px;} .arq-falta{color:var(--st-bad); font-weight:700; cursor:help;}
 .arq-acoes{display:flex; gap:6px; flex-wrap:wrap;} .arq-acoes .tbtn{font-size:12px; padding:5px 10px;}
 .stock-stat .l{font-size:10.5px; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin-top:2px; display:flex; align-items:center; gap:5px;}
 .dotb{width:7px; height:7px; border-radius:50%; flex:none;}
@@ -3132,6 +3150,8 @@ table.data-table.vp-tbl{min-width:720px;}
           <div class="rp-tot" id="rpTot" title="Valor da reposição: soma de quantidade sugerida × custo médio da peça (custo do estoque ÷ quantidade em estoque, somando todas as lojas), em todas as linhas da tabela com os filtros, marcas e busca atuais"></div>
         </div>
         <div class="arq-bar" id="arqBar" hidden></div>
+        <div class="tf-bar" id="tfBar" hidden></div>
+        <div class="tf-pop" id="tfPop" hidden></div>
         <div class="table-toolbar">
           <div class="search-box">
             <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -3159,20 +3179,20 @@ table.data-table.vp-tbl{min-width:720px;}
           <table class="data-table" id="productsTable">
             <thead>
               <tr>
-                <th data-k="codigo" class="tc-codigo">Código <span class="sort-ico">&#9650;</span></th>
-                <th data-k="nome" class="tc-nome">Produto <span class="sort-ico">&#9650;</span></th>
-                <th data-k="loja" class="tc-loja">Loja <span class="sort-ico">&#9650;</span></th>
-                <th data-k="marca" class="tc-marca">Marca <span class="sort-ico">&#9650;</span></th>
-                <th data-k="categoria" class="tc-categoria">Categoria <span class="sort-ico">&#9650;</span></th>
-                <th data-k="modelo" class="tc-modelo">Aplicação <span class="sort-ico">&#9650;</span></th>
-                <th data-k="estoqueAtual" class="tc-estoqueAtual">Estoque <span class="sort-ico">&#9650;</span></th>
-                <th data-k="pend" class="tc-pend num" title="Pedido pendente: já comprado, ainda não chegou. Bloqueado = reposição bloqueada no sistema (PEND de 1000 ou mais).">Pendente <span class="sort-ico">&#9650;</span></th>
-                <th data-k="estoqueMin" class="tc-estoqueMin">Mínimo <span class="sort-ico">&#9650;</span></th>
-                <th data-k="qtdPeriodo" class="tc-qtdPeriodo">Vendas <span class="sort-ico">&#9650;</span></th>
-                <th data-k="fatPeriodo" class="tc-fatPeriodo">Faturamento <span class="sort-ico">&#9650;</span></th>
-                <th data-k="giro" class="tc-giro" title="Giro em dias: (estoque a custo ÷ CMV do mês) × 30">Giro (dias) <span class="sort-ico">&#9650;</span></th>
-                <th data-k="status" class="tc-status">Status <span class="sort-ico">&#9650;</span></th>
-                <th data-k="repo" class="tc-repo num rp-th" title="Quanto comprar para o estoque cobrir os dias escolhidos: venda média do mês ÷ 30 × dias − estoque atual − pedido pendente (arredondado para cima; sem venda, nada). Item bloqueado no sistema (PEND de 1000 ou mais) fica sem sugestão. − e + mudam 5 dias (o número também pode ser digitado). Clique no valor de cada item para editar; Enter vai para o próximo; F4 abre e fecha a ficha do produto. Embaixo, quantos dias o estoque atual cobre.">Reposição <span class="cc-pct-w rp-hd" id="rpHd"></span><span class="sort-ico">&#9650;</span></th>
+                <th data-k="codigo" class="tc-codigo"><input type="checkbox" class="tsel tsel-all" title="Selecionar todas as linhas desta página" aria-label="Selecionar todas as linhas desta página">Código <span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="codigo" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
+                <th data-k="nome" class="tc-nome">Produto <span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="nome" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
+                <th data-k="loja" class="tc-loja">Loja <span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="loja" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
+                <th data-k="marca" class="tc-marca">Marca <span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="marca" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
+                <th data-k="categoria" class="tc-categoria">Categoria <span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="categoria" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
+                <th data-k="modelo" class="tc-modelo">Aplicação <span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="modelo" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
+                <th data-k="estoqueAtual" class="tc-estoqueAtual">Estoque <span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="estoqueAtual" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
+                <th data-k="pend" class="tc-pend num" title="Pedido pendente: já comprado, ainda não chegou. Bloqueado = reposição bloqueada no sistema (PEND de 1000 ou mais).">Pendente <span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="pend" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
+                <th data-k="estoqueMin" class="tc-estoqueMin">Mínimo <span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="estoqueMin" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
+                <th data-k="qtdPeriodo" class="tc-qtdPeriodo">Vendas <span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="qtdPeriodo" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
+                <th data-k="fatPeriodo" class="tc-fatPeriodo">Faturamento <span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="fatPeriodo" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
+                <th data-k="giro" class="tc-giro" title="Giro em dias: (estoque a custo ÷ CMV do mês) × 30">Giro (dias) <span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="giro" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
+                <th data-k="status" class="tc-status">Status <span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="status" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
+                <th data-k="repo" class="tc-repo num rp-th" title="Quanto comprar para o estoque cobrir os dias escolhidos: venda média do mês ÷ 30 × dias − estoque atual − pedido pendente (arredondado para cima; sem venda, nada). Item bloqueado no sistema (PEND de 1000 ou mais) fica sem sugestão. − e + mudam 5 dias (o número também pode ser digitado). Clique no valor de cada item para editar; Enter vai para o próximo; F4 abre e fecha a ficha do produto. Embaixo, quantos dias o estoque atual cobre.">Reposição <span class="cc-pct-w rp-hd" id="rpHd"></span><span class="sort-ico">&#9650;</span><button type="button" class="tf-btn" data-tf="repo" title="Filtrar esta coluna" aria-label="Filtrar esta coluna"></button></th>
               </tr>
             </thead>
             <tbody id="productsTbody"></tbody>
@@ -8799,6 +8819,139 @@ function tabBase(todas){
   rows.forEach(function(r){ r.cm = rpCustoMedio(+r.id); });
   return rows;
 }
+/* ---------- filtros nos títulos da tabela de Produtos + linhas excluídas da análise (valem para a tabela, o total da reposição e as exportações) ---------- */
+var TF = {}, TF_PRE = [], TF_ABERTO = null, TSEL = {}, TSEL_ULT = null;
+var TF_NUM = {estoqueAtual:1, pend:1, estoqueMin:1, qtdPeriodo:1, fatPeriodo:1, giro:1, repo:1};
+var TF_EXC = (function(){ try{ var v = JSON.parse(localStorage.getItem('nc_tab_excl')||'{}'); return v && typeof v==='object' ? v : {}; }catch(e){ return {}; } })();
+function tfExcSalvar(){ try{ localStorage.setItem('nc_tab_excl', JSON.stringify(TF_EXC)); }catch(e){} }
+function tfExcluida(r){ return !!(TF_EXC[r.codigo+'|'] || (r.loja && TF_EXC[r.codigo+'|'+r.loja])); }
+function tfTitulo(k){ var c = TC_COLS.filter(function(x){ return x.k===k; })[0]; return c ? c.t : k; }
+function tfVal(r, k){ if(k==='status') return STATUS_LABEL[r.status] || r.status; if(k==='pend') return r.bloq ? 1e9 : (r.pend||0); var v = r[k]; return v==null ? '' : v; }
+function tfTxt(v){ return String(v==null || v==='' ? '(vazio)' : v); }
+function tfOk(r, k, f){
+  var v = tfVal(r, k);
+  if(f.vals){ return !!f.set[tfTxt(v)]; }
+  if(f.txt){ return String(v).toLowerCase().indexOf(f.txt.toLowerCase())!==-1; }
+  if(f.min!=null && !(+v >= f.min)) return false;
+  if(f.max!=null && !(+v <= f.max)) return false;
+  return true;
+}
+function tfAplicar(rows, menos){
+  var ks = Object.keys(TF).filter(function(k){ return k!==menos; });
+  if(!ks.length) return rows;
+  return rows.filter(function(r){ return ks.every(function(k){ return tfOk(r, k, TF[k]); }); });
+}
+function tfDescr(k){
+  var f = TF[k], n = function(x){ return k==='fatPeriodo' ? fmtMoney(x) : fmtUn(x); };
+  if(f.vals) return f.vals.length===1 ? f.vals[0] : f.vals.length+' valores';
+  if(f.txt) return 'contém "'+f.txt+'"';
+  if(f.min!=null && f.max!=null) return f.min===f.max ? '= '+n(f.min) : n(f.min)+' a '+n(f.max);
+  return f.min!=null ? '≥ '+n(f.min) : '≤ '+n(f.max);
+}
+function tfBarra(nTab){
+  var b = document.getElementById('tfBar'); if(!b) return;
+  Array.prototype.forEach.call(document.querySelectorAll('#productsTable .tf-btn'), function(x){ x.classList.toggle('on', !!TF[x.getAttribute('data-tf')]); });
+  var nSel = Object.keys(TSEL).length, nExc = Object.keys(TF_EXC).length, ks = Object.keys(TF), h = [];
+  if(ks.length) h.push('<span class="tf-g"><b>Filtros nas colunas:</b> '+ks.map(function(k){ return '<span class="tf-chip">'+escapeHtml(tfTitulo(k))+': '+escapeHtml(tfDescr(k))+'<button type="button" data-tfx="'+k+'" title="Tirar este filtro">&times;</button></span>'; }).join('')+'<button type="button" class="tbtn tf-mini" data-tfa="limpar">Limpar filtros</button></span>');
+  if(nSel) h.push('<span class="tf-g"><b>'+fmtUn(nSel)+' linha(s) selecionada(s)</b><button type="button" class="tbtn tf-mini tf-exc" data-tfa="excluir">Excluir da análise</button><button type="button" class="tbtn tf-mini" data-tfa="dessel">Limpar seleção</button></span>');
+  if(nExc) h.push('<span class="tf-g"><b>'+fmtUn(nExc)+' excluída(s) da análise</b> <span class="note-muted">(fora da tabela, do total e das exportações)</span><button type="button" class="tbtn tf-mini" data-tfa="restaurar">Restaurar todas</button></span>');
+  b.innerHTML = h.join(''); b.hidden = !h.length;
+  var all = document.querySelector('#productsTable .tsel-all');
+  if(all){ var cbs = document.querySelectorAll('#productsTbody .tsel'), on = Array.prototype.filter.call(cbs, function(c){ return c.checked; }).length; all.checked = cbs.length>0 && on===cbs.length; all.indeterminate = on>0 && on<cbs.length; }
+}
+function tfFechar(){ var p = document.getElementById('tfPop'); if(p){ p.hidden = true; p.innerHTML = ''; } TF_ABERTO = null; }
+function tfAbrir(btn){
+  var k = btn.getAttribute('data-tf'), pop = document.getElementById('tfPop');
+  if(TF_ABERTO===k){ tfFechar(); return; }
+  TF_ABERTO = k;
+  var f = TF[k] || {}, h = '<div class="tf-h">'+escapeHtml(tfTitulo(k))+'</div>';
+  if(TF_NUM[k]){
+    h += '<div class="tf-num"><label>De <input type="number" step="any" id="tfMin" value="'+(f.min!=null?f.min:'')+'"></label><label>até <input type="number" step="any" id="tfMax" value="'+(f.max!=null?f.max:'')+'"></label></div>' +
+      '<div class="tf-atal"><button type="button" class="tbtn tf-mini" data-tfq="0,0">= 0</button><button type="button" class="tbtn tf-mini" data-tfq="1,">maior que 0</button></div>';
+  } else {
+    var cont = {}; tfAplicar(TF_PRE, k).forEach(function(r){ var t = tfTxt(tfVal(r, k)); cont[t] = (cont[t]||0) + 1; });
+    var vals = Object.keys(cont).sort(function(a, b){ return a.localeCompare(b, 'pt-BR', {numeric:true}); });
+    var marc = f.vals ? f.set : null;
+    h += '<input type="search" class="tf-busca" id="tfBusca" placeholder="Buscar ou digitar parte do texto…" value="'+escapeHtml(f.txt||'')+'">' +
+      '<label class="tf-todas"><input type="checkbox" id="tfTodas"'+(marc ? '' : ' checked')+'> Selecionar todos ('+fmtUn(vals.length)+')</label>' +
+      '<div class="tf-lista" id="tfLista">'+vals.slice(0, 1500).map(function(v){ return '<label data-v="'+escapeHtml(v.toLowerCase())+'"><input type="checkbox" value="'+escapeHtml(v)+'"'+(!marc || marc[v] ? ' checked' : '')+'> <span>'+escapeHtml(v)+'</span><small>'+fmtUn(cont[v])+'</small></label>'; }).join('') +
+      (vals.length>1500 ? '<p class="note-muted">Mostrando 1.500 de '+fmtUn(vals.length)+'. Digite na busca e use "Filtrar pelo texto".</p>' : '')+'</div>';
+  }
+  h += '<div class="tf-acoes"><button type="button" class="tbtn tf-mini" data-tfa="col-limpar">Limpar</button>'+(TF_NUM[k] ? '' : '<button type="button" class="tbtn tf-mini" data-tfa="col-texto">Filtrar pelo texto</button>')+'<button type="button" class="tbtn tf-mini tf-ok" data-tfa="col-ok">Aplicar</button></div>';
+  pop.innerHTML = h; pop.hidden = false; pop.setAttribute('data-k', k);
+  var r = btn.getBoundingClientRect(), w = 270;
+  pop.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left - 10))+'px'; pop.style.top = Math.min(r.bottom + 6, window.innerHeight - 120)+'px';
+  var bu = document.getElementById('tfBusca') || document.getElementById('tfMin'); if(bu) bu.focus();
+}
+function tfAplicarPop(modo){
+  var pop = document.getElementById('tfPop'), k = pop.getAttribute('data-k'); if(!k) return;
+  if(modo==='limpar') delete TF[k];
+  else if(TF_NUM[k]){
+    var a = document.getElementById('tfMin').value, b = document.getElementById('tfMax').value;
+    var mn = a==='' ? null : +a, mx = b==='' ? null : +b;
+    if(mn===null && mx===null) delete TF[k]; else TF[k] = {min:mn, max:mx};
+  } else if(modo==='texto'){
+    var t = document.getElementById('tfBusca').value.trim(); if(t) TF[k] = {txt:t}; else delete TF[k];
+  } else {
+    var cbs = pop.querySelectorAll('#tfLista input[type=checkbox]'), sel = [], todos = true;
+    Array.prototype.forEach.call(cbs, function(c){ if(c.checked) sel.push(c.value); else todos = false; });
+    if(todos) delete TF[k]; else TF[k] = {vals:sel, set:toSet(sel)};
+  }
+  tfFechar(); state.page = 1; renderTable();
+}
+function tfLigar(){
+  var tp = document.getElementById('tabPanel'), pop = document.getElementById('tfPop'), bar = document.getElementById('tfBar');
+  Array.prototype.forEach.call(document.querySelectorAll('#productsTable .tf-btn'), function(b){ b.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5L3 5z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>'; });
+  document.querySelector('#productsTable thead').addEventListener('click', function(e){
+    var b = e.target.closest('.tf-btn'); if(b){ e.stopPropagation(); tfAbrir(b); return; }
+    var all = e.target.closest('.tsel-all'); if(all){ e.stopPropagation();
+      Array.prototype.forEach.call(document.querySelectorAll('#productsTbody .tsel'), function(c){ c.checked = all.checked; var k = c.getAttribute('data-k'); if(all.checked) TSEL[k] = 1; else delete TSEL[k]; c.closest('tr').classList.toggle('tsel-on', all.checked); });
+      tfBarra(); }
+  });
+  pop.addEventListener('click', function(e){
+    e.stopPropagation();
+    var a = e.target.closest('[data-tfa]'); if(a){ var m = a.getAttribute('data-tfa'); tfAplicarPop(m==='col-limpar' ? 'limpar' : (m==='col-texto' ? 'texto' : 'ok')); return; }
+    var q = e.target.closest('[data-tfq]'); if(q){ var v = q.getAttribute('data-tfq').split(','); document.getElementById('tfMin').value = v[0]; document.getElementById('tfMax').value = v[1]; tfAplicarPop('ok'); return; }
+    if(e.target.id==='tfTodas'){ var on = e.target.checked; Array.prototype.forEach.call(pop.querySelectorAll('#tfLista label:not([hidden]) input'), function(c){ c.checked = on; }); }
+  });
+  pop.addEventListener('input', function(e){
+    if(e.target.id!=='tfBusca') return; var q = e.target.value.trim().toLowerCase();
+    Array.prototype.forEach.call(pop.querySelectorAll('#tfLista label'), function(l){ l.hidden = !!q && l.getAttribute('data-v').indexOf(q)===-1; });
+  });
+  pop.addEventListener('keydown', function(e){ e.stopPropagation(); if(e.key==='Enter'){ e.preventDefault(); tfAplicarPop(e.target.id==='tfBusca' && pop.querySelector('[data-tfa="col-texto"]') && !pop.querySelectorAll('#tfLista label:not([hidden])').length ? 'texto' : 'ok'); } else if(e.key==='Escape') tfFechar(); });
+  document.addEventListener('click', function(e){ if(!pop.hidden && !e.target.closest('#tfPop')) tfFechar(); });
+  window.addEventListener('resize', tfFechar);
+  document.getElementById('tabScroll').addEventListener('scroll', tfFechar);
+  bar.addEventListener('click', function(e){
+    var x = e.target.closest('[data-tfx]'); if(x){ delete TF[x.getAttribute('data-tfx')]; state.page = 1; renderTable(); return; }
+    var a = e.target.closest('[data-tfa]'); if(!a) return; var m = a.getAttribute('data-tfa');
+    if(m==='limpar'){ TF = {}; state.page = 1; renderTable(); }
+    else if(m==='excluir') tfExcluirSel();
+    else if(m==='dessel'){ TSEL = {}; renderTable(); }
+    else if(m==='restaurar'){ TF_EXC = {}; tfExcSalvar(); renderTable(); toast('Linhas excluídas voltaram para a análise.'); }
+  });
+  // seleção de linhas: caixinha no código (Shift marca o intervalo); Delete exclui as marcadas (ou a linha selecionada)
+  document.getElementById('productsTbody').addEventListener('click', function(e){
+    var c = e.target.closest('.tsel'); if(!c) return;
+    e.stopPropagation();
+    var cbs = Array.prototype.slice.call(document.querySelectorAll('#productsTbody .tsel')), i = cbs.indexOf(c);
+    var faixa = e.shiftKey && TSEL_ULT!==null ? cbs.slice(Math.min(TSEL_ULT, i), Math.max(TSEL_ULT, i)+1) : [c];
+    faixa.forEach(function(x){ x.checked = c.checked; var k = x.getAttribute('data-k'); if(c.checked) TSEL[k] = 1; else delete TSEL[k]; x.closest('tr').classList.toggle('tsel-on', c.checked); });
+    TSEL_ULT = i; tfBarra();
+  }, true);
+  document.addEventListener('keydown', function(e){
+    if(e.key!=='Delete' || !document.getElementById('productsTbody').offsetParent) return;
+    var a = document.activeElement; if(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.classList.contains('tsel') || a.isContentEditable)) return;
+    if(!Object.keys(TSEL).length && PROD_SEL && document.getElementById('productsTbody').contains(PROD_SEL)){ var cb = PROD_SEL.querySelector('.tsel'); if(cb) TSEL[cb.getAttribute('data-k')] = 1; }
+    if(!Object.keys(TSEL).length) return;
+    e.preventDefault(); tfExcluirSel();
+  });
+}
+function tfExcluirSel(){
+  var ks = Object.keys(TSEL); if(!ks.length) return;
+  ks.forEach(function(k){ TF_EXC[k] = 1; }); TSEL = {}; TSEL_ULT = null; tfExcSalvar();
+  renderTable(); toast(fmtUn(ks.length)+' linha(s) excluída(s) da análise. Para trazer de volta, use "Restaurar todas".');
+}
 function tableRows(){
   var rows = FZ ? FZ.rows.map(function(r){ return Object.assign({}, r); }) : tabBase(false);
   rows.forEach(function(r){ r.repo = rpValor(r); });
@@ -8812,6 +8965,8 @@ function tableRows(){
     var q = state.search.toLowerCase();
     rows = rows.filter(function(r){ return r.nome.toLowerCase().indexOf(q)!==-1 || r.codigo.toLowerCase().indexOf(q)!==-1 || r.loja.toLowerCase().indexOf(q)!==-1 || r.lojaTit.toLowerCase().indexOf(q)!==-1; });
   }
+  rows = rows.filter(function(r){ return !tfExcluida(r); });   // linhas excluídas da análise
+  TF_PRE = rows; rows = tfAplicar(rows, null);                    // filtros dos títulos das colunas
   rows.sort(function(a,b){
     var av=a[state.sortKey], bv=b[state.sortKey];
     if(state.sortKey==='pend'){ av = a.bloq ? 1e9 : (av||0); bv = b.bloq ? 1e9 : (bv||0); }   // bloqueados juntos, no topo do decrescente
@@ -8846,8 +9001,8 @@ function renderTable(){
     tbody.innerHTML = '<tr><td colspan="14" style="text-align:center; color:var(--text-muted); padding:26px;">Nenhum produto encontrado para os filtros e busca atuais.</td></tr>';
   } else {
     tbody.innerHTML = pageRows.map(function(r){
-      return '<tr data-id="'+r.id+'">' +
-        '<td class="mono tc-codigo">'+r.codigo+'</td>' +
+      return '<tr data-id="'+r.id+'"'+(TSEL[rpChave(r)]?' class="tsel-on"':'')+'>' +
+        '<td class="mono tc-codigo"><input type="checkbox" class="tsel" data-k="'+escapeHtml(rpChave(r))+'"'+(TSEL[rpChave(r)]?' checked':'')+' aria-label="Selecionar linha">'+r.codigo+'</td>' +
         '<td class="prodcell tc-nome">'+r.nome+'</td>' +
         '<td class="tc-loja"'+(r.lojaTit && r.lojaTit!==r.loja ? ' title="'+escapeHtml(r.lojaTit)+'"' : '')+'>'+escapeHtml(r.loja)+'</td>' +
         '<td class="tc-marca">'+r.marca+'</td>' +
@@ -8865,6 +9020,7 @@ function renderTable(){
     }).join('');
   }
 
+  tfBarra(rows.length);
   var pag = document.getElementById('pagination');
   var pageBtns='';
   var maxBtns = 5;
@@ -14769,7 +14925,8 @@ function bindEvents(){
 
   // table sort headers
   Array.prototype.forEach.call(document.querySelectorAll('#productsTable thead th'), function(th){
-    th.addEventListener('click', function(){
+    th.addEventListener('click', function(ev){
+      if(ev.target.closest('.tf-btn, .tsel')) return;
       var k = th.getAttribute('data-k');
       if(state.sortKey===k){ state.sortDir = state.sortDir==='asc'?'desc':'asc'; }
       else { state.sortKey=k; state.sortDir='asc'; }
@@ -14792,7 +14949,7 @@ function bindEvents(){
 
   // row / alert / rank click -> drawer  (event delegation)
   document.getElementById('productsTbody').addEventListener('click', function(ev){
-    if(ev.target.closest('td.rp')) return;
+    if(ev.target.closest('td.rp') || ev.target.closest('.tsel')) return;
     var tr = ev.target.closest('tr[data-id]'); if(!tr) return;
     prodSel(tr); openDrawer(tr.getAttribute('data-id'));
   });
@@ -14839,7 +14996,7 @@ function bindEvents(){
   // export
   document.getElementById('esGuias').addEventListener('click', function(ev){ var b = ev.target.closest('[data-es]'); if(!b) return; esAba(b.getAttribute('data-es')); });
   (function(){ var k = null; try{ k = localStorage.getItem('nc_es_aba'); }catch(e){} if(k && document.querySelector('#esGuias [data-es="'+k+'"]')) esAba(k, true); })();
-  tcAplicar(); rpHd(); rpLigar(); fzCarregar();
+  tcAplicar(); rpHd(); rpLigar(); fzCarregar(); tfLigar();
   document.getElementById('fzBtn').addEventListener('click', fzAlternar);
   document.getElementById('tabFull').addEventListener('click', function(){ tabFull(); });
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(ev){ document.addEventListener(ev, function(){ var pn = document.getElementById('tabPanel'); if(!(document.fullscreenElement || document.webkitFullscreenElement) && pn.classList.contains('tab-full') && FS_VOLTA.alvo!==pn) tabFull(false); }); });
