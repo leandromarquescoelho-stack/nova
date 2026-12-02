@@ -10367,6 +10367,7 @@ function vxTrocarAba(aba){
    Ano inteiro = os 12 meses (o ano atual vai até onde há dados). Filtros de loja e canal do painel valem aqui. */
 var OP = {modo:'per', seq:0, canais:[], anos:[]};   // anos: nenhum marcado = todos; o mais recente marcado é o ano de referência   // canais: nenhum marcado = todos; marcados somam
 var OP_CANAIS = [['ATACADO','Atacado'], ['ECOMMERCE','E-commerce'], ['OFICINA','Oficina'], ['ACESSORIOS','Acessórios']];
+var OP_TRACO = {2:[5, 5], 3:[10, 8], 4:[16, 11], 5:[22, 14]};   // tracejado dos anos anteriores: quanto mais antigo, maior o traço e o espaço
 var OP_MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 function opDiasMes(y, m){ return new Date(y, m, 0).getDate(); }
 function opBase(d){
@@ -10495,13 +10496,14 @@ function opGraficos(B){
   var ult = B.livre ? anos.slice(-4) : anos, ds = ult.map(function(y){
     var o = A[y] || {m:{}}, atual = y===Y, ant = y===Y-1;
     return {label:String(y), data:OP_MES.map(function(_, i){ var x = o.m[i+1]; return x && !(y===B.Yatu && i+1===B.Matu && !B.fechAtu) ? x.fat : null; }),   // mês em andamento fica de fora (derrubaria a linha)
-      borderColor: atual ? ouro : (ant ? neu : neu+'88'), backgroundColor: atual ? ouro : neu, borderWidth: atual ? 3 : (ant ? 2 : 1.5),
-      borderDash: atual || ant ? [] : [5, 4], pointRadius: atual ? 3 : 0, pointHoverRadius:4, tension:.3, spanGaps:false};
+      // anos mais antigos: tracejado cada vez maior (quanto mais tempo, maior o traço e o espaço)
+      borderColor: atual ? ouro : (ant ? neu : neu+'aa'), backgroundColor: atual ? ouro : neu, borderWidth: atual ? 3 : 2,
+      borderDash: atual || ant ? [] : (OP_TRACO[Math.min(Y-y, 5)] || [22, 14]), pointRadius: atual ? 3 : 0, pointHoverRadius:4, tension:.3, spanGaps:false};
   });
   vxDestruir('opMes');
   VX.ch.opMes = new Chart(document.getElementById('opMes').getContext('2d'), {type:'line', data:{labels:OP_MES, datasets:ds},
     options:{responsive:true, maintainAspectRatio:false, animation:{duration:350}, interaction:{mode:'index', intersect:false},
-      plugins:{legend:{position:'top', align:'end', labels:{color:muted, font:fonte, boxWidth:14, boxHeight:3}}, tooltip:{callbacks:{label:function(c){ return ' '+c.dataset.label+': '+(c.parsed.y===null ? '—' : fmtMoney(c.parsed.y)); }}}},
+      plugins:{legend:{position:'top', align:'end', labels:{color:muted, font:fonte, boxWidth:34, boxHeight:2}}, tooltip:{callbacks:{label:function(c){ return ' '+c.dataset.label+': '+(c.parsed.y===null ? '—' : fmtMoney(c.parsed.y)); }}}},
       scales:{x:eixoX, y:eixoY(false)}}});
 }
 function opTabela(id, B, grupo, nomeHtml){
