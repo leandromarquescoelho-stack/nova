@@ -3944,11 +3944,13 @@ function abcMapa(){   // id do produto -> classe A/B/C (curva de faturamento do 
   var m = {}; computeABC().forEach(function(r){ m[r.p.id] = r.cls; });
   ABC_MEMO = {k:k, m:m, p:PRODUCTS}; return m;
 }
+// situação do estoque escolhida nos cards (saudável, baixo, crítico, sem estoque): uma ou várias
+function estSt(){ var v = state.estStatus; return Array.isArray(v) ? v : (v ? [v] : []); }
 function estLocalOk(sem){   // sem: 'abc' ou 'status' para ignorar o próprio filtro (o quadro que filtra mostra todas as opções)
-  var a = sem!=='abc' && state.abcFilter, st = sem!=='status' && state.estStatus;
+  var a = sem!=='abc' && state.abcFilter, st = sem!=='status' && estSt().length ? toSet(estSt()) : null;
   if(!a && !st) return null;
   var m = a ? abcMapa() : null;
-  return function(p){ return (!a || m[p.id]===a) && (!st || stockStatus(p)===st); };
+  return function(p){ return (!a || m[p.id]===a) && (!st || !!st[stockStatus(p)]); };
 }
 function estoqueProducts(sem){ var L = EST_BASE.filter(matchesFilters), ok = estLocalOk(sem); return ok ? L.filter(ok) : L; }
 // itens das listas que vêm do banco (novidades, transferências): mesmo filtro, pelo id do produto
@@ -3959,7 +3961,7 @@ function estLocalIdOk(){
 }
 function estFiltroTxt(){
   var L = [], ST = {normal:'estoque saudável', atencao:'estoque baixo', critico:'estoque crítico', zerado:'sem estoque'};
-  if(state.abcFilter) L.push('classe '+state.abcFilter); if(state.estStatus) L.push(ST[state.estStatus]);
+  if(state.abcFilter) L.push('classe '+state.abcFilter); if(estSt().length) L.push(estSt().map(function(k){ return ST[k]; }).join(' ou '));
   return L.length ? 'Filtrado por '+L.join(' e ')+' (clique de novo para tirar)' : '';
 }
 function montarProdutos(b, restrito){
@@ -4126,6 +4128,27 @@ var STATUS_ICON = { normal:'🟢', atencao:'🟡', critico:'🔴', zerado:'⚫' 
 /* ============================================================
    ESTADO
    ============================================================ */
+/* tela cheia: o navegador sai dela sozinho em algumas ações (baixar arquivo, escolher arquivo, abrir link em nova aba).
+   Saída que não foi pedida (botão, Esc tratado pelo site) logo depois de um clique: volta para a tela cheia no próximo clique. */
+var FS_VOLTA = {ult:null, alvo:null, clique:0, pedida:false};
+(function(){
+  ['exitFullscreen', 'webkitExitFullscreen'].forEach(function(n){ var f = document[n]; if(typeof f==='function') document[n] = function(){ FS_VOLTA.pedida = true; return f.apply(document, arguments); }; });
+  document.addEventListener('click', function(){ FS_VOLTA.clique = Date.now(); }, true);
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') FS_VOLTA.pedida = true; }, true);
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(ev){ document.addEventListener(ev, function(){
+    var el = document.fullscreenElement || document.webkitFullscreenElement;
+    if(el){ FS_VOLTA.ult = el; FS_VOLTA.alvo = null; FS_VOLTA.pedida = false; return; }
+    FS_VOLTA.alvo = FS_VOLTA.ult && !FS_VOLTA.pedida && Date.now() - FS_VOLTA.clique < 3000 ? FS_VOLTA.ult : null;
+    FS_VOLTA.ult = null; FS_VOLTA.pedida = false;
+  }); });
+  function voltar(){
+    var a = FS_VOLTA.alvo; if(!a) return; FS_VOLTA.alvo = null;
+    if(!document.documentElement.contains(a) || (a.id==='tabPanel' && !a.classList.contains('tab-full'))) return;
+    var rq = a.requestFullscreen || a.webkitRequestFullscreen; if(!rq) return;
+    try{ var r = rq.call(a); if(r && r.catch) r.catch(function(){}); }catch(e){}
+  }
+  document.addEventListener('pointerdown', voltar, true); document.addEventListener('keydown', function(e){ if(e.key!=='Escape') voltar(); }, true);
+})();
 var state = {
   marca:[], categoria:[], modelo:[], vendedor:[], regiao:[], canal:[], origem:[], status:[],
   emitente:[], linha:[], tipo_cliente:[], cidade:[], classificacao:[], subcategoria:[],
@@ -4137,7 +4160,7 @@ var state = {
   chartMetric:'fat',
   catSort:'fat',
   giroSortDesc:true,
-  abcFilter:null, estStatus:null,
+  abcFilter:null, estStatus:[],
   search:'',
   sortKey:'fatPeriodo', sortDir:'desc',
   page:1, pageSize:100,
@@ -7932,11 +7955,11 @@ function renderStockHealth(){
 
   var labels = {normal:'Estoque saudável', atencao:'Estoque baixo', critico:'Estoque crítico', zerado:'Sem estoque'};
   var cardsSt = order.map(function(k){
-    return '<button type="button" class="stock-stat" data-st="'+k+'" aria-pressed="'+(state.estStatus===k)+'" title="Clique para filtrar a aba Estoque"><div class="n">'+fmtUn(counts[k])+'</div><div class="l"><span class="dotb" style="background:'+STATUS_COLOR[k]+'"></span>'+labels[k]+'</div></button>';
+    return '<button type="button" class="stock-stat" data-st="'+k+'" aria-pressed="'+(estSt().indexOf(k)!==-1)+'" title="Clique para filtrar a aba Estoque (dá para marcar mais de um)"><div class="n">'+fmtUn(counts[k])+'</div><div class="l"><span class="dotb" style="background:'+STATUS_COLOR[k]+'"></span>'+labels[k]+'</div></button>';
   }).join('');
   document.getElementById('stockStats').innerHTML = cardsSt; document.getElementById('stockStats2').innerHTML = cardsSt + arqCard();
   Array.prototype.forEach.call(document.querySelectorAll('#stockStats [data-st], #stockStats2 [data-st]'), function(b){
-    b.addEventListener('click', function(){ var k = b.getAttribute('data-st'); state.estStatus = state.estStatus===k ? null : k; state.page = 1; renderAll(false); });
+    b.addEventListener('click', function(){ var k = b.getAttribute('data-st'), l = estSt().slice(), i = l.indexOf(k); if(i===-1) l.push(k); else l.splice(i, 1); state.estStatus = l; state.page = 1; renderAll(false); });
   });
 }
 
@@ -8240,7 +8263,7 @@ function renderABC(){
   var rows = computeABC();
   var counts = {A:0,B:0,C:0}, fatSum={A:0,B:0,C:0}, estSum={A:0,B:0,C:0};
   // com a situação do estoque filtrada, a contagem e o faturamento de cada classe são só desses itens (a classe continua a da curva inteira)
-  var stOk = state.estStatus ? function(p){ return stockStatus(p)===state.estStatus; } : null;
+  var stSel = estSt().length ? toSet(estSt()) : null, stOk = stSel ? function(p){ return !!stSel[stockStatus(p)]; } : null;
   var estPorId = {}; EST_BASE.forEach(function(p){ estPorId[p.id] = p; });
   rows.forEach(function(r){ var pe = estPorId[r.p.id] || r.p; if(stOk && !stOk(pe)) return; counts[r.cls]++; fatSum[r.cls]+=r.fat; estSum[r.cls]+=pe.estCusto||0; });
   var totalFat = rows.reduce(function(s,r){return s+r.fat;},0)||1;
@@ -14662,7 +14685,7 @@ function bindEvents(){
   tcAplicar(); rpHd(); rpLigar(); fzCarregar();
   document.getElementById('fzBtn').addEventListener('click', fzAlternar);
   document.getElementById('tabFull').addEventListener('click', function(){ tabFull(); });
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(ev){ document.addEventListener(ev, function(){ var pn = document.getElementById('tabPanel'); if(!(document.fullscreenElement || document.webkitFullscreenElement) && pn.classList.contains('tab-full')) tabFull(false); }); });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(ev){ document.addEventListener(ev, function(){ var pn = document.getElementById('tabPanel'); if(!(document.fullscreenElement || document.webkitFullscreenElement) && pn.classList.contains('tab-full') && FS_VOLTA.alvo!==pn) tabFull(false); }); });
   document.addEventListener('keydown', function(e){ if(e.key==='Escape' && document.getElementById('tabPanel').classList.contains('tab-full') && !document.getElementById('drawer').classList.contains('open') && !document.getElementById('tcPick').open && !document.getElementById('tmPick').open && !document.getElementById('catPick').open) tabFull(false); });
   document.getElementById('tcMenu').addEventListener('change', function(e){ var k = e.target.getAttribute('data-tc'); if(!k) return; TC_OFF = TC_OFF.filter(function(x){ return x!==k; }); if(!e.target.checked) TC_OFF.push(k); tcSalvar(); });
   document.getElementById('tcMenu').addEventListener('click', function(e){ e.stopPropagation(); var b = e.target.closest('[data-tca]'); if(!b) return; TC_OFF = b.getAttribute('data-tca')==='min' ? TC_COLS.filter(function(c){ return !c.obr; }).map(function(c){ return c.k; }) : []; tcSalvar(); });
