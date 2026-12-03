@@ -402,6 +402,13 @@ select.tbtn{ appearance:none; -webkit-appearance:none; padding-right:28px;
 .kpi-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:18px;}
 @media (max-width:1400px){.kpi-grid{grid-template-columns:repeat(3,1fr);}}
 @media (max-width:720px){.kpi-grid{grid-template-columns:repeat(2,1fr);}}
+/* Consultoria de Vendedor: no computador, todos os cards numa linha só (6 ou 7, conforme tenha meta) */
+@media (min-width:1100px){
+  .kpi-grid.vc-kpis{display:flex; gap:10px;} .vc-kpis > .kpi-card{flex:1 1 0; min-width:0; padding:12px 13px;}
+  .vc-kpis .klabel{font-size:10px; line-height:1.3; white-space:normal;}
+  .vc-kpis .kvalue{font-size:clamp(14px, 1.08vw, 21px); white-space:normal; overflow-wrap:anywhere; line-height:1.2;}
+  .vc-kpis .kdelta{display:block; font-size:11px; line-height:1.4;}
+}
 #kpiGrid{grid-template-columns:repeat(6,minmax(0,1fr));}
 @media (max-width:1400px){#kpiGrid{grid-template-columns:repeat(3,minmax(0,1fr));}}
 #kpiGrid .kdelta{flex-wrap:wrap;}
@@ -7200,7 +7207,7 @@ function renderVendConsult(){
   var cliPeers = others.length ? others.reduce(function(s,r){ return s+(r.cli||0); },0)/others.length : 0;
   function corPct(v){ return v>=0.5 ? 'var(--good)' : (v<=-0.5 ? 'var(--critical)' : 'inherit'); }
 
-  var kpisHtml = '<div class="kpi-grid" style="margin-bottom:16px;">' +
+  var kpisHtml = '<div class="kpi-grid vc-kpis" style="margin-bottom:16px;">' +
     vcKpi('Faturamento no período', fmtMoney(me.fat), 'Posição '+posicao+' de '+rows.length+' vendedores') +
     vcMetaKpi(selName, fv) +
     vcKpi('vs. média · mediana', '<span style="color:'+corPct(vsAvgPct)+'">'+fmtPct(vsAvgPct)+'</span> <span style="font-size:.62em; color:var(--text-muted); font-weight:500;">·</span> <span style="color:'+corPct(vsMedPct)+'">'+fmtPct(vsMedPct)+'</span>',
