@@ -2283,6 +2283,35 @@ table.data-table.vp-tbl{min-width:720px;}
 .vp-ed-obs{display:block; width:100%; box-sizing:border-box; margin-top:4px; font:inherit; font-size:12.5px; padding:6px 8px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); resize:vertical;}
 .vp-ed-prazo{font:inherit; font-size:12px; padding:3px 6px; border-radius:6px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text);}
 .vp-editando{border-color:var(--accent);}
+@media (max-width:720px){
+  .vp-plano{padding:9px 10px;}
+  .vp-pcab{gap:6px;}
+  .vp-ptit{gap:2px 8px; align-items:center; flex-wrap:wrap; width:100%;}
+  .vp-tog-nome{font-size:13px; flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:calc(100% - 64px);}
+  .vp-vl-t{display:none;}
+  .vp-vend.vp-vend-link{font-size:14px; padding:0 4px;}
+  .vp-ptit .vp-sub{flex-basis:100%; font-size:11px; line-height:1.4; padding-left:30px;}
+  .vp-pst{width:100%; gap:6px; padding-left:30px; justify-content:space-between;}
+  .vp-pst .vp-sub{font-size:11px;}
+  .vp-stpill{font-size:10.5px; padding:2px 8px;}
+  .vp-acoes{display:flex; gap:4px; margin-left:auto;}
+  .vp-acao{margin-left:0; padding:4px 9px; font-size:11.5px;}
+  .vp-pcorpo .vp-scroll{margin:0 -10px; padding:0 10px;}
+  .vdp-ctl .seg{width:100%; display:flex;} .vdp-ctl .seg button{flex:1 1 0; padding-left:4px; padding-right:4px; font-size:11.5px;}
+  .vdp-ctl > .note-muted{font-size:11px !important;}
+  .pl-guias{overflow-x:auto; flex-wrap:nowrap; gap:6px; scrollbar-width:none; -webkit-overflow-scrolling:touch; margin-left:-2px; padding:2px;}
+  .pl-guias::-webkit-scrollbar{display:none;}
+  .pl-guias button{flex:0 0 auto; white-space:nowrap; font-size:12.5px; padding:8px 13px;}
+  .vp-pcorpo .vp-scroll{overflow:visible; margin:0; padding:0;}
+  table.vp-acomp, .vp-acomp tbody{display:block; min-width:0 !important; width:100%;}
+  .vp-acomp thead{display:none;}
+  .vp-acomp tr{display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:6px 10px; padding:8px 0; border-bottom:1px solid var(--border);}
+  .vp-acomp td{display:block; padding:0 !important; border:0 !important; white-space:normal; min-width:0; overflow-wrap:anywhere;} .vp-acomp td.mono{font-size:11.5px;}
+  .vp-acomp td.vp-ind{font-weight:700; font-size:12.5px; grid-column:1/-1;} .vp-acomp td.vp-sit{text-align:right; align-self:end;}
+  .vp-acomp td[data-l]{font-size:12px;} .vp-acomp td[data-l]::before{content:attr(data-l); display:block; font-family:inherit; font-size:9.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted);}
+  .vp-acomp td[data-l="Atual"]{grid-column:1/3;} .vp-acomp td[data-l="Base"], .vp-acomp td[data-l="Meta"]{text-align:right;} .vp-acomp .vp-bar{max-width:160px;}
+  .vp-acomp .vp-ed-alvo{width:110px;}
+}
 .vp-plano .vp-obs{max-width:none; margin:0 0 6px;}
 .vp-aviso{font-size:12px; color:var(--warn,#d99a22); margin:6px 0 0;}
 .vdp-ctl{display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:12px;}
@@ -6904,23 +6933,24 @@ function vpPlanoHtml(pl, atual, comVend){
     var prazoTxt = fin ? 'finalizado' : (falta > 0 ? 'faltam '+falta+' dia'+(falta>1?'s':'') : (falta===0 ? 'vence hoje' : 'venceu'));
     var bar = prog===null ? '' : '<span class="vp-bar" title="'+Math.round(prog*100)+'% do caminho entre a base e a meta"><i style="width:'+(prog*100).toFixed(0)+'%; background:'+(tom==='up'?'var(--good)':(tom==='down'?'var(--critical)':'var(--accent)'))+'"></i></span>';
     return '<tr title="Base calculada de '+(p[7]?fmtDiaBR(vpDia(p[7])):'?')+' a '+(p[8]?fmtDiaBR(vpDia(p[8])):'?')+'; média dos pares: '+(p[3]!==null?m.fmt(+p[3]):'—')+'.">' +
-      '<td>'+m.l+'</td><td class="mono">'+(ed ? '<input type="date" class="vp-ed-prazo" data-id="'+p[0]+'" value="'+prazo+'" min="'+vpSomaDias(ini, 7)+'" max="'+vpSomaDias(ini, 365)+'" aria-label="Prazo de '+m.l+'">'
+      '<td class="vp-ind">'+m.l+'</td><td class="mono" data-l="Prazo">'+(ed ? '<input type="date" class="vp-ed-prazo" data-id="'+p[0]+'" value="'+prazo+'" min="'+vpSomaDias(ini, 7)+'" max="'+vpSomaDias(ini, 365)+'" aria-label="Prazo de '+m.l+'">'
         : 'até '+fmtDiaBR(vpDia(prazo))+'<div class="vp-sub">'+prazoTxt+'</div>')+'</td>' +
-      '<td class="mono">'+m.fmt(base)+'</td><td class="mono">'+(ed ? '<input type="text" inputmode="decimal" class="vp-alvo vp-ed-alvo" data-id="'+p[0]+'" value="'+vpNum(m, alvo)+'" aria-label="Meta de '+m.l+'">' : m.fmt(alvo))+'</td>' +
-      '<td class="mono">'+(at===undefined||at===null ? '—' : m.fmt(at))+bar+'</td>' +
-      '<td><span class="pill '+tom+'">'+st+'</span></td></tr>';
+      '<td class="mono" data-l="Base">'+m.fmt(base)+'</td><td class="mono" data-l="Meta">'+(ed ? '<input type="text" inputmode="decimal" class="vp-alvo vp-ed-alvo" data-id="'+p[0]+'" value="'+vpNum(m, alvo)+'" aria-label="Meta de '+m.l+'">' : m.fmt(alvo))+'</td>' +
+      '<td class="mono" data-l="Atual">'+(at===undefined||at===null ? '—' : m.fmt(at))+bar+'</td>' +
+      '<td class="vp-sit"><span class="pill '+tom+'">'+st+'</span></td></tr>';
   }).join('');
   var falta = vpDiasEntre(hoje, pl.prazo)-1;
   var acoes = !pode ? '' : ed ? '<button type="button" class="vp-acao vp-salvar" data-a="salvar" data-plano="'+pl.id+'">Salvar</button><button type="button" class="vp-acao" data-a="cancelar" data-plano="'+pl.id+'">Cancelar</button>' :
     '<button type="button" class="vp-acao" data-a="editar" data-plano="'+pl.id+'" title="Editar metas, prazos e ações combinadas">Editar</button>' + (fin ? (pl.prazo >= hoje ? '<button type="button" class="vp-acao" data-a="reabrir" data-plano="'+pl.id+'">Reabrir</button>' : '') :
       '<button type="button" class="vp-acao" data-a="encerrar" data-plano="'+pl.id+'" title="Finaliza o plano com o resultado atual">Finalizar</button>') +
     '<button type="button" class="vp-acao vp-del" data-a="excluir" data-plano="'+pl.id+'" title="Excluir este plano">✕</button>';
-  var nome = comVend ? '<span class="vp-tog-nome">'+escapeHtml(pl.vend)+'</span><button type="button" class="vp-vend vp-vend-link" data-vend="'+escapeHtml(pl.vend)+'" title="Abrir a consultoria deste vendedor">consultoria ↗</button>' : '<span class="vp-tog-nome">Plano</span>';
+  var nome = comVend ? '<span class="vp-tog-nome">'+escapeHtml(pl.vend)+'</span><button type="button" class="vp-vend vp-vend-link" data-vend="'+escapeHtml(pl.vend)+'" title="Abrir a consultoria deste vendedor" aria-label="Abrir a consultoria deste vendedor"><span class="vp-vl-t">consultoria </span>↗</button>' : '<span class="vp-tog-nome">Plano</span>';
   return '<div class="vp-plano'+(fin?' vp-fin':'')+(ab?' vp-ab':'')+(ed?' vp-editando':'')+'" data-plano-id="'+pl.id+'">' +
     '<div class="vp-pcab" data-vp-tog="'+pl.id+'" title="Clique para '+(ab?'recolher':'ver os detalhes')+'"><div class="vp-ptit"><button type="button" class="vp-tog" data-vp-tog="'+pl.id+'" aria-expanded="'+ab+'" aria-label="Mostrar ou esconder o plano">'+(ab?'▾':'▸')+'</button>'+nome +
       '<span class="vp-sub">'+fmtDiaBR(vpDia(pl.ini))+' a '+fmtDiaBR(vpDia(pl.prazo))+(fin ? '' : ' · '+(falta>0 ? 'faltam '+falta+' dia'+(falta>1?'s':'') : 'vence hoje'))+' · criado por '+escapeHtml(pl.criador)+'</span></div>' +
       '<div class="vp-pst"><span class="pill '+(fin?'flat':'up')+' vp-stpill">'+(fin?'Finalizado':'Em andamento')+'</span>' +
-      (nAt ? '<span class="vp-sub">'+nOk+' de '+pl.rows.length+' meta'+(pl.rows.length>1?'s':'')+' atingida'+(nOk===1?'':'s')+'</span>' : '') +
+      (nAt ? '<span class="vp-sub">'+nOk+' de '+pl.rows.length+' meta'+(pl.rows.length>1?'s':'')+' atingida'+(nOk===1?'':'s')+'</span>'
+           : (fin ? '' : '<span class="vp-sub vp-espera" title="O resultado é comparado com a meta depois de 7 dias de vendas desde o início do plano; antes disso o valor atual aparece só como acompanhamento.">resultado a partir de '+fmtDiaBR(vpDia(vpSomaDias(pl.ini, 7)))+'</span>')) +
       (acoes ? '<span class="vp-acoes">'+acoes+'</span>' : '')+'</div></div>' +
     '<div class="vp-pcorpo"'+(ab ? '' : ' hidden')+'>' +
     (ed ? '<label class="vp-ed-obs-l">Ações combinadas<textarea class="vp-ed-obs" rows="2" maxlength="1000" placeholder="Ex.: visitar 10 clientes inativos por semana">'+escapeHtml(pl.obs||'')+'</textarea></label>'
