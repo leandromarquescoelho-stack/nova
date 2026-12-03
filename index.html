@@ -267,6 +267,10 @@ svg text{font-family:'Manrope', sans-serif;}
   box-shadow:var(--shadow-card);
 }
 .app[data-sidebar="collapsed"] .nav-item:hover .tip{ opacity:1; transform:translateY(-50%) translateX(0); }
+/* o menu corta o que sai dele: o nome aparece num balão próprio, fora da barra */
+.nav-item .tip{display:none;}
+.nav-tip-flut{position:fixed; z-index:400; transform:translateY(-50%); background:var(--surface-3); border:1px solid var(--border-strong); color:var(--text);
+  padding:5px 10px; border-radius:7px; font-size:12px; font-weight:600; white-space:nowrap; pointer-events:none; box-shadow:var(--shadow-card);}
 
 /* ---- main ---- */
 .main{
@@ -2269,6 +2273,16 @@ table.data-table.vp-tbl{min-width:720px;}
 .vp-stpill{font-size:11px; padding:2px 9px;}
 .vp-vend{font:inherit; font-size:13.5px; font-weight:800; padding:0; border:0; background:none; color:var(--accent); cursor:pointer;}
 .vp-vend:hover{text-decoration:underline;}
+.vp-pcab{cursor:pointer; margin-bottom:0;} .vp-plano.vp-ab .vp-pcab{margin-bottom:8px;} .vp-plano.vp-editando .vp-pcab{cursor:default;}
+.vp-tog{width:22px; height:22px; flex:0 0 22px; align-self:center; border-radius:6px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); font-size:11px; line-height:1; cursor:pointer; padding:0;}
+.vp-tog:hover{border-color:var(--accent); color:var(--accent);}
+.vp-tog-nome{font-size:13.5px; font-weight:800; color:var(--text);}
+.vp-vend.vp-vend-link{font-size:11px; font-weight:600;}
+.vp-acao.vp-salvar{border-color:var(--accent); color:var(--accent); font-weight:700;}
+.vp-ed-obs-l{display:block; font-size:11px; color:var(--text-muted); margin:0 0 8px;}
+.vp-ed-obs{display:block; width:100%; box-sizing:border-box; margin-top:4px; font:inherit; font-size:12.5px; padding:6px 8px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); resize:vertical;}
+.vp-ed-prazo{font:inherit; font-size:12px; padding:3px 6px; border-radius:6px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text);}
+.vp-editando{border-color:var(--accent);}
 .vp-plano .vp-obs{max-width:none; margin:0 0 6px;}
 .vp-aviso{font-size:12px; color:var(--warn,#d99a22); margin:6px 0 0;}
 .vdp-ctl{display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:12px;}
@@ -6755,7 +6769,7 @@ var VP_MET = [
   {k:'dias_venda', l:'Dias com venda', pp:true, lim:[5,10,20], fmt:vpPct1, d:'Dias com ao menos uma venda ÷ dias corridos do período.'}
 ];
 var VP_MET_K = {}; VP_MET.forEach(function(m){ VP_MET_K[m.k] = m; });
-var VP = {planos:{}, pend:{}};
+var VP = {planos:{}, pend:{}, aberto:{}, ed:null};
 function vpPode(){ return !!(CURRENT_PROFILE && ['bi','diretoria','gerencia'].indexOf(CURRENT_PROFILE.role)>=0); }
 function vpMetricas(o){
   var dias = Math.max(1, o.dias), meses = Math.max(1, dias/30.4);
@@ -6871,6 +6885,7 @@ function vpAcomp(nome){
 // um plano: cabeçalho (vendedor, período, status, resultado, ações) e a tabela dos indicadores
 function vpPlanoHtml(pl, atual, comVend){
   var pode = vpPode(), hoje = isoDia(new Date()), dataFim = isoDia(DAYS[N_DAYS-1]), fin = pl.st==='fin', nOk = 0, nAt = 0;
+  var ed = pode && VP.ed===pl.id, ab = ed || (VP.aberto[pl.id]!==undefined ? VP.aberto[pl.id] : (!comVend && !fin));
   var linhas = pl.rows.map(function(p){
     var m = VP_MET_K[p[1]] || {l:p[1], fmt:function(v){ return String(v); }, pp:false};
     var base = +p[2], alvo = +p[4], ini = String(p[5]).slice(0,10), prazo = String(p[6]).slice(0,10), at = atual[p[0]];
@@ -6889,27 +6904,65 @@ function vpPlanoHtml(pl, atual, comVend){
     var prazoTxt = fin ? 'finalizado' : (falta > 0 ? 'faltam '+falta+' dia'+(falta>1?'s':'') : (falta===0 ? 'vence hoje' : 'venceu'));
     var bar = prog===null ? '' : '<span class="vp-bar" title="'+Math.round(prog*100)+'% do caminho entre a base e a meta"><i style="width:'+(prog*100).toFixed(0)+'%; background:'+(tom==='up'?'var(--good)':(tom==='down'?'var(--critical)':'var(--accent)'))+'"></i></span>';
     return '<tr title="Base calculada de '+(p[7]?fmtDiaBR(vpDia(p[7])):'?')+' a '+(p[8]?fmtDiaBR(vpDia(p[8])):'?')+'; média dos pares: '+(p[3]!==null?m.fmt(+p[3]):'—')+'.">' +
-      '<td>'+m.l+'</td><td class="mono">até '+fmtDiaBR(vpDia(prazo))+'<div class="vp-sub">'+prazoTxt+'</div></td>' +
-      '<td class="mono">'+m.fmt(base)+'</td><td class="mono">'+m.fmt(alvo)+'</td>' +
+      '<td>'+m.l+'</td><td class="mono">'+(ed ? '<input type="date" class="vp-ed-prazo" data-id="'+p[0]+'" value="'+prazo+'" min="'+vpSomaDias(ini, 7)+'" max="'+vpSomaDias(ini, 365)+'" aria-label="Prazo de '+m.l+'">'
+        : 'até '+fmtDiaBR(vpDia(prazo))+'<div class="vp-sub">'+prazoTxt+'</div>')+'</td>' +
+      '<td class="mono">'+m.fmt(base)+'</td><td class="mono">'+(ed ? '<input type="text" inputmode="decimal" class="vp-alvo vp-ed-alvo" data-id="'+p[0]+'" value="'+vpNum(m, alvo)+'" aria-label="Meta de '+m.l+'">' : m.fmt(alvo))+'</td>' +
       '<td class="mono">'+(at===undefined||at===null ? '—' : m.fmt(at))+bar+'</td>' +
       '<td><span class="pill '+tom+'">'+st+'</span></td></tr>';
   }).join('');
   var falta = vpDiasEntre(hoje, pl.prazo)-1;
-  var acoes = !pode ? '' : (fin ? (pl.prazo >= hoje ? '<button type="button" class="vp-acao" data-a="reabrir" data-plano="'+pl.id+'">Reabrir</button>' : '') :
+  var acoes = !pode ? '' : ed ? '<button type="button" class="vp-acao vp-salvar" data-a="salvar" data-plano="'+pl.id+'">Salvar</button><button type="button" class="vp-acao" data-a="cancelar" data-plano="'+pl.id+'">Cancelar</button>' :
+    '<button type="button" class="vp-acao" data-a="editar" data-plano="'+pl.id+'" title="Editar metas, prazos e ações combinadas">Editar</button>' + (fin ? (pl.prazo >= hoje ? '<button type="button" class="vp-acao" data-a="reabrir" data-plano="'+pl.id+'">Reabrir</button>' : '') :
       '<button type="button" class="vp-acao" data-a="encerrar" data-plano="'+pl.id+'" title="Finaliza o plano com o resultado atual">Finalizar</button>') +
     '<button type="button" class="vp-acao vp-del" data-a="excluir" data-plano="'+pl.id+'" title="Excluir este plano">✕</button>';
-  return '<div class="vp-plano'+(fin?' vp-fin':'')+'">' +
-    '<div class="vp-pcab"><div class="vp-ptit">'+(comVend ? '<button type="button" class="vp-vend" data-vend="'+escapeHtml(pl.vend)+'" title="Abrir a consultoria deste vendedor">'+escapeHtml(pl.vend)+'</button>' : '<b>Plano</b>') +
+  var nome = comVend ? '<span class="vp-tog-nome">'+escapeHtml(pl.vend)+'</span><button type="button" class="vp-vend vp-vend-link" data-vend="'+escapeHtml(pl.vend)+'" title="Abrir a consultoria deste vendedor">consultoria ↗</button>' : '<span class="vp-tog-nome">Plano</span>';
+  return '<div class="vp-plano'+(fin?' vp-fin':'')+(ab?' vp-ab':'')+(ed?' vp-editando':'')+'" data-plano-id="'+pl.id+'">' +
+    '<div class="vp-pcab" data-vp-tog="'+pl.id+'" title="Clique para '+(ab?'recolher':'ver os detalhes')+'"><div class="vp-ptit"><button type="button" class="vp-tog" data-vp-tog="'+pl.id+'" aria-expanded="'+ab+'" aria-label="Mostrar ou esconder o plano">'+(ab?'▾':'▸')+'</button>'+nome +
       '<span class="vp-sub">'+fmtDiaBR(vpDia(pl.ini))+' a '+fmtDiaBR(vpDia(pl.prazo))+(fin ? '' : ' · '+(falta>0 ? 'faltam '+falta+' dia'+(falta>1?'s':'') : 'vence hoje'))+' · criado por '+escapeHtml(pl.criador)+'</span></div>' +
       '<div class="vp-pst"><span class="pill '+(fin?'flat':'up')+' vp-stpill">'+(fin?'Finalizado':'Em andamento')+'</span>' +
       (nAt ? '<span class="vp-sub">'+nOk+' de '+pl.rows.length+' meta'+(pl.rows.length>1?'s':'')+' atingida'+(nOk===1?'':'s')+'</span>' : '') +
       (acoes ? '<span class="vp-acoes">'+acoes+'</span>' : '')+'</div></div>' +
-    (pl.obs ? '<div class="vp-obs">Ações combinadas: '+escapeHtml(pl.obs)+'</div>' : '') +
-    '<div class="vp-scroll"><table class="data-table vp-tbl vp-acomp"><thead><tr><th>Indicador</th><th>Prazo</th><th>Base</th><th>Meta</th><th>Atual (desde o início)</th><th>Situação</th></tr></thead><tbody>'+linhas+'</tbody></table></div></div>';
+    '<div class="vp-pcorpo"'+(ab ? '' : ' hidden')+'>' +
+    (ed ? '<label class="vp-ed-obs-l">Ações combinadas<textarea class="vp-ed-obs" rows="2" maxlength="1000" placeholder="Ex.: visitar 10 clientes inativos por semana">'+escapeHtml(pl.obs||'')+'</textarea></label>'
+        : (pl.obs ? '<div class="vp-obs">Ações combinadas: '+escapeHtml(pl.obs)+'</div>' : '')) +
+    '<div class="vp-scroll"><table class="data-table vp-tbl vp-acomp"><thead><tr><th>Indicador</th><th>Prazo</th><th>Base</th><th>Meta</th><th>Atual (desde o início)</th><th>Situação</th></tr></thead><tbody>'+linhas+'</tbody></table></div>' +
+    (ed ? '<p class="note-muted" style="font-size:11px; margin:6px 0 0;">O prazo de cada indicador fica entre 7 e 365 dias depois do início do plano. A base e a média dos pares não mudam.</p>' : '') + '</div></div>';
 }
 // ação num plano (finalizar, reabrir, excluir); recarrega a consultoria e a lista de planos
+function vpSomaDias(iso, n){ var d = new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return isoDia(d); }
+function vpRedesenhar(el){ if(el && el.closest('#vdPlanosBody')) vdPlanosDesenhar(); else if(VP.ctx) vpAcomp(VP.ctx.nome); }
+// recolhe/expande um plano pelo cabeçalho (sem recarregar)
+function vpTog(t){
+  var box = t.closest('.vp-plano'); if(!box || box.classList.contains('vp-editando')) return;
+  var id = +box.getAttribute('data-plano-id'), ab = !box.classList.contains('vp-ab');
+  VP.aberto[id] = ab; box.classList.toggle('vp-ab', ab);
+  var c = box.querySelector('.vp-pcorpo'); if(c) c.hidden = !ab;
+  var bt = box.querySelector('.vp-tog'); if(bt){ bt.textContent = ab ? '▾' : '▸'; bt.setAttribute('aria-expanded', String(ab)); }
+  var cab = box.querySelector('.vp-pcab'); if(cab) cab.title = 'Clique para '+(ab ? 'recolher' : 'ver os detalhes');
+}
+function vpSalvar(b){
+  var box = b.closest('.vp-plano'), itens = [], erro = null;
+  box.querySelectorAll('.vp-ed-alvo').forEach(function(inp){
+    var id = +inp.getAttribute('data-id'), alvo = ccNumBR(inp.value), pz = box.querySelector('.vp-ed-prazo[data-id="'+id+'"]');
+    if(alvo===null){ erro = erro || 'Meta inválida: use um número maior que zero.'; inp.focus(); return; }
+    if(!pz || !pz.value || (pz.min && pz.value < pz.min) || (pz.max && pz.value > pz.max)){ erro = erro || 'Prazo fora do limite (7 a 365 dias depois do início).'; if(pz) pz.focus(); return; }
+    itens.push({id:id, alvo:alvo, prazo:pz.value});
+  });
+  if(erro){ toast(erro); return; }
+  var obs = box.querySelector('.vp-ed-obs');
+  b.disabled = true; b.textContent = 'Salvando…';
+  window.__NC_rpc('bi_vend_plano_gravar', {p:{acao:'editar', plano:+b.getAttribute('data-plano'), obs:obs ? obs.value : '', itens:itens}})
+    .then(function(){ toast('Plano atualizado.'); VP.ed = null; VP.planos = {}; VP.todos = null;
+      if(VP.ctx) vpCarregar(VP.ctx.nome, true); if(VD_ABA==='planos') vdPlanosCarregar(); })
+    .catch(function(er){ b.disabled = false; b.textContent = 'Salvar';
+      var msg = String(er && (er.message||er));
+      toast(/ação inválida/i.test(msg) ? 'O banco ainda não aceita editar planos (falta rodar o SQL novo).' : 'Não foi possível salvar: '+msg.replace(/^.*?:\s*/, '').slice(0,160)); });
+}
 function vpAcao(b){
   var a = b.getAttribute('data-a');
+  if(a==='editar'){ VP.ed = +b.getAttribute('data-plano'); VP.aberto[VP.ed] = true; vpRedesenhar(b); return; }
+  if(a==='cancelar'){ VP.ed = null; vpRedesenhar(b); return; }
+  if(a==='salvar'){ vpSalvar(b); return; }
   if(a==='excluir' && !b.dataset.conf){ b.dataset.conf = '1'; b.textContent = 'Excluir?'; setTimeout(function(){ if(b.isConnected){ delete b.dataset.conf; b.textContent = '✕'; } }, 3000); return; }
   b.disabled = true;
   window.__NC_rpc('bi_vend_plano_gravar', {p:{acao:a, plano:+b.getAttribute('data-plano')}})
@@ -6963,7 +7016,8 @@ function vdPlanosLigar(){
     if(f){ VD_FILTRO = f.getAttribute('data-vdf'); vdPlanosDesenhar(); return; }
     var v = e.target.closest('.vp-vend');
     if(v){ var nome = v.getAttribute('data-vend'); if(VEND_PESSOAS.indexOf(nome)!==-1){ state.vendConsultSel = nome; document.getElementById('vendConsultSelect').value = nome; } vdAba('consult'); window.scrollTo(0, 0); return; }
-    var b = e.target.closest('.vp-acao'); if(b) vpAcao(b);
+    var b = e.target.closest('.vp-acao'); if(b){ vpAcao(b); return; }
+    var t = e.target.closest('[data-vp-tog]'); if(t) vpTog(t);
   });
 }
 // ===== Vendedores > Maratona de Pontos: meta por categoria (bi_maratona), vendido no mês, pontos e o que falta =====
@@ -7183,7 +7237,8 @@ function vpLigar(el){
         .then(function(){ bt.disabled = false; bt.textContent = 'Criar plano com os marcados'; vpCarregar(ctx.nome, true); });
       return;
     }
-    var b = e.target.closest('.vp-acao'); if(b) vpAcao(b);
+    var b = e.target.closest('.vp-acao'); if(b){ vpAcao(b); return; }
+    var t = e.target.closest('[data-vp-tog]'); if(t && !e.target.closest('input, textarea, select, label')) vpTog(t);
   });
 }
 function renderVendConsult(){
@@ -8037,7 +8092,7 @@ function salvarConsultoriaPdf(){
     // cards principais sempre numa linha só (7 cards), com rótulos e valores quebrando dentro do card
     '.kpi-grid.vc-kpis{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;} .vc-kpis>.kpi-card{flex:1 1 0!important;min-width:0!important;padding:8px 9px!important;}' +
     '.vc-kpis .klabel{font-size:9px!important;line-height:1.3;white-space:normal!important;} .vc-kpis .kvalue{font-size:15px!important;line-height:1.2;white-space:normal!important;overflow-wrap:anywhere;} .vc-kpis .kdelta{display:block!important;font-size:9.5px!important;line-height:1.35;white-space:normal!important;}' +
-    '.nv-lista{display:block!important;} .kpi-grid.nv-kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important;} .nv-kpis .kdelta{display:block!important;} table.nv-tbl{break-inside:auto!important;} .nv-tbl td{padding:3px 8px!important;} .nv-tbl td.nm div{display:inline;margin-left:6px;} .nv-tbl tr{break-inside:avoid;}' +
+    '.kpi-grid.nv-kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important;} .nv-kpis .kdelta{display:block!important;} table.nv-tbl{break-inside:auto!important;} .nv-tbl td{padding:3px 8px!important;} .nv-tbl td.nm div{display:inline;margin-left:6px;} .nv-tbl tr{break-inside:avoid;}' +
     '.pdf-radar svg{max-height:250px;width:auto;margin:0 auto;display:block;}' +
     '.pdf-radar{display:grid;grid-template-columns:1.1fr 1fr;column-gap:24px;align-items:center;} .pdf-radar>h3,.pdf-radar>.radar-legend{grid-column:1/-1;}' +
     '.pdf-sec{break-before:page;}' +
@@ -8084,10 +8139,9 @@ function salvarConsultoriaPdf(){
     sp.textContent = !orig ? '' : (orig.tagName==='SELECT' ? (orig.options[orig.selectedIndex]||{}).text||'' : orig.value);
     x.replaceWith(sp);
   });
-  Array.prototype.forEach.call(cPlano.querySelectorAll('.vp-ckc, .vp-criar, .vp-criar-nota, .vp-aviso, .vp-acoes, .status-txt'), function(x){ x.remove(); });
+  Array.prototype.forEach.call(cPlano.querySelectorAll('.vp-ckc, .vp-criar, .vp-criar-nota, .vp-aviso, .vp-acoes, .status-txt, .vp-tog, .vp-vend-link'), function(x){ x.remove(); });
   var cFun = limpa(copia('vendFunilBody'));
   var cNovos = limpa(copia('vendNovosBody'));
-  Array.prototype.forEach.call(cNovos.querySelectorAll('.nv-lista'), function(x){ x.removeAttribute('hidden'); });   // no PDF a lista vai sempre aberta
   var cRank = top10(limpa(copia('vendRankBody')));
   var cCli = top10(limpa(copia('vendCliBody')));
   var cIns = limpa(copia('vendInsBody'));
@@ -14972,6 +15026,22 @@ function bindEvents(){
   Array.prototype.forEach.call(document.querySelectorAll('.nav-item[data-view]'), function(item){
     item.addEventListener('click', function(){ switchView(item.getAttribute('data-view')); });
   });
+  // menu recolhido: ao passar o mouse num ícone, mostra o nome da guia ao lado
+  (function(){
+    var nav = document.getElementById('nav'), app = document.getElementById('app'), tip = null;
+    function some(){ if(tip){ tip.remove(); tip = null; } }
+    nav.addEventListener('mouseover', function(e){
+      var it = e.target.closest('.nav-item');
+      if(!it || app.getAttribute('data-sidebar')!=='collapsed' || window.matchMedia('(hover: none)').matches){ some(); return; }
+      var lb = it.querySelector('.label'); if(!lb) return;
+      if(!tip){ tip = document.createElement('div'); tip.className = 'nav-tip-flut'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+      var r = it.getBoundingClientRect();
+      tip.textContent = lb.textContent; tip.style.left = (r.right + 10)+'px'; tip.style.top = (r.top + r.height/2)+'px';
+    });
+    nav.addEventListener('mouseleave', some);
+    nav.addEventListener('scroll', some, {passive:true});
+    nav.addEventListener('click', some);
+  })();
   // "Sair" no menu lateral: mesmo efeito do botão sair do topo
   var navSair = document.getElementById('navSair');
   navSair.addEventListener('click', function(){ document.getElementById('logoutBtn').click(); });
@@ -15032,7 +15102,7 @@ function bindEvents(){
       chip.setAttribute('aria-pressed','true');
       state.globalPeriod = chip.getAttribute('data-p');
       syncPeriodChips();
-      state.page=1; renderAll(false);
+      filtroPendente();   // como os demais filtros da barra: só vale ao clicar em Aplicar
     });
   });
 
@@ -15110,7 +15180,7 @@ function bindEvents(){
     if(CURRENT_USER && CURRENT_USER.escopo.tipo==='vendedor') state.vendedor = [CURRENT_USER.escopo.vendedor];
     state.soParados=false; state.diasMin=null; state.diaSemana='';
     FS.ativo = null; fsRender();
-    syncFilterSelects(); state.page=1; renderAll(false);
+    syncFilterSelects(); filtroPendente();   // limpa as escolhas; o painel atualiza no Aplicar
   });
   document.getElementById('aplicarFiltros').addEventListener('click', function(){
     state.page=1; renderAll(false);
@@ -15497,7 +15567,7 @@ function aplicarDatas(){
   var de = DIA_IDX[document.getElementById('fDe').value], ate = DIA_IDX[document.getElementById('fAte').value];
   if(de===undefined || ate===undefined){ toast('Escolha datas entre '+fmtDateFull(DAYS[0])+' e '+fmtDateFull(DAYS[N_DAYS-1])+'.'); syncPeriodChips(); return; }
   state.perIni = Math.min(de, ate); state.perFim = Math.max(de, ate); state.globalPeriod = 'custom';
-  syncPeriodChips(); state.page = 1; renderAll(false);
+  syncPeriodChips(); filtroPendente();
 }
 
 /* ---------- filtros por busca: produto (lista local), razão social e NF (busca no banco) ---------- */
