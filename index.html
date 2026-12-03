@@ -11411,10 +11411,37 @@ function atuCarregar(){
     VP_INTERVALO = ATU.dashboard*60*1000; if(VH.prox) VH.prox = Math.min(VH.prox, Date.now() + VP_INTERVALO);
   }, function(){});
 }
+// horário em que o banco procura planilha nova (Configurações > Tempos de atualização): seg a sex e sábado; domingo nunca
+var DIA_CURTO = ['dom','seg','ter','qua','qui','sex','sáb'];
+function atuJanela(agora){
+  var v = (window.__NC_cfg && window.__NC_cfg.atualizacao) || {}, sem = v.semana || {ini:7, fim:20}, sab = ('sabado' in v) ? v.sabado : {ini:9, fim:12};
+  function faixa(d){ var w = d.getDay(); return w===0 ? null : (w===6 ? sab : sem); }
+  var f = faixa(agora), h = agora.getHours() + agora.getMinutes()/60;
+  if(f && h >= f.ini && h < f.fim) return {dentro:true, txt:''};
+  for(var i = 0; i < 8; i++){   // próximo início de janela
+    var d = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + i), fx = faixa(d);
+    if(!fx || (i===0 && h >= fx.ini)) continue;
+    var ini = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(fx.ini), Math.round((fx.ini % 1)*60));
+    var quando = (i===0 ? 'hoje' : (i===1 ? 'amanhã' : DIA_CURTO[d.getDay()]))+', '+String(ini.getDate()).padStart(2,'0')+'/'+String(ini.getMonth()+1).padStart(2,'0');
+    return {dentro:false, ini:ini, txt:'próxima atualização '+quando+' às '+vpHora(ini)};
+  }
+  return {dentro:false, txt:'fora do horário de cargas'};
+}
+// relê os tempos e horários do banco de vez em quando (quem mudou em Configurações em outro aparelho vale aqui sem recarregar)
+function atuReler(){
+  if(Date.now() - (atuReler.ult||0) < 10*60000) return; atuReler.ult = Date.now();
+  var db = window.__NC_supa || supa; if(!db) return;
+  db.from('bi_config').select('valor').eq('chave', 'atualizacao').maybeSingle().then(function(r){
+    var v = r && !r.error && r.data ? r.data.valor : null; if(!v) return;
+    window.__NC_cfgGuardar('atualizacao', v);
+    var dm = +v.dashboard || 1; ATU.geral = +v.geral || 10;
+    if(dm!==ATU.dashboard){ ATU.dashboard = dm; VP_INTERVALO = dm*60*1000; VH.prox = Date.now() + VP_INTERVALO; }
+  }, function(){});
+}
 function vpVisivel(){ return state.currentView==='dashboard'; }
 function vpHora(d){ return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function vpChecar(manual){
-  VH.prox = Date.now() + VP_INTERVALO;
+  VH.prox = Date.now() + VP_INTERVALO; atuReler();
   var px = document.getElementById('vpProx'); if(manual && px) px.textContent = 'procurando uma carga nova…';
   return window.__NC_cargaAtual().then(function(c){
     var vista = vhCarga();
@@ -11436,7 +11463,10 @@ setInterval(function(){
   if(px){
     var novo = VH.novaEm && (Date.now() - VH.novaEm) < 10*60*1000;
     px.className = novo ? 'novo' : '';
-    px.textContent = (novo ? 'carga nova recebida às '+vpHora(VH.novaEm)+' · ' : 'atualiza sozinho · ')+'próxima busca em '+(falta >= 3600 ? Math.floor(falta/3600)+'h'+String(Math.floor(falta%3600/60)).padStart(2,'0') : Math.floor(falta/60)+':'+String(falta%60).padStart(2,'0'));
+    var jn = atuJanela(agora);
+    if(jn.dentro){ var jp = atuJanela(new Date(VH.prox)); if(!jp.dentro) jn = atuJanela(new Date(VH.prox)); }   // a próxima busca cai depois do fim do horário: mostra o dia e a hora da próxima
+    if(!jn.dentro && !novo){ px.textContent = jn.txt; px.title = 'O banco só procura planilha nova no horário de Configurações > Tempos de atualização. O painel continua conferindo a cada '+ATU.dashboard+' min (caso alguém use Procurar planilha agora).'; }
+    else px.textContent = (novo ? 'carga nova recebida às '+vpHora(VH.novaEm)+' · ' : 'atualiza sozinho a cada '+(ATU.dashboard >= 60 ? (ATU.dashboard/60)+'h' : ATU.dashboard+' min')+' · ')+'próxima busca em '+(falta >= 3600 ? Math.floor(falta/3600)+'h'+String(Math.floor(falta%3600/60)).padStart(2,'0') : Math.floor(falta/60)+':'+String(falta%60).padStart(2,'0'));
   }
   if(falta<=0) vpChecar(false);
   // passou da meia-noite com a tela aberta: busca o novo dia
