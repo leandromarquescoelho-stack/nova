@@ -1037,7 +1037,7 @@ table.mr-dt{width:100%; border-collapse:collapse; font-size:12px;}
 .mrs-k span{display:block; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted);}
 .mrs-k b{display:block; font-family:'Sora',sans-serif; font-size:17px; margin-top:3px;} .mrs-k i{display:block; font-style:normal; font-size:11px; color:var(--text-2); margin-top:2px;}
 .mrs-res{border-left:3px solid var(--vx-gr); background:var(--surface-2); padding:8px 12px; border-radius:6px; font-size:12.5px; margin-bottom:6px;}
-.mrs-h{font-size:14px; margin:16px 0 2px; display:flex; align-items:center; gap:10px;} .mrs-cp{font:600 11.5px Manrope,sans-serif; padding:3px 10px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-2); cursor:pointer;} .mrs-cp:hover{color:var(--accent); border-color:var(--accent);} .mrs-cp.ok{color:var(--vx-gr); border-color:var(--vx-gr);} .mrs-d{font-size:11.5px; color:var(--text-2); margin:0 0 6px;}
+.mrs-h{font-size:14px; margin:16px 0 2px; display:flex; align-items:center; gap:10px;} .mrs-cp{font:600 11.5px Manrope,sans-serif; padding:3px 10px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-2); cursor:pointer;} .mrs-cp:hover{color:var(--accent); border-color:var(--accent);} .mrs-cp.ok{color:var(--vx-gr); border-color:var(--vx-gr);} .mrs-cp-tudo{margin-left:auto; margin-right:8px; height:32px; align-self:center;} .mrs-d{font-size:11.5px; color:var(--text-2); margin:0 0 6px;}
 .mrs-tw{overflow-x:auto;} .mrs-t td:first-child{white-space:normal; min-width:180px;} .mrs-pn{display:block; font-size:10.5px; color:var(--text-muted); font-family:'JetBrains Mono',monospace;}
 .mrs-pn em{font-style:normal; color:var(--vx-am); font-family:inherit;} .mrs-t tr.mrs-novo td{background:rgba(255,184,0,.06);}
 .mrs-t td.mrs-pr{white-space:normal; font-family:inherit; font-size:11px; color:var(--text-2); text-align:left; min-width:200px;}
@@ -7507,7 +7507,8 @@ function mrSugAbrir(vid, cod){
   rpcMemo('bi_maratona_sugestao', {f:f, p_mes:MR.d.mes, p_vend:vid, p_cod:cod}).then(function(d){
     if(!ov.isConnected) return;
     b.innerHTML = st + mrSugHtml(d || {}, x, D);
-    b.addEventListener('click', function(e){ var c = e.target.closest('[data-mrs-copy]'); if(c) mrSugCopiar(d || {}, x, v, c.getAttribute('data-mrs-copy'), c); });
+    ov.addEventListener('click', function(e){ var c = e.target.closest('[data-mrs-copy]'); if(c) mrSugCopiar(d || {}, x, v, c.getAttribute('data-mrs-copy'), c, D); });
+    var xx = ov.querySelector('.cx-x'); if(xx && !ov.querySelector('.mrs-cp-tudo')) xx.insertAdjacentHTML('beforebegin', '<button type="button" class="mrs-cp mrs-cp-tudo" data-mrs-copy="t" title="Copia tudo o que está na tela (título, números, o que vender e para quem oferecer), formatado para WhatsApp, e-mail e Excel">&#10697; Copiar tudo</button>');
   }).catch(function(e){
     if(!ov.isConnected) return;
     var falta = /bi_maratona_sugestao|schema cache|does not exist|Could not find/i.test(String(e && (e.message||e)));
@@ -7516,7 +7517,7 @@ function mrSugAbrir(vid, cod){
 }
 // copiar "O que vender" / "Para quem oferecer": texto com negrito do WhatsApp (*...*) e, junto, uma tabela HTML para e-mail e Excel
 var MRS_MAX = 10;   // "Para quem oferecer": até 10 clientes em cada lista, para não ficar extenso
-function mrSugCopiar(d, x, v, tipo, bt){
+function mrSugCopiar(d, x, v, tipo, bt, D){
   function un(n){ n = +n||0; return n.toLocaleString('pt-BR', {maximumFractionDigits: n < 10 && n % 1 ? 1 : 0}); }
   function nomeP(r){ var nm = String(r[2] || r[1] || '—'), pn = r[1] ? String(r[1]) : ''; if(pn && nm.indexOf(pn)===0) nm = nm.slice(pn.length).replace(/^\s*[-–]\s*/, '') || nm; return [nm, pn]; }
   function prods(l){ return (l || []).map(function(t){ return String(t).replace(/^\d[\w.\/]*\s+-\s+/, ''); }).join(' · '); }
@@ -7529,12 +7530,20 @@ function mrSugCopiar(d, x, v, tipo, bt){
     txt += '\n\n*'+tit+'*' + (linhas.length ? '' : '\n(nenhum)');
     linhas.forEach(function(l, i){ txt += '\n'+(i+1)+'. '+linhaTxt(l); });
   }
-  if(tipo==='o'){
+  var kp = null;
+  if(tipo==='t'){   // tudo: título da tela, números da categoria e as duas partes
+    kp = [['Meta', fmtMoney(x.meta)], ['Vendido', fmtMoney(x.vend)+' ('+mrPct(x.pct)+' atingido)'],
+          x.ok ? ['Situação', 'batida · +'+x.pts+' pontos'] : ['Falta', fmtMoney(x.falta)+(D && D.resta ? ' · '+fmtMoney(x.falta/D.resta)+' por dia útil ('+D.resta+' restantes)' : '')],
+          ['No ritmo', x.meta ? mrPct(x.proj/x.meta) : '–']];
+    txt += '\n\n' + kp.map(function(k){ return '*'+k[0]+':* '+k[1]; }).join('\n');
+  }
+  if(tipo==='o' || tipo==='t'){
     var pr = d.produtos || [];
     sec('O que vender (unidades no atacado, 5 meses)', ['Produto','Código','Atacado 5 meses (un)','Você 5 meses (un)','Você no mês (un)','Estoque sua loja','Estoque total'],
       pr.map(function(r){ var n = nomeP(r); return [n[0], n[1], un(r[3]), un(r[6]), un(r[7]), un(r[9]), un(r[8])]; }),
       function(l){ return '*'+l[0]+'*'+(l[1] ? ' ('+l[1]+')' : '')+' — '+l[2]+' un no atacado · você '+l[3]+' un'+(+String(l[3]).replace(/\D/g,'') ? '' : ' (ainda não vende)')+' · estoque loja '+l[5]; });
-  } else {
+  }
+  if(tipo==='p' || tipo==='t'){
     var rc = (d.recompra || []).slice(0, MRS_MAX), ia = (d.inativos || []).slice(0, MRS_MAX);
     sec('Sua carteira abaixo da média (unidades)', ['Cliente','Média por mês (un)','Neste mês (un)','Potencial (un)','Comprou em','Costuma comprar'],
       rc.map(function(r){ return [String(r[1]||''), un(r[3]), un(r[4]), un(Math.max(0, (+r[3]||0) - (+r[4]||0))), r[5]+' de 5 meses', prods(r[7])]; }),
@@ -7546,6 +7555,7 @@ function mrSugCopiar(d, x, v, tipo, bt){
   txt = cab + txt;
   var th = 'style="text-align:left;padding:4px 8px;border:1px solid #ccc;background:#f1f3f5;font-weight:700"', td = 'style="padding:4px 8px;border:1px solid #ccc"';
   var html = '<div style="font-family:Arial,sans-serif;font-size:12px"><p><b>Maratona '+escapeHtml(mt+' · '+x.nome)+'</b> ('+x.pts+' pontos)<br>'+escapeHtml(v.nome+(v.loja ? ' · '+v.loja : ''))+'</p>' +
+    (kp ? '<table style="border-collapse:collapse;margin-bottom:8px"><tr>'+kp.map(function(k){ return '<th '+th+'>'+escapeHtml(k[0])+'</th>'; }).join('')+'</tr><tr>'+kp.map(function(k){ return '<td '+td+'>'+escapeHtml(k[1])+'</td>'; }).join('')+'</tr></table>' : '') +
     secs.map(function(sc){ return '<p><b>'+escapeHtml(sc.tit)+'</b></p>' + (sc.linhas.length ? '<table style="border-collapse:collapse"><tr>'+sc.cols.map(function(c){ return '<th '+th+'>'+escapeHtml(c)+'</th>'; }).join('')+'</tr>' +
       sc.linhas.map(function(l){ return '<tr>'+l.map(function(c){ return '<td '+td+'>'+escapeHtml(String(c))+'</td>'; }).join('')+'</tr>'; }).join('')+'</table>' : '<p>(nenhum)</p>'); }).join('') + '</div>';
   function ok(){ toast('Copiado. Cole no WhatsApp, no e-mail ou no Excel.'); bt.classList.add('ok'); setTimeout(function(){ bt.classList.remove('ok'); }, 1200); }
