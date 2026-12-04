@@ -1037,7 +1037,7 @@ table.mr-dt{width:100%; border-collapse:collapse; font-size:12px;}
 .mrs-k span{display:block; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted);}
 .mrs-k b{display:block; font-family:'Sora',sans-serif; font-size:17px; margin-top:3px;} .mrs-k i{display:block; font-style:normal; font-size:11px; color:var(--text-2); margin-top:2px;}
 .mrs-res{border-left:3px solid var(--vx-gr); background:var(--surface-2); padding:8px 12px; border-radius:6px; font-size:12.5px; margin-bottom:6px;}
-.mrs-h{font-size:14px; margin:16px 0 2px;} .mrs-d{font-size:11.5px; color:var(--text-2); margin:0 0 6px;}
+.mrs-h{font-size:14px; margin:16px 0 2px; display:flex; align-items:center; gap:10px;} .mrs-cp{font:600 11.5px Manrope,sans-serif; padding:3px 10px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-2); cursor:pointer;} .mrs-cp:hover{color:var(--accent); border-color:var(--accent);} .mrs-cp.ok{color:var(--vx-gr); border-color:var(--vx-gr);} .mrs-d{font-size:11.5px; color:var(--text-2); margin:0 0 6px;}
 .mrs-tw{overflow-x:auto;} .mrs-t td:first-child{white-space:normal; min-width:180px;} .mrs-pn{display:block; font-size:10.5px; color:var(--text-muted); font-family:'JetBrains Mono',monospace;}
 .mrs-pn em{font-style:normal; color:var(--vx-am); font-family:inherit;} .mrs-t tr.mrs-novo td{background:rgba(255,184,0,.06);}
 .mrs-t td.mrs-pr{white-space:normal; font-family:inherit; font-size:11px; color:var(--text-2); text-align:left; min-width:200px;}
@@ -7507,15 +7507,57 @@ function mrSugAbrir(vid, cod){
   rpcMemo('bi_maratona_sugestao', {f:f, p_mes:MR.d.mes, p_vend:vid, p_cod:cod}).then(function(d){
     if(!ov.isConnected) return;
     b.innerHTML = st + mrSugHtml(d || {}, x, D);
+    b.addEventListener('click', function(e){ var c = e.target.closest('[data-mrs-copy]'); if(c) mrSugCopiar(d || {}, x, v, c.getAttribute('data-mrs-copy'), c); });
   }).catch(function(e){
     if(!ov.isConnected) return;
     var falta = /bi_maratona_sugestao|schema cache|does not exist|Could not find/i.test(String(e && (e.message||e)));
     b.innerHTML = st + '<p class="note-muted">'+(falta ? 'A sugestão ainda não foi liberada no banco (falta rodar o SQL novo).' : 'Não foi possível buscar a sugestão agora. Tente de novo.')+'</p>';
   });
 }
+// copiar "O que vender" / "Para quem oferecer": texto com negrito do WhatsApp (*...*) e, junto, uma tabela HTML para e-mail e Excel
+var MRS_MAX = 10;   // "Para quem oferecer": até 10 clientes em cada lista, para não ficar extenso
+function mrSugCopiar(d, x, v, tipo, bt){
+  function un(n){ n = +n||0; return n.toLocaleString('pt-BR', {maximumFractionDigits: n < 10 && n % 1 ? 1 : 0}); }
+  function nomeP(r){ var nm = String(r[2] || r[1] || '—'), pn = r[1] ? String(r[1]) : ''; if(pn && nm.indexOf(pn)===0) nm = nm.slice(pn.length).replace(/^\s*[-–]\s*/, '') || nm; return [nm, pn]; }
+  function prods(l){ return (l || []).map(function(t){ return String(t).replace(/^\d[\w.\/]*\s+-\s+/, ''); }).join(' · '); }
+  function dt(s){ return s ? String(s).slice(0,10).split('-').reverse().join('/') : '–'; }
+  var mz = d.mes || MR.d.mes, mt = String(mz%100).padStart(2,'0')+'/'+(2000+Math.floor(mz/100));
+  var cab = '*Maratona '+mt+' · '+x.nome+'* ('+x.pts+' pontos)\n'+v.nome+(v.loja ? ' · '+v.loja : '');
+  var txt = '', secs = [];
+  function sec(tit, cols, linhas, linhaTxt){
+    secs.push({tit:tit, cols:cols, linhas:linhas});
+    txt += '\n\n*'+tit+'*' + (linhas.length ? '' : '\n(nenhum)');
+    linhas.forEach(function(l, i){ txt += '\n'+(i+1)+'. '+linhaTxt(l); });
+  }
+  if(tipo==='o'){
+    var pr = d.produtos || [];
+    sec('O que vender (unidades no atacado, 5 meses)', ['Produto','Código','Atacado 5 meses (un)','Você 5 meses (un)','Você no mês (un)','Estoque sua loja','Estoque total'],
+      pr.map(function(r){ var n = nomeP(r); return [n[0], n[1], un(r[3]), un(r[6]), un(r[7]), un(r[9]), un(r[8])]; }),
+      function(l){ return '*'+l[0]+'*'+(l[1] ? ' ('+l[1]+')' : '')+' — '+l[2]+' un no atacado · você '+l[3]+' un'+(+String(l[3]).replace(/\D/g,'') ? '' : ' (ainda não vende)')+' · estoque loja '+l[5]; });
+  } else {
+    var rc = (d.recompra || []).slice(0, MRS_MAX), ia = (d.inativos || []).slice(0, MRS_MAX);
+    sec('Sua carteira abaixo da média (unidades)', ['Cliente','Média por mês (un)','Neste mês (un)','Potencial (un)','Comprou em','Costuma comprar'],
+      rc.map(function(r){ return [String(r[1]||''), un(r[3]), un(r[4]), un(Math.max(0, (+r[3]||0) - (+r[4]||0))), r[5]+' de 5 meses', prods(r[7])]; }),
+      function(l){ return '*'+l[0]+'* — média '+l[1]+' un/mês · neste mês '+l[2]+' · potencial '+l[3]+' un'+(l[5] ? ' · costuma: '+l[5] : ''); });
+    sec('Sem compra há mais de 90 dias (compraram a categoria)', ['Cliente','Cidade','Carteira de','Última compra','Comprou da categoria (un, 6 meses)','Costumava comprar'],
+      ia.map(function(r){ return [String(r[1]||''), String(r[5]||'—'), String(r[6]||'—'), dt(r[4]), un(r[3]), prods(r[7])]; }),
+      function(l){ return '*'+l[0]+'* ('+l[1]+') — última compra '+l[3]+' · '+l[4]+' un da categoria · carteira '+l[2]+(l[5] ? ' · costumava: '+l[5] : ''); });
+  }
+  txt = cab + txt;
+  var th = 'style="text-align:left;padding:4px 8px;border:1px solid #ccc;background:#f1f3f5;font-weight:700"', td = 'style="padding:4px 8px;border:1px solid #ccc"';
+  var html = '<div style="font-family:Arial,sans-serif;font-size:12px"><p><b>Maratona '+escapeHtml(mt+' · '+x.nome)+'</b> ('+x.pts+' pontos)<br>'+escapeHtml(v.nome+(v.loja ? ' · '+v.loja : ''))+'</p>' +
+    secs.map(function(sc){ return '<p><b>'+escapeHtml(sc.tit)+'</b></p>' + (sc.linhas.length ? '<table style="border-collapse:collapse"><tr>'+sc.cols.map(function(c){ return '<th '+th+'>'+escapeHtml(c)+'</th>'; }).join('')+'</tr>' +
+      sc.linhas.map(function(l){ return '<tr>'+l.map(function(c){ return '<td '+td+'>'+escapeHtml(String(c))+'</td>'; }).join('')+'</tr>'; }).join('')+'</table>' : '<p>(nenhum)</p>'); }).join('') + '</div>';
+  function ok(){ toast('Copiado. Cole no WhatsApp, no e-mail ou no Excel.'); bt.classList.add('ok'); setTimeout(function(){ bt.classList.remove('ok'); }, 1200); }
+  function velho(){ var a = document.createElement('textarea'); a.value = txt; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); var r = false; try{ r = document.execCommand('copy'); }catch(e){} a.remove(); r ? ok() : toast('Não foi possível copiar.'); }
+  if(navigator.clipboard && window.ClipboardItem && window.isSecureContext)
+    navigator.clipboard.write([new ClipboardItem({'text/plain': new Blob([txt], {type:'text/plain'}), 'text/html': new Blob([html], {type:'text/html'})})]).then(ok, function(){ navigator.clipboard.writeText(txt).then(ok, velho); });
+  else if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok, velho);
+  else velho();
+}
 function mrSugHtml(d, x, D){
   if(d.v!==2) return '<p class="note-muted">A sugestão em quantidades ainda não foi liberada no banco (falta rodar o SQL novo da Maratona).</p>';
-  var pr = d.produtos || [], rc = d.recompra || [], ia = d.inativos || [];
+  var pr = d.produtos || [], rc = (d.recompra || []).slice(0, MRS_MAX), ia = (d.inativos || []).slice(0, MRS_MAX);
   function un(n){ n = +n||0; return n.toLocaleString('pt-BR', {maximumFractionDigits: n < 10 && n % 1 ? 1 : 0}); }
   function prods(l){ return escapeHtml((l || []).map(function(t){ return String(t).replace(/^\d[\w.\/]*\s+-\s+/, ''); }).join(' · ')); }
   var pot = rc.reduce(function(a, r){ return a + Math.max(0, (+r[3]||0) - (+r[4]||0)); }, 0);
@@ -7541,8 +7583,8 @@ function mrSugHtml(d, x, D){
       return '<tr><td><b>'+escapeHtml(String(r[1]||''))+'</b></td><td>'+escapeHtml(String(r[5]||'—'))+'</td><td>'+escapeHtml(String(r[6]||'—'))+'</td><td>'+u+'</td><td>'+un(r[3])+'</td><td class="mrs-pr">'+prods(r[7])+'</td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="note-muted">Nenhum cliente da sua loja sem compra há mais de 90 dias comprou esta categoria nos últimos 6 meses.</p>';
   return res +
-    '<h3 class="mrs-h">O que vender</h3><p class="mrs-d">Os produtos da categoria com mais unidades vendidas no atacado nos 5 meses fechados, primeiro os que têm estoque e são comprados por vários clientes. Em destaque, os que você ainda não vende; estoque em vermelho quando sua loja não tem.</p>' + tp +
-    '<h3 class="mrs-h">Para quem oferecer</h3><p class="mrs-d"><b>Sua carteira:</b> clientes da sua carteira que compram esta categoria (com qualquer vendedor) e neste mês ainda estão abaixo da média deles em unidades.</p>' + tr +
+    '<h3 class="mrs-h">O que vender<button type="button" class="mrs-cp" data-mrs-copy="o" title="Copia a lista formatada: cola bem no WhatsApp, no e-mail e no Excel">&#10697; Copiar</button></h3><p class="mrs-d">Os produtos da categoria com mais unidades vendidas no atacado nos 5 meses fechados, primeiro os que têm estoque e são comprados por vários clientes. Em destaque, os que você ainda não vende; estoque em vermelho quando sua loja não tem.</p>' + tp +
+    '<h3 class="mrs-h">Para quem oferecer<button type="button" class="mrs-cp" data-mrs-copy="p" title="Copia a lista formatada: cola bem no WhatsApp, no e-mail e no Excel">&#10697; Copiar</button></h3><p class="mrs-d"><b>Sua carteira:</b> clientes da sua carteira que compram esta categoria (com qualquer vendedor) e neste mês ainda estão abaixo da média deles em unidades.</p>' + tr +
     '<p class="mrs-d" style="margin-top:14px;"><b>Sem compra há mais de 90 dias:</b> clientes da sua loja, fora da sua carteira, que não compram nada há mais de 90 dias e compraram esta categoria nos últimos 6 meses. Os que mais compraram em unidades primeiro.</p>' + ti;
 }
 function mrLigar(){
