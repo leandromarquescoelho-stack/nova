@@ -443,6 +443,8 @@ svg text{font-family:'Manrope', sans-serif;}
 /* aguarde: NOVA e gravata paradas; só o ícone redondo gira em torno do próprio centro */
 #loadOverlay{ position:fixed; inset:0; z-index:9000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
   background:rgba(8,10,14,.8); opacity:0; visibility:hidden; transition:none; pointer-events:none; }   /* sem desfoque (pesado em tela grande) e some na hora */
+#loadOverlay{ background:rgba(8,12,20,.45); }   /* mesmo aviso das guias Vendedores e Relatórios (sem desfoque: pesado nas TVs) */
+:root[data-theme="light"] #loadOverlay{ background:rgba(241,245,249,.35); }
 #loadOverlay.on{ opacity:1; visibility:visible; pointer-events:auto; transition:opacity .2s; }
 .lo-logo{ position:relative; width:260px; aspect-ratio:480/58; }
 .lo-logo .c1, .lo-logo .c2{ position:absolute; top:0; height:100%; overflow:hidden; }   /* recorte por overflow (as TVs não aplicam clip-path em imagem) */
@@ -11386,7 +11388,6 @@ function carregando(on){
   var ov = document.getElementById('loadOverlay'); if(!ov) return;
   clearTimeout(LOAD_TIMER);
   if(on){
-    Array.prototype.forEach.call(ov.querySelectorAll('img'), function(im){ if(!im.getAttribute('src')) im.src = LOGO_PDF; });
     // Vendedores e Relatórios têm o próprio aviso ("Preparando o relatório"): lá o véu com o logo não aparece
     LOAD_TIMER = setTimeout(function(){ if(app.hasAttribute('data-carregando') && state.currentView!=='vendedores' && state.currentView!=='relatorios') ov.classList.add('on'); }, 1200);   // só quando a busca realmente demora; antes disso basta o botão Atualizar girando
   } else ov.classList.remove('on');
@@ -18259,7 +18260,6 @@ document.getElementById('forgotBtn').addEventListener('click', async function(){
   <div class="ia-rodape">Respostas geradas por IA consultando o banco. Confira os números importantes no painel.</div>
 </div>
 <div id="loadOverlay" role="status" aria-live="polite" aria-label="Aguarde, processando os filtros">
-  <div class="lo-logo"><div class="c1"><img alt=""></div><div class="c2"><img alt=""></div></div>
-  <div class="lo-txt">Aguarde<i>.</i><i>.</i><i>.</i></div>
+  <div class="vs-card"><span class="vs-spin"></span>Preparando o relatório. Aguarde<span class="vs-dots"><i>.</i><i>.</i><i>.</i></span></div>
 </div>
 </body></html>
