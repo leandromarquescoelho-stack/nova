@@ -3750,6 +3750,7 @@ body.cx-on{overflow:hidden;}
 
       <!-- ============ RELATÓRIOS ============ -->
       <section class="view-panel" data-view-panel="relatorios" style="display:none;">
+        <div class="vend-status" id="rlStatus" hidden role="status" aria-live="polite"><div class="vs-card"><span class="vs-spin"></span>Preparando o relatório. Aguarde<span class="vs-dots"><i>.</i><i>.</i><i>.</i></span></div></div>
         <div class="rl-wrap">
           <details class="panel rl-campos-box" data-rl-zona="campos" open>
             <summary><h2>Campos</h2><span class="psub">Arraste para os eixos ou toque para adicionar</span></summary>
@@ -8417,6 +8418,7 @@ function rlPopAplicar(tipo){
   }
   RL.salvo = null; rlPopFecha(); renderRelatorio();
 }
+function rlStatus(){ var el = document.getElementById('rlStatus'); if(el) el.hidden = !(state.currentView==='relatorios' && RL.carregando); }
 function renderRelatorio(){
   var pn = document.querySelector('[data-view-panel="relatorios"]'); if(!pn) return;
   rlMontarCampos(); rlMontarConfig(); rlZonaFiltros(); rlGuarda(); setTimeout(rlAjustaCampos, 0);
@@ -8431,14 +8433,14 @@ function renderRelatorio(){
     var dias = (new Date(per.fim+'T12:00:00') - new Date(per.ini+'T12:00:00'))/864e5;
     if(dias > 400){ RL.d = null; RL.erro = 'Por dia, o período pode ter no máximo 13 meses. Use Semana ou Mês, ou encurte o período no topo.'; desenharRelatorio(); return; }
   }
-  var meu = ++RL.req; RL.carregando = true; RL.erro = null; desenharRelatorio();
+  var meu = ++RL.req; RL.carregando = true; RL.erro = null; desenharRelatorio(); rlStatus();
   rpcMemo('bi_relatorio', {f:rlFiltros(), per:per, cfg:Object.assign({cont:cont}, cfg)}).then(function(d){
     if(meu!==RL.req) return;
-    RL.d = d; RL.chave = base; RL.per = per; RL.carregando = false;
+    RL.d = d; RL.chave = base; RL.per = per; RL.carregando = false; rlStatus();
     if(state.currentView==='relatorios') desenharRelatorio();
   }).catch(function(e){
     if(meu!==RL.req) return;
-    RL.carregando = false; RL.d = null; RL.chave = null;
+    RL.carregando = false; RL.d = null; RL.chave = null; rlStatus();
     var msg = String(e && (e.message||e));
     RL.erro = /bi_relatorio|schema cache|does not exist|Could not find/i.test(msg) ? 'A consulta de relatórios ainda não foi liberada no banco. Falta rodar o SQL da aba Relatórios.'
       : (/13 meses/.test(msg) ? 'Por dia, o período pode ter no máximo 13 meses. Use Semana ou Mês.' : 'Não foi possível montar o relatório agora. Tente de novo.');
@@ -8574,7 +8576,7 @@ function desenharRelatorio(){
     return;
   }
   if(RL.erro){ box.innerHTML = '<div class="rl-vazio"><span>'+RL.erro+'</span></div>'; return; }
-  if(RL.carregando && !RL.d){ box.innerHTML = '<p class="note-muted status-txt">Montando o relatório…</p>'; return; }
+  if(RL.carregando && !RL.d){ box.innerHTML = '<div class="rl-vazio"></div>'; return; }
   var D = rlMontarDados();
   box.classList.toggle('carregando', !!RL.carregando);
   if(!D || !D.xs.length || !RL.d.dados.length){ box.innerHTML = '<div class="rl-vazio"><span>Sem vendas com esta combinação de filtros e período.</span></div>'; return; }
@@ -11385,7 +11387,8 @@ function carregando(on){
   clearTimeout(LOAD_TIMER);
   if(on){
     Array.prototype.forEach.call(ov.querySelectorAll('img'), function(im){ if(!im.getAttribute('src')) im.src = LOGO_PDF; });
-    LOAD_TIMER = setTimeout(function(){ if(app.hasAttribute('data-carregando')) ov.classList.add('on'); }, 1200);   // só quando a busca realmente demora; antes disso basta o botão Atualizar girando
+    // Vendedores e Relatórios têm o próprio aviso ("Preparando o relatório"): lá o véu com o logo não aparece
+    LOAD_TIMER = setTimeout(function(){ if(app.hasAttribute('data-carregando') && state.currentView!=='vendedores' && state.currentView!=='relatorios') ov.classList.add('on'); }, 1200);   // só quando a busca realmente demora; antes disso basta o botão Atualizar girando
   } else ov.classList.remove('on');
 }
 /* ============================================================
@@ -16005,6 +16008,8 @@ function bindEvents(){
     }
     if(view==='planejamento'){ renderPlanejamento(); }
     if(view==='relatorios'){ renderRelatorio(); } else if(typeof rlPopFecha==='function') rlPopFecha();
+    if(typeof rlStatus==='function') rlStatus();
+    if(view==='vendedores' || view==='relatorios'){ var lov = document.getElementById('loadOverlay'); if(lov) lov.classList.remove('on'); }
     if(view==='gm'){ renderCampanhas(); }
     if(view==='concorrencia'){ renderConcorrencia(); }
     if(view==='precos'){ renderPrecos(); }
