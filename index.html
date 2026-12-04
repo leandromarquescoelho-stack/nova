@@ -79,10 +79,15 @@
 .ia-ult div span{ color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (max-width:640px){ .ia-ult div{ grid-template-columns:1fr; gap:1px; } }
 /* ---- Relatórios (gráfico arrastar e soltar) ---- */
-.rl-wrap{ display:grid; grid-template-columns:250px minmax(0,1fr); gap:14px; align-items:start; }
+.rl-wrap{ display:grid; grid-template-columns:215px minmax(0,1fr); gap:12px; align-items:start; }
+.rl-ico{ width:28px; padding:0!important; font-size:14px!important; }
+.rl-acoes .rl-sel{ max-width:150px; }
+.rl-opc .rl-tg{ border-color:transparent; background:none; padding:0 4px; }
+.rl-res{ padding:12px 14px!important; } .rl-res > .panel-head{ margin-bottom:6px; } .rl-res > .panel-head h2{ font-size:15px; }
+.rl-res .rl-det{ margin-top:6px; padding-top:4px; } .rl-leg{ margin-top:4px; }
 .rl-campos-box{ position:sticky; top:76px; max-height:calc(100vh - 92px); overflow:auto; scrollbar-width:thin; padding:12px!important; }
 .rl-campos-box summary{ list-style:none; cursor:default; margin-bottom:8px; } .rl-campos-box summary::-webkit-details-marker{ display:none; }
-.rl-campos-box summary h2{ font-size:13px; } .rl-campos-box summary .psub{ display:block; font-size:10.5px; color:var(--text-muted); margin-top:1px; line-height:1.3; }
+.rl-campos-box summary h2{ font-size:13px; } .rl-campos-box summary .psub{ display:none; font-size:10.5px; color:var(--text-muted); margin-top:1px; line-height:1.3; }
 .rl-busca{ width:100%; height:28px; padding:0 9px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:12px; margin-bottom:2px; box-sizing:border-box; }
 .rl-busca:focus{ outline:none; border-color:var(--accent); }
 .rl-gt{ font-size:9.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); margin:8px 0 4px; }
@@ -165,7 +170,7 @@ body.rl-cheia-on{ overflow:hidden; }
 @media (max-width:720px){ .rl-tbl td:first-child{ max-width:150px; } }
 .rl-tbl tfoot td{ font-weight:800; border-top:1.5px solid var(--border-strong); position:sticky; bottom:0; background:var(--surface-2); }
 .rl-tbl tbody tr:hover td{ background:rgba(34,211,238,.05); }
-@media (max-width:980px){ .rl-wrap{ grid-template-columns:minmax(0,1fr); } .rl-campos-box{ position:static; max-height:none; } .rl-campos-box summary{ cursor:pointer; } .rl-campos-box summary h2::after{ content:' ▾'; color:var(--text-muted); font-size:11px; } #rlCampos{ max-height:240px; overflow:auto; } }
+@media (max-width:980px){ .rl-wrap{ grid-template-columns:minmax(0,1fr); } .rl-campos-box summary .psub{ display:block; } .rl-campos-box{ position:static; max-height:none; } .rl-campos-box summary{ cursor:pointer; } .rl-campos-box summary h2::after{ content:' ▾'; color:var(--text-muted); font-size:11px; } #rlCampos{ max-height:240px; overflow:auto; } }
 @media (max-width:720px){ .rl-zonas{ grid-template-columns:1fr; gap:6px; } .rl-zona .rl-zt{ min-width:58px; } .rl-tipos{ width:100%; justify-content:space-between; } .rl-tipos button{ flex:1 1 0; justify-content:center; height:32px; } .rl-tipos button[aria-pressed="true"] span{ display:none; } .rl-acoes{ margin-left:0; width:100%; } .rl-acoes .rl-sel{ flex:1; max-width:none; } .rl-salvar{ max-width:none; } .rl-wrap.rl-cheia{ grid-template-columns:minmax(0,1fr); } }
 </style>
 <title>Nova Chevrolet BI</title>
@@ -3739,8 +3744,8 @@ body.cx-on{overflow:hidden;}
                 <div class="rl-acoes">
                   <select id="rlModelos" class="rl-sel" aria-label="Modelos e relatórios salvos"></select>
                   <button type="button" id="rlApagar" class="rl-mini" hidden title="Apagar este relatório salvo">Apagar</button>
-                  <button type="button" id="rlSalvarAbre" class="rl-mini" title="Salvar este relatório neste navegador">Salvar</button>
-                  <button type="button" id="rlLimpar" class="rl-mini" title="Tirar todos os campos do gráfico">Limpar</button>
+                  <button type="button" id="rlSalvarAbre" class="rl-mini rl-ico" title="Salvar este relatório neste navegador" aria-label="Salvar relatório">&#9734;</button>
+                  <button type="button" id="rlLimpar" class="rl-mini rl-ico" title="Limpar: tira todos os campos do gráfico" aria-label="Limpar gráfico">&#8634;</button>
                 </div>
               </div>
               <div class="rl-salvar" id="rlSalvarBox" hidden><input type="text" id="rlNome" maxlength="60" placeholder="Nome do relatório" aria-label="Nome do relatório"><button type="button" id="rlSalvar">Salvar</button></div>
@@ -8441,9 +8446,18 @@ function rlEscala(mx, mn){
   for(var t = lo; t <= hi+passo/2; t += passo) ticks.push(t);
   return {lo:lo, hi:hi, ticks:ticks};
 }
+// altura que cabe na tela: do topo do gráfico até o fim da janela, tirando legenda e "Detalhes" (celular usa altura fixa)
+function rlAltura(nLeg, W){
+  var g = document.getElementById('rlGraf'), w = g && g.closest('.rl-wrap'); if(!g) return null;
+  var cheia = w.classList.contains('rl-cheia');
+  if(W < 560 || (window.matchMedia('(max-width:980px)').matches && !cheia)) return null;
+  var top = g.getBoundingClientRect().top + (cheia ? w.scrollTop : window.scrollY);
+  var leg = nLeg > 1 ? Math.ceil(nLeg*150/W)*22 + 8 : 0;
+  return Math.max(180, Math.min(cheia ? 900 : 560, Math.floor(window.innerHeight - top - leg - 40 - 16)));
+}
 function rlCartesiano(D, vis, W){
-  var n = D.xs.length, mob = W < 560, cheia = !!document.querySelector('.rl-wrap.rl-cheia');
-  var H = mob ? 260 : (cheia ? Math.max(330, Math.min(620, window.innerHeight - 330)) : 330);
+  var n = D.xs.length, mob = W < 560, cabe = rlAltura(D.series.length, W);
+  var H = cabe || (mob ? 260 : 330);
   var temDir = vis.some(function(s){ return s.dir; });
   var pl = 58, pr = temDir ? 54 : 14, pt = 16, rotGira = n > (mob ? 6 : 14), pb = rotGira ? 62 : 28;
   var iw = W-pl-pr, ih = H-pt-pb, bw = iw/n;
@@ -8510,6 +8524,7 @@ function rlCartesiano(D, vis, W){
 }
 function rlBarras(D, vis, W){
   var n = D.xs.length, mob = W < 560, pl = mob ? 110 : 190, pr = 70, pt = 6, row = Math.max(18, Math.min(30, 12 + 8*vis.length));
+  var cabe = rlAltura(D.series.length, W); if(cabe) row = Math.max(13, Math.min(row, Math.floor((cabe-12)/Math.max(1, n))));
   var esq = vis.filter(function(s){ return !s.dir; }), dir = vis.filter(function(s){ return s.dir; });
   var pilha = !!RL.s && esq.length>1, H = pt + n*row + 6, iw = W-pl-pr;
   var mx = 0, mn = 0;
@@ -8537,7 +8552,7 @@ function rlRosca(D, W){
   var fat = D.xs.map(function(kx, i){ return {i:i, v: rlVal(rlSoma(D.porX[kx]), m)||0}; }).filter(function(p){ return p.v>0; });
   if(!rlEhTempo(RL.d.x) && RL.ord==='valor') fat.sort(function(a, b){ return (D.xs[a.i]==='∅') - (D.xs[b.i]==='∅') || b.v-a.v; });
   var tot = fat.reduce(function(a, p){ return a+p.v; }, 0); if(!tot) return '<div class="rl-vazio"><span>Sem valores positivos para mostrar.</span></div>';
-  var mob = W < 560, R = mob ? 92 : 120, r = R*0.6, cx = R+10, cy = R+10, a0 = -Math.PI/2, out = '', leg = '';
+  var cabe = rlAltura(1, W), mob = W < 560, R = cabe ? Math.max(70, Math.min(150, Math.floor((cabe-20)/2))) : (mob ? 92 : 120), r = R*0.6, cx = R+10, cy = R+10, a0 = -Math.PI/2, out = '', leg = '';
   fat.forEach(function(p, j){
     var a1 = a0 + p.v/tot*Math.PI*2, cor = D.xs[p.i]==='∅' ? 'var(--cat-c)' : RL_CORES[j % RL_CORES.length], big = a1-a0 > Math.PI ? 1 : 0;
     var P = function(a, rr){ return (cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1); };
