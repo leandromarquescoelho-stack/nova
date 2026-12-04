@@ -80,17 +80,17 @@
 @media (max-width:640px){ .ia-ult div{ grid-template-columns:1fr; gap:1px; } }
 /* ---- Relatórios (gráfico arrastar e soltar) ---- */
 .rl-wrap{ display:grid; grid-template-columns:250px minmax(0,1fr); gap:14px; align-items:start; }
-.rl-campos-box{ position:sticky; top:84px; max-height:calc(100vh - 100px); overflow:auto; scrollbar-width:thin; }
-.rl-campos-box summary{ list-style:none; cursor:default; margin-bottom:10px; } .rl-campos-box summary::-webkit-details-marker{ display:none; }
-.rl-campos-box summary h2{ font-size:14px; } .rl-campos-box summary .psub{ display:block; font-size:11px; color:var(--text-muted); margin-top:2px; }
-.rl-busca{ width:100%; height:32px; padding:0 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:12.5px; margin-bottom:6px; box-sizing:border-box; }
+.rl-campos-box{ position:sticky; top:76px; max-height:calc(100vh - 92px); overflow:auto; scrollbar-width:thin; padding:12px!important; }
+.rl-campos-box summary{ list-style:none; cursor:default; margin-bottom:8px; } .rl-campos-box summary::-webkit-details-marker{ display:none; }
+.rl-campos-box summary h2{ font-size:13px; } .rl-campos-box summary .psub{ display:block; font-size:10.5px; color:var(--text-muted); margin-top:1px; line-height:1.3; }
+.rl-busca{ width:100%; height:28px; padding:0 9px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:12px; margin-bottom:2px; box-sizing:border-box; }
 .rl-busca:focus{ outline:none; border-color:var(--accent); }
-.rl-gt{ font-size:10.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); margin:10px 0 6px; }
-.rl-lista{ display:flex; flex-wrap:wrap; gap:5px; }
-.rl-chip{ display:inline-flex; align-items:center; gap:6px; max-width:100%; padding:5px 9px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font-size:12px; font-weight:600; cursor:grab; user-select:none; -webkit-user-select:none; touch-action:manipulation; transition:border-color .12s, background .12s; }
+.rl-gt{ font-size:9.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); margin:8px 0 4px; }
+.rl-lista{ display:flex; flex-wrap:wrap; gap:4px; }
+.rl-chip{ display:inline-flex; align-items:center; gap:4px; max-width:100%; padding:3px 7px; border-radius:6px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font-size:11.5px; font-weight:600; cursor:grab; user-select:none; -webkit-user-select:none; touch-action:manipulation; transition:border-color .12s, background .12s; }
 .rl-chip:hover, .rl-chip:focus-visible{ border-color:var(--accent); outline:none; }
 .rl-chip:active{ cursor:grabbing; }
-.rl-chip-ic{ font-size:10px; font-weight:800; color:var(--text-muted); font-family:'JetBrains Mono',monospace; min-width:14px; text-align:center; }
+.rl-chip-ic{ font-size:9px; font-weight:800; color:var(--text-muted); font-family:'JetBrains Mono',monospace; min-width:14px; text-align:center; }
 .rl-chip.rl-m .rl-chip-ic{ color:#34d399; } .rl-chip.rl-d .rl-chip-ic{ color:var(--accent); }
 .rl-chip-n{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .rl-chip.usado{ background:rgba(34,211,238,.12); border-color:rgba(34,211,238,.5); }
@@ -98,39 +98,44 @@
 .rl-chip.fantasma{ opacity:.4; }
 .rl-chip-x{ border:0; background:none; color:var(--text-muted); font-size:15px; line-height:1; cursor:pointer; padding:0 4px; border-radius:5px; }
 .rl-chip-x:hover{ color:#ef4444; }
-.rl-zonas{ display:grid; grid-template-columns:1fr 1fr 1.4fr; gap:10px; }
-.rl-zona{ border:1.5px dashed var(--border-strong); border-radius:10px; padding:8px 10px; min-height:62px; transition:border-color .12s, background .12s; }
-.rl-zt{ font-size:10.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px; }
-.rl-zc{ display:flex; flex-wrap:wrap; gap:5px; align-items:center; min-height:28px; }
-.rl-dica{ font-size:11.5px; color:var(--text-muted); } .rl-dica-p{ opacity:.7; }
+.rl-zonas{ display:grid; grid-template-columns:1fr 1fr 1.5fr; gap:8px; }
+.rl-zona{ display:flex; align-items:center; gap:8px; border:1px dashed var(--border-strong); border-radius:8px; padding:4px 8px; min-height:36px; transition:border-color .12s, background .12s; min-width:0; }
+.rl-zt{ font-size:9.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); white-space:nowrap; flex:none; }
+.rl-zc{ display:flex; flex-wrap:wrap; gap:4px; align-items:center; min-height:24px; min-width:0; }
+.rl-dica{ font-size:11px; color:var(--text-muted); opacity:.8; } .rl-dica-p{ opacity:.6; }
 .rl-arrastando.rl-arr-d .rl-zona:not(.rl-zona-y), .rl-arrastando.rl-arr-m .rl-zona-y{ border-color:var(--accent); background:rgba(34,211,238,.05); }
 .rl-zona.rl-sobre{ border-style:solid; border-color:var(--accent); background:rgba(34,211,238,.12)!important; }
 .rl-campos-box.rl-sobre{ box-shadow:0 0 0 2px #ef4444 inset; }
-.rl-linha{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-top:12px; }
-.rl-tipos{ display:flex; flex-wrap:wrap; gap:2px; background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:2px; }
-.rl-tipos button{ display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 9px; border:0; border-radius:7px; background:none; color:var(--text-muted); font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.rl-barra{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+.rl-tipos{ display:flex; gap:1px; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:2px; }
+.rl-tipos button{ display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 7px; border:0; border-radius:6px; background:none; color:var(--text-muted); font:inherit; font-size:11.5px; font-weight:700; cursor:pointer; }
+.rl-tipos button span{ display:none; } .rl-tipos button[aria-pressed="true"] span{ display:inline; }
 .rl-tipos button:hover{ color:var(--text); }
 .rl-tipos button[aria-pressed="true"]{ background:var(--surface-3); color:var(--text); }
 .rl-tipos button[aria-pressed="true"] svg{ color:var(--accent); }
-.rl-opc{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; font-size:12px; color:var(--text-2); }
-.rl-opc select{ height:30px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:12px; padding:0 6px; margin-left:4px; }
-.rl-tg{ display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
-.rl-mini{ height:30px; padding:0 10px; border-radius:7px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); font:inherit; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.rl-opc{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:11.5px; color:var(--text-2); }
+.rl-sel{ height:28px; border-radius:7px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); font:inherit; font-size:11.5px; padding:0 6px; max-width:190px; cursor:pointer; }
+.rl-sel:hover{ color:var(--text); border-color:var(--border-strong); }
+.rl-acoes{ display:flex; gap:6px; align-items:center; margin-left:auto; }
+.rl-tg{ display:inline-flex; align-items:center; gap:5px; cursor:pointer; height:28px; padding:0 8px; border:1px solid var(--border); border-radius:7px; background:var(--surface-2); }
+.rl-mini{ height:28px; padding:0 9px; border-radius:7px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); font:inherit; font-size:11.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
 .rl-mini:hover{ color:var(--text); border-color:var(--border-strong); }
-.rl-salvos{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:12px; }
-.rl-salvos .rl-gt{ margin:0 2px 0 0; }
-.rl-salvos .rl-gt + .rl-sv{ margin-left:0; }
-.rl-sv{ height:28px; padding:0 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); font:inherit; font-size:11.5px; font-weight:600; cursor:pointer; }
-.rl-sv:hover{ color:var(--text); border-color:var(--accent); }
-.rl-sv-meu{ display:inline-flex; align-items:center; padding:0; overflow:hidden; border-color:rgba(34,211,238,.45); }
-.rl-sv-meu button{ height:100%; border:0; background:none; color:var(--text); font:inherit; cursor:pointer; padding:0 6px 0 11px; }
-.rl-sv-meu .rl-sv-x{ color:var(--text-muted); padding:0 9px 0 4px; } .rl-sv-meu .rl-sv-x:hover{ color:#ef4444; }
-.rl-salvos .rl-gt:not(:first-child){ margin-left:8px; }
-.rl-salvar{ display:flex; gap:6px; margin-top:10px; max-width:520px; }
-.rl-salvar input{ flex:1; min-width:0; height:30px; padding:0 9px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:12px; }
+.rl-salvar{ display:flex; gap:6px; margin-top:8px; max-width:420px; margin-left:auto; }
+.rl-salvar input{ flex:1; min-width:0; height:28px; padding:0 9px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:12px; }
 .rl-salvar input:focus{ outline:none; border-color:var(--accent); }
-#rlSalvar{ height:30px; padding:0 12px; border-radius:7px; border:1px solid var(--accent); background:var(--accent); color:#06121a; font:inherit; font-size:12px; font-weight:800; cursor:pointer; }
-.rl-main{ min-width:0; } .rl-res{ margin-top:14px; }
+#rlSalvar{ height:28px; padding:0 12px; border-radius:7px; border:1px solid var(--accent); background:var(--accent); color:#06121a; font:inherit; font-size:12px; font-weight:800; cursor:pointer; }
+.rl-main{ min-width:0; } .rl-cfg{ padding:10px 12px!important; } .rl-res{ margin-top:12px; }
+.rl-res-acoes{ display:flex; gap:6px; align-items:center; }
+.rl-det{ margin-top:12px; border-top:1px solid var(--border); padding-top:8px; }
+.rl-det summary{ list-style:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--text-2); padding:4px 2px; user-select:none; } .rl-det summary::-webkit-details-marker{ display:none; }
+.rl-det summary small{ font-weight:500; color:var(--text-muted); font-size:11px; } .rl-det summary:hover{ color:var(--text); }
+.rl-det-ic{ display:inline-block; transition:transform .15s; color:var(--text-muted); } .rl-det[open] .rl-det-ic{ transform:rotate(90deg); }
+.rl-det .rl-tab{ margin-top:8px; }
+/* tela cheia: a área de trabalho inteira (campos, opções e gráfico) ocupa a tela */
+.rl-wrap.rl-cheia{ position:fixed; inset:0; z-index:1150; background:var(--bg, var(--surface)); padding:12px; overflow:auto; grid-template-columns:230px minmax(0,1fr); }
+.rl-wrap.rl-cheia .rl-campos-box{ top:0; max-height:calc(100vh - 24px); }
+:fullscreen .rl-wrap, .rl-wrap:fullscreen{ background:var(--bg, var(--surface)); }
+body.rl-cheia-on{ overflow:hidden; }
 #rlGraf.carregando{ opacity:.55; pointer-events:none; transition:opacity .15s; }
 .rl-vazio{ display:flex; flex-direction:column; gap:6px; align-items:center; justify-content:center; text-align:center; min-height:200px; padding:20px; border:1.5px dashed var(--border); border-radius:10px; color:var(--text-muted); font-size:12.5px; }
 .rl-vazio b:first-child{ color:var(--text); font-size:14px; } .rl-vazio span{ max-width:520px; line-height:1.5; }
@@ -161,7 +166,7 @@
 .rl-tbl tfoot td{ font-weight:800; border-top:1.5px solid var(--border-strong); position:sticky; bottom:0; background:var(--surface-2); }
 .rl-tbl tbody tr:hover td{ background:rgba(34,211,238,.05); }
 @media (max-width:980px){ .rl-wrap{ grid-template-columns:minmax(0,1fr); } .rl-campos-box{ position:static; max-height:none; } .rl-campos-box summary{ cursor:pointer; } .rl-campos-box summary h2::after{ content:' ▾'; color:var(--text-muted); font-size:11px; } #rlCampos{ max-height:240px; overflow:auto; } }
-@media (max-width:720px){ .rl-zonas{ grid-template-columns:1fr; gap:8px; } .rl-zona{ min-height:0; } .rl-tipos{ width:100%; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); } .rl-tipos button{ justify-content:center; height:34px; padding:0 4px; font-size:11px; } .rl-tipos button span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rl-opc{ width:100%; } .rl-salvar{ max-width:none; } }
+@media (max-width:720px){ .rl-zonas{ grid-template-columns:1fr; gap:6px; } .rl-zona .rl-zt{ min-width:58px; } .rl-tipos{ width:100%; justify-content:space-between; } .rl-tipos button{ flex:1 1 0; justify-content:center; height:32px; } .rl-tipos button[aria-pressed="true"] span{ display:none; } .rl-acoes{ margin-left:0; width:100%; } .rl-acoes .rl-sel{ flex:1; max-width:none; } .rl-salvar{ max-width:none; } .rl-wrap.rl-cheia{ grid-template-columns:minmax(0,1fr); } }
 </style>
 <title>Nova Chevrolet BI</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -3724,21 +3729,26 @@ body.cx-on{overflow:hidden;}
           <div class="rl-main">
             <div class="panel rl-cfg">
               <div class="rl-zonas">
-                <div class="rl-zona" data-rl-zona="x"><div class="rl-zt">Eixo X</div><div class="rl-zc" id="rlZx"></div></div>
-                <div class="rl-zona" data-rl-zona="s"><div class="rl-zt">Legenda (cores)</div><div class="rl-zc" id="rlZs"></div></div>
-                <div class="rl-zona rl-zona-y" data-rl-zona="y"><div class="rl-zt">Eixo Y (medidas)</div><div class="rl-zc" id="rlZy"></div></div>
+                <div class="rl-zona" data-rl-zona="x"><span class="rl-zt">Eixo X</span><div class="rl-zc" id="rlZx"></div></div>
+                <div class="rl-zona" data-rl-zona="s"><span class="rl-zt">Legenda</span><div class="rl-zc" id="rlZs"></div></div>
+                <div class="rl-zona rl-zona-y" data-rl-zona="y"><span class="rl-zt">Eixo Y</span><div class="rl-zc" id="rlZy"></div></div>
               </div>
-              <div class="rl-linha">
+              <div class="rl-barra">
                 <div class="rl-tipos" id="rlTipos" role="group" aria-label="Tipo de gráfico"></div>
                 <div class="rl-opc" id="rlOpc"></div>
+                <div class="rl-acoes">
+                  <select id="rlModelos" class="rl-sel" aria-label="Modelos e relatórios salvos"></select>
+                  <button type="button" id="rlApagar" class="rl-mini" hidden title="Apagar este relatório salvo">Apagar</button>
+                  <button type="button" id="rlSalvarAbre" class="rl-mini" title="Salvar este relatório neste navegador">Salvar</button>
+                  <button type="button" id="rlLimpar" class="rl-mini" title="Tirar todos os campos do gráfico">Limpar</button>
+                </div>
               </div>
-              <div class="rl-salvos" id="rlSalvos"></div>
-              <div class="rl-salvar"><input type="text" id="rlNome" maxlength="60" placeholder="Nome para salvar este relatório" aria-label="Nome do relatório"><button type="button" id="rlSalvar">Salvar</button><button type="button" id="rlLimpar" class="rl-mini">Limpar</button></div>
+              <div class="rl-salvar" id="rlSalvarBox" hidden><input type="text" id="rlNome" maxlength="60" placeholder="Nome do relatório" aria-label="Nome do relatório"><button type="button" id="rlSalvar">Salvar</button></div>
             </div>
             <div class="panel rl-res">
               <div class="panel-head">
                 <div><h2 id="rlTit">Monte seu gráfico</h2><div class="psub" id="rlSub"></div></div>
-                <button type="button" id="rlCsv" class="rl-mini" hidden title="Baixar os dados do gráfico em CSV (abre no Excel)">&#8615; CSV</button>
+                <div class="rl-res-acoes"><button type="button" id="rlCsv" class="rl-mini" hidden title="Baixar os dados do gráfico em CSV (abre no Excel)">&#8615; CSV</button><button type="button" id="rlCheia" class="rl-mini" title="Tela cheia (Esc para sair)" aria-pressed="false">&#x26F6; Tela cheia</button></div>
               </div>
               <div id="rlGraf"></div>
             </div>
@@ -8191,7 +8201,8 @@ var RL_MODELOS = [
   {nome:'Dia da semana por loja', cfg:{x:'dow', s:'loja', y:['fat'], tipo:'col', lim:20}},
   {nome:'Marcas: faturamento e margem', cfg:{x:'marca', s:null, y:['fat','margem'], tipo:'col', lim:15}}
 ];
-var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, ord:'valor', outros:false, oculto:{}, tabela:true, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
+var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
+try{ RL.tabela = localStorage.getItem('nc_rel_det')==='1'; }catch(e){}
 try{ var rlIni = JSON.parse(localStorage.getItem('nc_rel_atual') || 'null'); if(rlIni && rlIni.x) rlAplicarCfg(rlIni, true); }catch(e){}
 function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, ord:RL.ord, outros:RL.outros}; }
 function rlAplicarCfg(c, semDesenhar){
@@ -8255,7 +8266,7 @@ function rlChavesTempo(dim, per, tem){
 function rlFiltros(){ return JSON.parse(JSON.stringify(PAINEL_F || painelFiltros(null))); }
 function renderRelatorio(){
   var pn = document.querySelector('[data-view-panel="relatorios"]'); if(!pn) return;
-  rlMontarCampos(); rlMontarConfig(); rlGuarda();
+  rlMontarCampos(); rlMontarConfig(); rlGuarda(); setTimeout(rlAjustaCampos, 0);
   var box = document.getElementById('rlGraf');
   if(!RL.x || !RL.y.length){ RL.d = null; desenharRelatorio(); return; }
   var per = {ini: painelPeriodo().ini, fim: painelPeriodo().fim};
@@ -8308,21 +8319,23 @@ function rlMontarConfig(){
   zs.innerHTML = RL.s ? rlChip(RL.s, 'd', 's') : '<span class="rl-dica">Opcional: quebra em cores (ex.: Canal)</span>';
   zy.innerHTML = RL.y.length ? RL.y.map(function(m){ return rlChip(m, 'm', 'y'); }).join('') + (RL.y.length<3 ? '<span class="rl-dica rl-dica-p">+ até '+(3-RL.y.length)+'</span>' : '') : '<span class="rl-dica">Arraste até 3 medidas</span>';
   document.getElementById('rlTipos').innerHTML = RL_TIPOS.map(function(t){
-    return '<button type="button" data-rl-tipo="'+t.k+'" aria-pressed="'+(RL.tipo===t.k)+'" title="'+t.t+'"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">'+t.i+'</svg><span>'+t.t+'</span></button>'; }).join('');
+    return '<button type="button" data-rl-tipo="'+t.k+'" aria-pressed="'+(RL.tipo===t.k)+'" title="'+t.t+'" aria-label="'+t.t+'"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">'+t.i+'</svg><span>'+t.t+'</span></button>'; }).join('');
   var catX = RL.x && !rlEhTempo(RL.x);
   document.getElementById('rlOpc').innerHTML =
-    (catX ? '<label>Mostrar <select data-rl-lim>'+[10,15,20,30,50].map(function(n){ return '<option value="'+n+'"'+(RL.lim===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select></label>' +
-            '<label class="rl-tg" title="Soma de todos os itens fora dos maiores. Na rosca entra sempre, para fechar 100%"><input type="checkbox" data-rl-outros'+(RL.outros?' checked':'')+'> Mostrar "Outros" no gráfico</label>' +
-            '<label>Ordenar <select data-rl-ord><option value="valor"'+(RL.ord==='valor'?' selected':'')+'>pelo valor</option><option value="nome"'+(RL.ord==='nome'?' selected':'')+'>pelo nome</option></select></label>' : '') +
-    (RL.x && RL.s ? '<button type="button" class="rl-mini" data-rl-troca title="Troca o eixo X com a legenda">&#8644; Trocar X e legenda</button>' : '') +
-    '<label class="rl-tg"><input type="checkbox" data-rl-tab'+(RL.tabela?' checked':'')+'> Tabela abaixo do gráfico</label>';
+    (catX ? '<select data-rl-lim class="rl-sel" title="Quantos itens mostrar" aria-label="Quantos itens mostrar">'+[10,15,20,30,50].map(function(n){ return '<option value="'+n+'"'+(RL.lim===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select>' +
+            '<select data-rl-ord class="rl-sel" title="Ordem do eixo" aria-label="Ordem do eixo"><option value="valor"'+(RL.ord==='valor'?' selected':'')+'>Por valor</option><option value="nome"'+(RL.ord==='nome'?' selected':'')+'>Por nome</option></select>' +
+            '<label class="rl-tg" title="Soma de todos os itens fora dos maiores. Na rosca entra sempre, para fechar 100%"><input type="checkbox" data-rl-outros'+(RL.outros?' checked':'')+'> Outros</label>' : '') +
+    (RL.x && RL.s ? '<button type="button" class="rl-mini" data-rl-troca title="Troca o eixo X com a legenda" aria-label="Trocar X e legenda">&#8644;</button>' : '');
   var sv = rlSalvos();
-  document.getElementById('rlSalvos').innerHTML =
-    '<span class="rl-gt">Modelos</span>' + RL_MODELOS.map(function(x, i){ return '<button type="button" class="rl-sv" data-rl-modelo="'+i+'">'+x.nome+'</button>'; }).join('') +
-    (sv.length ? '<span class="rl-gt">Meus relatórios</span>' + sv.map(function(x, i){ return '<span class="rl-sv rl-sv-meu"><button type="button" data-rl-abre="'+i+'">'+escapeHtml(x.nome)+'</button><button type="button" class="rl-sv-x" data-rl-apaga="'+i+'" aria-label="Apagar '+escapeHtml(x.nome)+'">&times;</button></span>'; }).join('') : '');
+  document.getElementById('rlModelos').innerHTML = '<option value="">Modelos e salvos…</option><optgroup label="Modelos">' +
+    RL_MODELOS.map(function(x, i){ return '<option value="m:'+i+'">'+x.nome+'</option>'; }).join('') + '</optgroup>' +
+    (sv.length ? '<optgroup label="Meus relatórios">'+sv.map(function(x, i){ return '<option value="s:'+i+'">'+escapeHtml(x.nome)+'</option>'; }).join('')+'</optgroup>' : '');
+  document.getElementById('rlModelos').value = RL.salvo && (RL.salvo.charAt(0)==='m' || sv[+RL.salvo.slice(2)]) ? RL.salvo : '';
+  document.getElementById('rlApagar').hidden = !(RL.salvo && RL.salvo.charAt(0)==='s' && sv[+RL.salvo.slice(2)]);
 }
 // solta um campo numa zona; devolve falso (com aviso) quando o campo não cabe ali
 function rlSoltar(k, tipo, zona, de){
+  RL.salvo = null;
   if(zona==='campos'){ if(de) rlTirar(de, k); return; }
   if(zona==='y'){
     if(tipo!=='m'){ toast('O eixo Y recebe medidas (Faturamento, Peças, Margem…).'); return; }
@@ -8340,6 +8353,7 @@ function rlSoltar(k, tipo, zona, de){
   RL.oculto = {}; renderRelatorio();
 }
 function rlTirar(zona, k){
+  RL.salvo = null;
   if(zona==='y') RL.y = RL.y.filter(function(m){ return m!==k; });
   else if(zona==='x'){ RL.x = RL.s; RL.s = null; }
   else RL.s = null;
@@ -8415,7 +8429,8 @@ function desenharRelatorio(){
     }
     html += (RL.tipo==='rosca' ? rlRosca(D, w) : (RL.tipo==='barh' ? rlBarras(Dg, vis, w) : rlCartesiano(Dg, vis, w))) + (RL.tipo==='rosca' ? '' : leg);
   }
-  if(RL.tabela || RL.tipo==='tabela') html += rlTabela(D);
+  if(RL.tipo==='tabela') html += rlTabela(D);
+  else html += '<details class="rl-det"'+(RL.tabela ? ' open' : '')+'><summary><span class="rl-det-ic">&#9656;</span>Detalhes <small>valores em tabela</small></summary>'+rlTabela(D)+'</details>';
   box.innerHTML = html;
 }
 
@@ -8427,7 +8442,8 @@ function rlEscala(mx, mn){
   return {lo:lo, hi:hi, ticks:ticks};
 }
 function rlCartesiano(D, vis, W){
-  var n = D.xs.length, mob = W < 560, H = mob ? 260 : 330;
+  var n = D.xs.length, mob = W < 560, cheia = !!document.querySelector('.rl-wrap.rl-cheia');
+  var H = mob ? 260 : (cheia ? Math.max(330, Math.min(620, window.innerHeight - 330)) : 330);
   var temDir = vis.some(function(s){ return s.dir; });
   var pl = 58, pr = temDir ? 54 : 14, pt = 16, rotGira = n > (mob ? 6 : 14), pb = rotGira ? 62 : 28;
   var iw = W-pl-pr, ih = H-pt-pb, bw = iw/n;
@@ -8549,6 +8565,25 @@ function rlTabela(D){
   return '<div class="table-scroll rl-tab"><table class="rl-tbl"><thead><tr><th>'+rlCampoNome(d.x)+'</th>'+cols.map(function(c){ return '<th class="num">'+escapeHtml(c.t)+'</th>'; }).join('')+'</tr></thead><tbody>'+linhas+'</tbody>' +
     '<tfoot><tr><td>Total</td>'+tot+'</tr></tfoot></table></div>';
 }
+// a caixa de campos termina sempre dentro da tela (rolagem própria), esteja ela grudada no topo ou não
+function rlAjustaCampos(){
+  var c = document.querySelector('[data-view-panel="relatorios"] .rl-campos-box'); if(!c || !c.offsetParent) return;
+  if(window.matchMedia('(max-width:980px)').matches && !c.closest('.rl-cheia')){ c.style.maxHeight = ''; return; }
+  var t = Math.max(0, c.getBoundingClientRect().top);
+  c.style.maxHeight = Math.max(240, window.innerHeight - t - 12)+'px';
+}
+// tela cheia: usa a tela cheia do navegador quando existe; sem ela (iPhone), cobre a janela
+function rlTelaCheia(ligar){
+  var w = document.querySelector('[data-view-panel="relatorios"] .rl-wrap'), bt = document.getElementById('rlCheia'); if(!w) return;
+  if(ligar===undefined) ligar = !w.classList.contains('rl-cheia');
+  w.classList.toggle('rl-cheia', ligar); document.body.classList.toggle('rl-cheia-on', ligar);
+  bt.setAttribute('aria-pressed', String(ligar)); bt.innerHTML = ligar ? '&#x2715; Sair da tela cheia' : '&#x26F6; Tela cheia';
+  try{
+    if(ligar && w.requestFullscreen && !document.fullscreenElement) w.requestFullscreen().catch(function(){});
+    if(!ligar && document.fullscreenElement) document.exitFullscreen().catch(function(){});
+  }catch(e){}
+  setTimeout(function(){ rlAjustaCampos(); if(RL.d) desenharRelatorio(); }, 120);
+}
 function rlCsv(){
   var D = rlMontarDados(); if(!D) return;
   var d = RL.d, cols = [];
@@ -8589,22 +8624,22 @@ function rlCsv(){
     var b = e.target.closest('button,[data-rl-k]'); if(!b) return;
     if(b.hasAttribute('data-rl-tira')){ rlTirar(b.getAttribute('data-rl-tira'), b.getAttribute('data-rl-k')); return; }
     if(b.classList.contains('rl-chip') && !b.hasAttribute('data-rl-de')){ rlAdicionar(b.getAttribute('data-rl-k'), b.getAttribute('data-rl-t')); return; }
-    if(b.hasAttribute('data-rl-tipo')){ RL.tipo = b.getAttribute('data-rl-tipo'); rlGuarda(); rlMontarConfig(); desenharRelatorio(); return; }
+    if(b.hasAttribute('data-rl-tipo')){ RL.tipo = b.getAttribute('data-rl-tipo'); RL.salvo = null; rlGuarda(); rlMontarConfig(); desenharRelatorio(); return; }
     if(b.hasAttribute('data-rl-oc')){ var id = b.getAttribute('data-rl-oc'); if(RL.oculto[id]) delete RL.oculto[id]; else RL.oculto[id] = 1; desenharRelatorio(); return; }
-    if(b.hasAttribute('data-rl-troca')){ var t = RL.x; RL.x = RL.s; RL.s = t; RL.oculto = {}; renderRelatorio(); return; }
-    if(b.hasAttribute('data-rl-modelo')){ rlAplicarCfg(RL_MODELOS[+b.getAttribute('data-rl-modelo')].cfg); return; }
-    if(b.hasAttribute('data-rl-abre')){ var sv = rlSalvos()[+b.getAttribute('data-rl-abre')]; if(sv) rlAplicarCfg(sv.cfg); return; }
-    if(b.hasAttribute('data-rl-apaga')){ var l = rlSalvos(), i = +b.getAttribute('data-rl-apaga'), nm = (l[i]||{}).nome; l.splice(i, 1);
-      try{ localStorage.setItem('nc_rel_salvos', JSON.stringify(l)); }catch(x){} rlMontarConfig(); if(nm) toast('Relatório "'+escapeHtml(nm)+'" apagado.'); return; }
+    if(b.hasAttribute('data-rl-troca')){ RL.salvo = null; var t = RL.x; RL.x = RL.s; RL.s = t; RL.oculto = {}; renderRelatorio(); return; }
+    if(b.id==='rlApagar'){ var l = rlSalvos(), i = +String(RL.salvo||'').slice(2), nm = (l[i]||{}).nome; if(!nm) return; l.splice(i, 1);
+      try{ localStorage.setItem('nc_rel_salvos', JSON.stringify(l)); }catch(x){} RL.salvo = null; rlMontarConfig(); toast('Relatório "'+escapeHtml(nm)+'" apagado.'); return; }
+    if(b.id==='rlSalvarAbre'){ var bx = document.getElementById('rlSalvarBox'); bx.hidden = !bx.hidden; if(!bx.hidden){ var nIn = document.getElementById('rlNome'); nIn.value = RL.salvo && RL.salvo.charAt(0)==='s' ? ((rlSalvos()[+RL.salvo.slice(2)]||{}).nome||'') : ''; nIn.focus(); } return; }
     if(b.id==='rlCsv'){ rlCsv(); return; }
+    if(b.id==='rlCheia'){ rlTelaCheia(); return; }
     if(b.id==='rlSalvar'){
       if(!RL.x || !RL.y.length){ toast('Monte o gráfico antes de salvar.'); return; }
       var inp = document.getElementById('rlNome'), nome = (inp.value||'').trim() || document.getElementById('rlTit').textContent;
       var lst = rlSalvos().filter(function(x){ return x.nome!==nome; }); lst.unshift({nome:nome.slice(0, 60), cfg:rlCfg()});
       try{ localStorage.setItem('nc_rel_salvos', JSON.stringify(lst.slice(0, 30))); toast('Relatório salvo neste navegador.'); }catch(x){ toast('Não foi possível salvar neste navegador.'); }
-      inp.value = ''; rlMontarConfig(); return;
+      inp.value = ''; document.getElementById('rlSalvarBox').hidden = true; RL.salvo = 's:0'; rlMontarConfig(); return;
     }
-    if(b.id==='rlLimpar'){ RL.x = null; RL.s = null; RL.y = []; RL.oculto = {}; renderRelatorio(); return; }
+    if(b.id==='rlLimpar'){ RL.salvo = null; RL.x = null; RL.s = null; RL.y = []; RL.oculto = {}; renderRelatorio(); return; }
   });
   pn.addEventListener('keydown', function(e){
     if(e.key!=='Enter' && e.key!==' ') return; var c = e.target.closest && e.target.closest('.rl-chip'); if(!c || c.hasAttribute('data-rl-de')) return;
@@ -8615,10 +8650,17 @@ function rlCsv(){
     if(t.hasAttribute('data-rl-lim')){ RL.lim = +t.value; renderRelatorio(); }
     else if(t.hasAttribute('data-rl-ord')){ RL.ord = t.value; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-outros')){ RL.outros = t.checked; rlGuarda(); desenharRelatorio(); }
-    else if(t.hasAttribute('data-rl-tab')){ RL.tabela = t.checked; desenharRelatorio(); }
+    else if(t.id==='rlModelos'){ var v = t.value; if(!v) return;
+      var c = v.charAt(0)==='m' ? (RL_MODELOS[+v.slice(2)]||{}).cfg : (rlSalvos()[+v.slice(2)]||{}).cfg;
+      if(c){ rlAplicarCfg(c, true); RL.salvo = v; renderRelatorio(); } }
   });
+  pn.addEventListener('toggle', function(e){ if(e.target.classList && e.target.classList.contains('rl-det')){ RL.tabela = e.target.open; try{ localStorage.setItem('nc_rel_det', RL.tabela ? '1' : ''); }catch(x){} } }, true);
+  pn.addEventListener('keydown', function(e){ if(e.key==='Enter' && e.target.id==='rlNome'){ e.preventDefault(); document.getElementById('rlSalvar').click(); } });
   pn.addEventListener('input', function(e){ if(e.target.id==='rlBusca'){ RL.busca = e.target.value; rlMontarCampos(); } });
-  var rz = null; window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(function(){ if(state.currentView==='relatorios' && RL.d) desenharRelatorio(); }, 200); });
+  document.addEventListener('fullscreenchange', function(){ var w = pn.querySelector('.rl-wrap'); if(!document.fullscreenElement && w.classList.contains('rl-cheia')) rlTelaCheia(false); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && pn.querySelector('.rl-wrap.rl-cheia') && !document.fullscreenElement) rlTelaCheia(false); });
+  var rz = null; window.addEventListener('resize', function(){ rlAjustaCampos(); clearTimeout(rz); rz = setTimeout(function(){ if(state.currentView==='relatorios' && RL.d) desenharRelatorio(); }, 200); });
+  window.addEventListener('scroll', function(){ if(state.currentView==='relatorios') rlAjustaCampos(); }, {passive:true});
 })();
 
 /* ---- clientes novos trazidos pelo vendedor (bi_vend_clientes_novos) ---- */
