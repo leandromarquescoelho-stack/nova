@@ -2283,6 +2283,19 @@ table.data-table.vp-tbl{min-width:720px;}
 .vp-ed-obs{display:block; width:100%; box-sizing:border-box; margin-top:4px; font:inherit; font-size:12.5px; padding:6px 8px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); resize:vertical;}
 .vp-ed-prazo{font:inherit; font-size:12px; padding:3px 6px; border-radius:6px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text);}
 .vp-editando{border-color:var(--accent);}
+@media (min-width:721px){
+  .vp-pcab{flex-wrap:nowrap;} .vp-ptit{flex:1 1 auto; min-width:0; flex-wrap:nowrap; align-items:center;}
+  .vp-ptit .vp-tog-nome, .vp-ptit .vp-vend-link{flex:0 0 auto; white-space:nowrap;}
+  .vp-ptit .vp-sub{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .vp-pst{flex:0 0 auto; flex-wrap:nowrap;} .vp-pst .vp-sub{white-space:nowrap;}
+}
+.vp-tela .cx-box{width:min(1100px, 100%);} .vp-tela .vp-tog{display:none;} .vp-tela .vp-plano{border:0; padding:0; margin:0; background:none;} .vp-tela .vp-pcab{cursor:default;}
+.vp-tela .vp-ptit .vp-tog-nome{display:none;}
+#vdPlanosBody .vp-plano .vp-pcab{cursor:pointer;} #vdPlanosBody .vp-plano:hover{border-color:var(--accent);}
+.vdp-busca{font:inherit; font-size:12.5px; padding:7px 11px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); min-width:260px; flex:0 1 320px;}
+.vdp-loja{margin-bottom:14px;} .vdp-loja-t{font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-2); margin:4px 0 8px; padding-bottom:5px; border-bottom:1px solid var(--border);}
+.vdp-loja-t span{font-weight:500; letter-spacing:0; text-transform:none; color:var(--text-muted); margin-left:6px;}
+@media (max-width:720px){ .vdp-busca{min-width:0; flex:1 1 100%;} }
 .vp-base-txt{font-size:12px; color:var(--text-2); margin:10px 0 6px;}
 .vp-datas{display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin:8px 0;}
 .vp-datas label{display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--text-muted);}
@@ -6919,9 +6932,9 @@ function vpAcomp(nome){
   });
 }
 // um plano: cabeçalho (vendedor, período, status, resultado, ações) e a tabela dos indicadores
-function vpPlanoHtml(pl, atual, comVend){
+function vpPlanoHtml(pl, atual, comVend, modo){   // modo: 'lista' (só a linha; o clique abre a tela), 'tela' (tudo aberto) ou nada (consultoria)
   var pode = vpPode(), hoje = isoDia(new Date()), dataFim = isoDia(DAYS[N_DAYS-1]), fin = pl.st==='fin', nOk = 0, nAt = 0;
-  var ed = pode && VP.ed===pl.id, ab = ed || (VP.aberto[pl.id]!==undefined ? VP.aberto[pl.id] : (!comVend && !fin));
+  var ed = pode && VP.ed===pl.id && modo!=='lista', ab = modo==='tela' || (modo!=='lista' && (ed || (VP.aberto[pl.id]!==undefined ? VP.aberto[pl.id] : (!comVend && !fin))));
   var linhas = pl.rows.map(function(p){
     var m = VP_MET_K[p[1]] || {l:p[1], fmt:function(v){ return String(v); }, pp:false};
     var base = +p[2], alvo = +p[4], ini = String(p[5]).slice(0,10), prazo = String(p[6]).slice(0,10), at = atual[p[0]];
@@ -6975,7 +6988,7 @@ function vpEvo(m, base, at){
   return '<span class="vp-evo" style="color:'+(d>=0?'var(--good)':'var(--critical)')+'">'+txt+' vs. base</span>';
 }
 function vpSomaDias(iso, n){ var d = new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return isoDia(d); }
-function vpRedesenhar(el){ if(el && el.closest('#vdPlanosBody')) vdPlanosDesenhar(); else if(VP.ctx) vpAcomp(VP.ctx.nome); }
+function vpRedesenhar(el){ if(el && el.closest('.vp-tela')) vpTelaAbrir(VP.tela); else if(el && el.closest('#vdPlanosBody')) vdPlanosDesenhar(); else if(VP.ctx) vpAcomp(VP.ctx.nome); }
 // recolhe/expande um plano pelo cabeçalho (sem recarregar)
 function vpTog(t){
   var box = t.closest('.vp-plano'); if(!box || box.classList.contains('vp-editando')) return;
@@ -7017,7 +7030,14 @@ function vpAcao(b){
     .catch(function(er){ b.disabled = false; toast('Não foi possível alterar o plano: '+String(er && (er.message||er)).replace(/^.*?:\s*/, '').slice(0,160)); });
 }
 // ===== Vendedores: guias Consultoria / Planos em andamento =====
-var VD_ABA = 'consult', VD_FILTRO = 'and';
+var VD_ABA = 'consult', VD_FILTRO = 'and', VD_BUSCA = '';
+// loja do vendedor: a de maior faturamento no painel carregado (sem venda no período: pelo nome, "NOME - IP" etc.)
+function vpLojaDe(nome){
+  var t = {}, mx = 0, lj = '';
+  (RESUMO||[]).forEach(function(r){ if(r.vendedor===nome){ t[r.loja] = (t[r.loja]||0) + r.fat; } });
+  Object.keys(t).forEach(function(k){ if(t[k] > mx){ mx = t[k]; lj = k; } });
+  return lj || 'Sem venda no período';
+}
 function vdAba(a){
   if(!subOk('vendedores', a)) return;   // aba não liberada no cadastro (ex.: clique no vendedor em Planos sem Consultoria)
   VD_ABA = a;
@@ -7043,27 +7063,81 @@ function vdPlanosDesenhar(){
   var pls = vpPlanos(T), n = {and:0, fin:0};
   pls.forEach(function(pl){ n[pl.st]++; });
   var vis = pls.filter(function(pl){ return VD_FILTRO==='todos' || pl.st===VD_FILTRO; });
-  var seg = '<div class="vdp-ctl"><div class="seg">' + [['and','Em andamento'],['fin','Finalizados'],['todos','Todos']].map(function(o){
+  var seg = '<div class="vdp-ctl"><input type="search" id="vdpBusca" class="vdp-busca" placeholder="Buscar vendedor, loja, indicador ou ação" value="'+escapeHtml(VD_BUSCA)+'" aria-label="Buscar planos de ação"><div class="seg">' + [['and','Em andamento'],['fin','Finalizados'],['todos','Todos']].map(function(o){
       return '<button type="button" data-vdf="'+o[0]+'" aria-pressed="'+(VD_FILTRO===o[0])+'">'+o[1]+' ('+(o[0]==='todos' ? pls.length : n[o[0]])+')</button>'; }).join('') + '</div>' +
     '<span class="note-muted" style="font-size:11.5px;">Um plano por vendedor por período: para criar outro, finalize o que está em andamento. O plano passa a Finalizado quando é encerrado ou quando o prazo acaba.</span></div>';
   if(!vis.length){ box.innerHTML = seg + '<p class="note-muted">'+(pls.length ? 'Nenhum plano nesta situação.' : 'Nenhum plano criado ainda. Crie na guia Consultoria, no quadro "Plano de melhoria".')+'</p>'; return; }
+  if(VP.atualT && VP.atualT.T===T && VP.atualT.f===VD_FILTRO){ box.innerHTML = seg + '<div id="vdpLista"></div>' + vdpRodape(); vdpLista(vis, VP.atualT.atual); return; }
   box.innerHTML = seg + '<p class="note-muted status-txt">Calculando o resultado de '+vis.length+' plano'+(vis.length>1?'s':'')+'…</p>';
   var rows = []; vis.forEach(function(pl){ rows = rows.concat(pl.rows); });
   vpAtuais(rows, function(p){ return p[16]; }).then(function(atual){
     if(VP.todos!==T) return;
+    VP.atualT = {T:T, f:VD_FILTRO, atual:atual, vis:vis};
+    var tela = document.querySelector('.cx-ov.vp-tela');
+    if(tela && VP.tela){ if(vis.some(function(x){ return x.id===VP.tela; })) vpTelaAbrir(VP.tela); else tela._fechar(); }
+    box.innerHTML = seg + '<div id="vdpLista"></div>' + vdpRodape(); vdpLista(vis, atual); return;
     box.innerHTML = seg + vis.map(function(pl){ return vpPlanoHtml(pl, atual, true); }).join('') +
       '<p class="note-muted" style="font-size:11px; margin-top:6px;">Atual: vendas de cada vendedor do início do plano até o último dia com dados ('+fmtDiaBR(vpDia(isoDia(DAYS[N_DAYS-1])))+') ou até o prazo, com os filtros de quando o plano foi criado. Clique no nome para abrir a consultoria do vendedor.</p>';
   });
 }
+// tela de um plano (aba Planos): abre por cima, com X / Esc para fechar; editar e as ações funcionam dentro dela
+function vpTelaAbrir(id){
+  var A = VP.atualT; if(!A) return;
+  var pl = A.vis.filter(function(x){ return x.id===id; })[0]; if(!pl) return;
+  var ov = document.querySelector('.cx-ov.vp-tela');
+  if(!ov){
+    ov = document.createElement('div'); ov.className = 'cx-ov vp-tela'; ov.setAttribute('role', 'dialog');
+    ov.innerHTML = '<div class="cx-box"><div class="cx-h"><b class="vp-tela-t"></b><button type="button" class="cx-x" aria-label="Fechar" title="Fechar (Esc)">&times;</button></div><div class="cx-b"></div></div>';
+    document.body.appendChild(ov); document.body.classList.add('cx-on');
+    var esc = function(e){ if(e.key==='Escape'){ e.stopPropagation(); fechar(); } };
+    var fechar = function(){ VP.ed = null; VP.tela = null; ov.remove(); if(!document.querySelector('.cx-ov')) document.body.classList.remove('cx-on'); document.removeEventListener('keydown', esc, true); };
+    ov._fechar = fechar;
+    ov.addEventListener('click', function(e){
+      if(e.target===ov || e.target.closest('.cx-x')){ fechar(); return; }
+      var v = e.target.closest('.vp-vend');
+      if(v){ fechar(); var nome = v.getAttribute('data-vend'); if(VEND_PESSOAS.indexOf(nome)!==-1){ state.vendConsultSel = nome; document.getElementById('vendConsultSelect').value = nome; } vdAba('consult'); window.scrollTo(0, 0); return; }
+      var b = e.target.closest('.vp-acao'); if(b) vpAcao(b);
+    });
+    document.addEventListener('keydown', esc, true);
+  }
+  VP.tela = id;
+  ov.setAttribute('aria-label', 'Plano de '+pl.vend);
+  ov.querySelector('.vp-tela-t').textContent = 'Plano de ação · '+pl.vend+' · '+vpLojaDe(pl.vend);
+  ov.querySelector('.cx-b').innerHTML = vpPlanoHtml(pl, A.atual, true, 'tela');
+}
+function vdpRodape(){ return '<p class="note-muted" style="font-size:11px; margin-top:6px;">Atual: vendas de cada vendedor do início do plano até o último dia com dados ('+fmtDiaBR(vpDia(isoDia(DAYS[N_DAYS-1])))+') ou até o prazo, com os filtros de quando o plano foi criado. Clique no nome para ver os detalhes e em ↗ para abrir a consultoria do vendedor.</p>'; }
+// lista dos planos em blocos por loja, com a busca aplicada (redesenha sem recalcular o resultado)
+function vdpLista(vis, atual){
+  var box = document.getElementById('vdpLista'); if(!box) return;
+  var q = semAcento(VD_BUSCA), grupos = {};
+  vis.forEach(function(pl){
+    var lj = vpLojaDe(pl.vend);
+    if(q){ var txt = semAcento([pl.vend, lj, pl.obs, pl.criador].concat(pl.rows.map(function(p){ return (VP_MET_K[p[1]]||{}).l || p[1]; })).join(' ')); if(txt.indexOf(q)===-1) return; }
+    (grupos[lj] = grupos[lj] || []).push(pl);
+  });
+  var lojas = Object.keys(grupos).sort(function(a, b){ return a.localeCompare(b, 'pt-BR'); });
+  if(!lojas.length){ box.innerHTML = '<p class="note-muted">Nenhum plano encontrado para "'+escapeHtml(VD_BUSCA)+'".</p>'; return; }
+  box.innerHTML = lojas.map(function(lj){
+    var L = grupos[lj].sort(function(a, b){ return a.vend.localeCompare(b.vend, 'pt-BR'); });
+    return '<div class="vdp-loja"><h3 class="vdp-loja-t">'+escapeHtml(lj)+' <span>'+L.length+' plano'+(L.length>1?'s':'')+'</span></h3>' + L.map(function(pl){ return vpPlanoHtml(pl, atual, true, 'lista'); }).join('') + '</div>';
+  }).join('');
+}
 function vdPlanosLigar(){
   var box = document.getElementById('vdPlanosBody');
+  box.addEventListener('input', function(e){
+    if(e.target.id!=='vdpBusca') return;
+    VD_BUSCA = e.target.value;
+    if(VP.atualT && VP.atualT.T===VP.todos) vdpLista(VP.atualT.vis, VP.atualT.atual);
+  });
   box.addEventListener('click', function(e){
     var f = e.target.closest('[data-vdf]');
     if(f){ VD_FILTRO = f.getAttribute('data-vdf'); vdPlanosDesenhar(); return; }
     var v = e.target.closest('.vp-vend');
     if(v){ var nome = v.getAttribute('data-vend'); if(VEND_PESSOAS.indexOf(nome)!==-1){ state.vendConsultSel = nome; document.getElementById('vendConsultSelect').value = nome; } vdAba('consult'); window.scrollTo(0, 0); return; }
-    var b = e.target.closest('.vp-acao'); if(b){ vpAcao(b); return; }
-    var t = e.target.closest('[data-vp-tog]'); if(t) vpTog(t);
+    var b = e.target.closest('.vp-acao');
+    if(b && b.getAttribute('data-a')==='editar'){ VP.ed = +b.getAttribute('data-plano'); vpTelaAbrir(VP.ed); return; }
+    if(b){ vpAcao(b); return; }
+    var t = e.target.closest('[data-vp-tog]'); if(t){ var pb = t.closest('.vp-plano'); if(pb) vpTelaAbrir(+pb.getAttribute('data-plano-id')); }
   });
 }
 // ===== Vendedores > Maratona de Pontos: meta por categoria (bi_maratona), vendido no mês, pontos e o que falta =====
