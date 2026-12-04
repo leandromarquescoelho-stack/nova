@@ -7497,38 +7497,36 @@ function mrSugAbrir(vid, cod){
   });
 }
 function mrSugHtml(d, x, D){
-  var pr = d.produtos || [], rc = d.recompra || [], cz = d.cruzada || [];
-  var pot = rc.reduce(function(a, r){ return a + Math.max(0, c2(r[3]) - c2(r[4])); }, 0);
-  var res = '';
-  if(!x.ok && x.falta > 0 && rc.length){
-    var cob = pot/x.falta;
-    res = '<div class="mrs-res">Se os <b>'+rc.length+'</b> clientes da lista de recompra comprarem a média deles, somam <b>'+fmtMoney(pot)+'</b>: '+(cob >= 1 ? 'cobre o que falta para bater a meta.' : mrPct(cob)+' do que falta.')+'</div>';
-  }
-  function un(n){ n = +n||0; return n.toLocaleString('pt-BR', {maximumFractionDigits:0}); }
-  // o que vender: os mais vendidos da categoria no atacado; marca os que o vendedor ainda não vende
-  var tp = pr.length ? '<div class="mrs-tw"><table class="mr-dt mrs-t"><thead><tr><th>Produto</th><th>Atacado 5 meses</th><th>Vendedores · clientes</th><th>Você 5 meses</th><th>Você no mês</th><th>Estoque sua loja</th><th>Estoque total</th></tr></thead><tbody>' +
+  if(d.v!==2) return '<p class="note-muted">A sugestão em quantidades ainda não foi liberada no banco (falta rodar o SQL novo da Maratona).</p>';
+  var pr = d.produtos || [], rc = d.recompra || [], ia = d.inativos || [];
+  function un(n){ n = +n||0; return n.toLocaleString('pt-BR', {maximumFractionDigits: n < 10 && n % 1 ? 1 : 0}); }
+  function prods(l){ return escapeHtml((l || []).map(function(t){ return String(t).replace(/^\d[\w.\/]*\s+-\s+/, ''); }).join(' · ')); }
+  var pot = rc.reduce(function(a, r){ return a + Math.max(0, (+r[3]||0) - (+r[4]||0)); }, 0);
+  var res = rc.length ? '<div class="mrs-res">Se os <b>'+rc.length+'</b> clientes da sua carteira abaixo da média comprarem a média deles, são cerca de <b>'+un(Math.round(pot))+' unidades</b> a mais nesta categoria.</div>' : '';
+  // o que vender: os mais vendidos da categoria no atacado, em unidades; marca os que o vendedor ainda não vende
+  var tp = pr.length ? '<div class="mrs-tw"><table class="mr-dt mrs-t"><thead><tr><th>Produto</th><th>Atacado 5 meses (un)</th><th>Vendedores · clientes</th><th>Você 5 meses (un)</th><th>Você no mês (un)</th><th>Estoque sua loja</th><th>Estoque total</th></tr></thead><tbody>' +
     pr.map(function(r){
       var nm = String(r[2] || r[1] || '—'), pn = r[1] ? String(r[1]) : '';
       if(pn && nm.indexOf(pn)===0) nm = nm.slice(pn.length).replace(/^\s*[-–]\s*/, '') || nm;
-      var vc = c2(r[6]), nao = vc <= 0, el = +r[9] || 0, et = +r[8] || 0;
+      var vq = +r[6]||0, nao = vq <= 0, el = +r[9] || 0, et = +r[8] || 0;
       return '<tr'+(nao ? ' class="mrs-novo"' : '')+'><td><b>'+escapeHtml(nm)+'</b><span class="mrs-pn">'+escapeHtml(pn)+(nao ? ' · <em>você ainda não vende</em>' : '')+'</span></td>' +
-        '<td>'+fmtCurto(c2(r[3]))+'</td><td>'+r[4]+' · '+r[5]+'</td><td>'+(vc ? fmtMoney(vc) : '–')+'</td><td>'+(c2(r[7]) ? fmtMoney(c2(r[7])) : '–')+'</td>' +
+        '<td>'+un(r[3])+'</td><td>'+r[4]+' · '+r[5]+'</td><td>'+(vq ? un(vq) : '–')+'</td><td>'+(+r[7] ? un(r[7]) : '–')+'</td>' +
         '<td style="color:'+(el > 0 ? 'inherit' : 'var(--vx-re)')+'">'+un(el)+'</td><td>'+un(et)+'</td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="note-muted">Sem vendas desta categoria no atacado nos últimos 6 meses.</p>';
-  var tr = rc.length ? '<div class="mrs-tw"><table class="mr-dt mrs-t"><thead><tr><th>Cliente</th><th>Média por mês</th><th>Neste mês</th><th>Potencial</th><th>Comprou em</th><th>Costuma comprar</th></tr></thead><tbody>' +
+  var tr = rc.length ? '<div class="mrs-tw"><table class="mr-dt mrs-t"><thead><tr><th>Cliente</th><th>Média por mês (un)</th><th>Neste mês (un)</th><th>Potencial (un)</th><th>Comprou em</th><th>Costuma comprar</th></tr></thead><tbody>' +
     rc.map(function(r){
-      return '<tr><td><b>'+escapeHtml(String(r[1]||''))+'</b></td><td>'+fmtMoney(c2(r[3]))+'</td><td>'+(c2(r[4]) ? fmtMoney(c2(r[4])) : '–')+'</td>' +
-        '<td style="color:var(--vx-gr)">'+fmtMoney(Math.max(0, c2(r[3]) - c2(r[4])))+'</td><td>'+r[5]+' de 5 meses</td>' +
-        '<td class="mrs-pr">'+escapeHtml((r[7] || []).map(function(t){ return String(t).replace(/^\d[\w.\/]*\s+-\s+/, ''); }).join(' · '))+'</td></tr>';
-    }).join('') + '</tbody></table></div>' : '<p class="note-muted">Nenhum cliente seu que compra esta categoria está abaixo da média neste mês.</p>';
-  var tc = cz.length ? '<div class="mrs-tw"><table class="mr-dt mrs-t"><thead><tr><th>Cliente</th><th>Cidade</th><th>Comprou com você (6 meses)</th><th>Última compra</th></tr></thead><tbody>' +
-    cz.map(function(r){
-      return '<tr><td><b>'+escapeHtml(String(r[1]||''))+'</b></td><td>'+escapeHtml(String(r[5]||'—'))+'</td><td>'+fmtMoney(c2(r[3]))+'</td><td>'+(r[4] ? mrMesTxt(+r[4]) : '–')+'</td></tr>';
-    }).join('') + '</tbody></table></div>' : '<p class="note-muted">Todos os seus clientes já compram esta categoria.</p>';
+      return '<tr><td><b>'+escapeHtml(String(r[1]||''))+'</b></td><td>'+un(r[3])+'</td><td>'+(+r[4] ? un(r[4]) : '–')+'</td>' +
+        '<td style="color:var(--vx-gr)">'+un(Math.max(0, (+r[3]||0) - (+r[4]||0)))+'</td><td>'+r[5]+' de 5 meses</td><td class="mrs-pr">'+prods(r[7])+'</td></tr>';
+    }).join('') + '</tbody></table></div>' : '<p class="note-muted">Nenhum cliente da sua carteira que compra esta categoria está abaixo da média neste mês.</p>';
+  var ti = ia.length ? '<div class="mrs-tw"><table class="mr-dt mrs-t"><thead><tr><th>Cliente</th><th>Cidade</th><th>Carteira de</th><th>Última compra</th><th>Comprou da categoria (un, 6 meses)</th><th>Costumava comprar</th></tr></thead><tbody>' +
+    ia.map(function(r){
+      var u = r[4] ? String(r[4]).slice(0,10).split('-').reverse().join('/') : '–';
+      return '<tr><td><b>'+escapeHtml(String(r[1]||''))+'</b></td><td>'+escapeHtml(String(r[5]||'—'))+'</td><td>'+escapeHtml(String(r[6]||'—'))+'</td><td>'+u+'</td><td>'+un(r[3])+'</td><td class="mrs-pr">'+prods(r[7])+'</td></tr>';
+    }).join('') + '</tbody></table></div>' : '<p class="note-muted">Nenhum cliente da sua loja sem compra há mais de 90 dias comprou esta categoria nos últimos 6 meses.</p>';
   return res +
-    '<h3 class="mrs-h">O que vender</h3><p class="mrs-d">Os produtos da categoria que mais saem no atacado nos 5 meses fechados, primeiro os que têm estoque e são comprados por vários clientes. Em destaque, os que você ainda não vende; estoque em vermelho quando sua loja não tem.</p>' + tp +
-    '<h3 class="mrs-h">Para quem oferecer</h3><p class="mrs-d"><b>Recompra:</b> seus clientes que compram esta categoria (com qualquer vendedor) e neste mês ainda estão abaixo da média deles.</p>' + tr +
-    '<p class="mrs-d" style="margin-top:14px;"><b>Venda cruzada:</b> seus clientes que não compraram esta categoria nos últimos 6 meses ('+fmtUn(Math.max(0, (d.nclientes||0) - (d.ncompram||0)))+' de '+fmtUn(d.nclientes||0)+'), dos que mais compram com você.</p>' + tc;
+    '<h3 class="mrs-h">O que vender</h3><p class="mrs-d">Os produtos da categoria com mais unidades vendidas no atacado nos 5 meses fechados, primeiro os que têm estoque e são comprados por vários clientes. Em destaque, os que você ainda não vende; estoque em vermelho quando sua loja não tem.</p>' + tp +
+    '<h3 class="mrs-h">Para quem oferecer</h3><p class="mrs-d"><b>Sua carteira:</b> clientes da sua carteira que compram esta categoria (com qualquer vendedor) e neste mês ainda estão abaixo da média deles em unidades.</p>' + tr +
+    '<p class="mrs-d" style="margin-top:14px;"><b>Sem compra há mais de 90 dias:</b> clientes da sua loja, fora da sua carteira, que não compram nada há mais de 90 dias e compraram esta categoria nos últimos 6 meses. Os que mais compraram em unidades primeiro.</p>' + ti;
 }
 function mrLigar(){
   var box = document.getElementById('mrBody'); if(!box) return;
