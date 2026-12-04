@@ -7516,6 +7516,8 @@ function mrSugAbrir(vid, cod){
   });
 }
 // copiar "O que vender" / "Para quem oferecer": texto com negrito do WhatsApp (*...*) e, junto, uma tabela HTML para e-mail e Excel
+// média por mês de cada vendedor que vendeu o produto no atacado (5 meses fechados): unidades ÷ vendedores ÷ 5
+function mrsMedV(r){ var nv = +r[4] || 0; return nv ? (+r[3] || 0) / nv / 5 : 0; }
 var MRS_MAX = 10;   // "Para quem oferecer": até 10 clientes em cada lista, para não ficar extenso
 function mrSugCopiar(d, x, v, tipo, bt, D){
   function un(n){ n = +n||0; return n.toLocaleString('pt-BR', {maximumFractionDigits: n < 10 && n % 1 ? 1 : 0}); }
@@ -7539,9 +7541,9 @@ function mrSugCopiar(d, x, v, tipo, bt, D){
   }
   if(tipo==='o' || tipo==='t'){
     var pr = d.produtos || [];
-    sec('O que vender (unidades no atacado, 5 meses)', ['Produto','Código','Atacado 5 meses (un)','Você 5 meses (un)','Você no mês (un)','Estoque sua loja','Estoque total'],
-      pr.map(function(r){ var n = nomeP(r); return [n[0], n[1], un(r[3]), un(r[6]), un(r[7]), un(r[9]), un(r[8])]; }),
-      function(l){ return '*'+l[0]+'*'+(l[1] ? ' ('+l[1]+')' : '')+' — '+l[2]+' un no atacado · você '+l[3]+' un'+(+String(l[3]).replace(/\D/g,'') ? '' : ' (ainda não vende)')+' · estoque loja '+l[5]; });
+    sec('O que vender (média por mês, em unidades)', ['Produto','Código','Média por vendedor (un/mês)','Sua média (un/mês)','Você no mês (un)','Estoque sua loja','Estoque total'],
+      pr.map(function(r){ var n = nomeP(r), vq = +r[6] || 0; return [n[0], n[1], un(mrsMedV(r)), vq ? un(vq/5) : '0', un(r[7]), un(r[9]), un(r[8])]; }),
+      function(l){ return '*'+l[0]+'*'+(l[1] ? ' ('+l[1]+')' : '')+' — média por vendedor '+l[2]+' un/mês · sua média '+(l[3]==='0' ? '0 (ainda não vende)' : l[3]+' un/mês')+' · estoque loja '+l[5]; });
   }
   if(tipo==='p' || tipo==='t'){
     var rc = (d.recompra || []).slice(0, MRS_MAX), ia = (d.inativos || []).slice(0, MRS_MAX);
@@ -7573,13 +7575,13 @@ function mrSugHtml(d, x, D){
   var pot = rc.reduce(function(a, r){ return a + Math.max(0, (+r[3]||0) - (+r[4]||0)); }, 0);
   var res = rc.length ? '<div class="mrs-res">Se os <b>'+rc.length+'</b> clientes da sua carteira abaixo da média comprarem a média deles, são cerca de <b>'+un(Math.round(pot))+' unidades</b> a mais nesta categoria.</div>' : '';
   // o que vender: os mais vendidos da categoria no atacado, em unidades; marca os que o vendedor ainda não vende
-  var tp = pr.length ? '<div class="mrs-tw"><table class="mr-dt mrs-t"><thead><tr><th>Produto</th><th>Atacado 5 meses (un)</th><th>Vendedores · clientes</th><th>Você 5 meses (un)</th><th>Você no mês (un)</th><th>Estoque sua loja</th><th>Estoque total</th></tr></thead><tbody>' +
+  var tp = pr.length ? '<div class="mrs-tw"><table class="mr-dt mrs-t"><thead><tr><th>Produto</th><th title="Unidades por mês de cada vendedor que vendeu o produto no atacado nos 5 meses fechados">Média por vendedor (un/mês)</th><th title="Suas unidades por mês nos 5 meses fechados">Sua média (un/mês)</th><th>Você no mês (un)</th><th>Estoque sua loja</th><th>Estoque total</th></tr></thead><tbody>' +
     pr.map(function(r){
       var nm = String(r[2] || r[1] || '—'), pn = r[1] ? String(r[1]) : '';
       if(pn && nm.indexOf(pn)===0) nm = nm.slice(pn.length).replace(/^\s*[-–]\s*/, '') || nm;
       var vq = +r[6]||0, nao = vq <= 0, el = +r[9] || 0, et = +r[8] || 0;
       return '<tr'+(nao ? ' class="mrs-novo"' : '')+'><td><b>'+escapeHtml(nm)+'</b><span class="mrs-pn">'+escapeHtml(pn)+(nao ? ' · <em>você ainda não vende</em>' : '')+'</span></td>' +
-        '<td>'+un(r[3])+'</td><td>'+r[4]+' · '+r[5]+'</td><td>'+(vq ? un(vq) : '–')+'</td><td>'+(+r[7] ? un(r[7]) : '–')+'</td>' +
+        '<td>'+un(mrsMedV(r))+'</td><td'+(vq && vq/5 < mrsMedV(r) ? ' style="color:var(--vx-re)"' : '')+'>'+(vq ? un(vq/5) : '–')+'</td><td>'+(+r[7] ? un(r[7]) : '–')+'</td>' +
         '<td style="color:'+(el > 0 ? 'inherit' : 'var(--vx-re)')+'">'+un(el)+'</td><td>'+un(et)+'</td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="note-muted">Sem vendas desta categoria no atacado nos últimos 6 meses.</p>';
   var tr = rc.length ? '<div class="mrs-tw"><table class="mr-dt mrs-t"><thead><tr><th>Cliente</th><th>Média por mês (un)</th><th>Neste mês (un)</th><th>Potencial (un)</th><th>Comprou em</th><th>Costuma comprar</th></tr></thead><tbody>' +
@@ -7593,7 +7595,7 @@ function mrSugHtml(d, x, D){
       return '<tr><td><b>'+escapeHtml(String(r[1]||''))+'</b></td><td>'+escapeHtml(String(r[5]||'—'))+'</td><td>'+escapeHtml(String(r[6]||'—'))+'</td><td>'+u+'</td><td>'+un(r[3])+'</td><td class="mrs-pr">'+prods(r[7])+'</td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="note-muted">Nenhum cliente da sua loja sem compra há mais de 90 dias comprou esta categoria nos últimos 6 meses.</p>';
   return res +
-    '<h3 class="mrs-h">O que vender<button type="button" class="mrs-cp" data-mrs-copy="o" title="Copia a lista formatada: cola bem no WhatsApp, no e-mail e no Excel">&#10697; Copiar</button></h3><p class="mrs-d">Os produtos da categoria com mais unidades vendidas no atacado nos 5 meses fechados, primeiro os que têm estoque e são comprados por vários clientes. Em destaque, os que você ainda não vende; estoque em vermelho quando sua loja não tem.</p>' + tp +
+    '<h3 class="mrs-h">O que vender<button type="button" class="mrs-cp" data-mrs-copy="o" title="Copia a lista formatada: cola bem no WhatsApp, no e-mail e no Excel">&#10697; Copiar</button></h3><p class="mrs-d">Os produtos da categoria que mais saem no atacado nos 5 meses fechados, primeiro os que têm estoque e são comprados por vários clientes. Compare a sua média por mês com a média por vendedor: em vermelho quando a sua está abaixo. Em destaque, os que você ainda não vende; estoque em vermelho quando sua loja não tem.</p>' + tp +
     '<h3 class="mrs-h">Para quem oferecer<button type="button" class="mrs-cp" data-mrs-copy="p" title="Copia a lista formatada: cola bem no WhatsApp, no e-mail e no Excel">&#10697; Copiar</button></h3><p class="mrs-d"><b>Sua carteira:</b> clientes da sua carteira que compram esta categoria (com qualquer vendedor) e neste mês ainda estão abaixo da média deles em unidades.</p>' + tr +
     '<p class="mrs-d" style="margin-top:14px;"><b>Sem compra há mais de 90 dias:</b> clientes da sua loja, fora da sua carteira, que não compram nada há mais de 90 dias e compraram esta categoria nos últimos 6 meses. Os que mais compraram em unidades primeiro.</p>' + ti;
 }
