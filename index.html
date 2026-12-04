@@ -3489,13 +3489,6 @@ body.cx-on{overflow:hidden;}
         <div id="vendConsultBody"></div>
       </div>
 
-      <div class="panel" style="margin-bottom:14px;" id="vendPlanoPanel">
-        <div class="panel-head">
-          <div><h2>Plano de melhoria vs. média dos pares</h2><div class="psub">Onde o vendedor está abaixo dos pares, com meta e prazo &middot; o acompanhamento mostra a evolução desde a criação do plano</div></div>
-        </div>
-        <div id="vendPlanoBody"></div>
-      </div>
-
       <div class="panel" style="margin-bottom:14px;" id="vendFunilPanel">
         <div class="panel-head">
           <div><h2>Funil do vendedor: clientes, marcas, categorias e produtos</h2><div class="psub">Clique em um cliente, marca, categoria ou produto para filtrar os outros funis e o gráfico de vendas &middot; clique de novo para tirar</div></div>
@@ -3537,6 +3530,13 @@ body.cx-on{overflow:hidden;}
           <div><h2>Análises não óbvias</h2><div class="psub">Leituras do vendedor selecionado que não aparecem à primeira vista</div></div>
         </div>
         <div id="vendInsBody"></div>
+      </div>
+
+      <div class="panel" style="margin-bottom:14px;" id="vendPlanoPanel">
+        <div class="panel-head">
+          <div><h2>Plano de melhoria vs. média dos pares</h2><div class="psub">Onde o vendedor está abaixo dos pares, com meta e prazo &middot; o acompanhamento mostra a evolução desde a criação do plano</div></div>
+        </div>
+        <div id="vendPlanoBody"></div>
       </div>
       </div>
       </section>
@@ -8158,7 +8158,7 @@ function desenharFunil(box){
   box.innerHTML = topo + '<div class="fun-grid">' + cols + '</div>' + serieFunil(d.serie);
 }
 // vendas do período em colunas (por dia ou por mês, à escolha), já com as seleções dos funis, com linha de margem opcional
-function serieFunil(s){
+function serieFunil(s, hPdf){
   if(!s || !s.pts) return '';
   var dia = s.grao==='dia', fat = FUN.med==='fat', semFds = dia && !FUN.fds;
   var temLb = !s.pts.length || s.pts[0].length > 3, mgOn = FUN.margem && temLb; // sem o 4º número, o banco ainda não foi atualizado
@@ -8180,7 +8180,7 @@ function serieFunil(s){
   if(!pts.length) return '<div class="fun-serie">'+cab+'<div class="fun-vazio">Sem vendas com esta combinação.</div></div>';
   function rot(k){ if(dia){ var a = String(k).split('-'); return a[2]+'/'+a[1]; } k = +k; return ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][k%100-1]+'/'+String(Math.floor(k/100)).padStart(2,'0'); }
   function fv(v){ return fat ? (v>=1e5 ? fmtCurto(v) : fmtMoney(v)).replace('R$ ','') : fmtUn(v); }
-  var W = 1000, H = mgOn ? 160 : 140, pl = 12, pr = mgOn ? 44 : 12, pt = 22, pb = 26, iw = W-pl-pr, ih = H-pt-pb, n = pts.length, bw = iw/n;
+  var W = 1000, H = hPdf || (mgOn ? 160 : 140), pl = 12, pr = mgOn ? 44 : 12, pt = 22, pb = 26, iw = W-pl-pr, ih = H-pt-pb, n = pts.length, bw = iw/n;
   var mx = Math.max.apply(null, pts.map(function(p){ return p.v; }).concat([1])), med = pts.reduce(function(a,p){ return a+p.v; },0)/n;
   var passo = Math.max(1, Math.ceil(n/(dia?16:24))), rotulos = n <= (dia?31:24);
   var out = '';
@@ -9340,7 +9340,7 @@ function salvarConsultoriaPdf(){
     '.pdf-marca{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700;}' +
     '.pdf-meta{font-size:11px;color:var(--text-2);line-height:1.6;}' +
     '@media print{.pdf-dica{display:none;}} .pdf-dica{font-size:12px;color:var(--text-muted);margin-bottom:10px;}';
-  // versão impressa: as mesmas seções e a mesma ordem da aba (consultoria, funil, ranking, clientes e margem, análises)
+  // versão impressa: as mesmas seções e a mesma ordem da aba (consultoria, funil, clientes novos, ranking, dispersão, análises e, por último, o plano de melhoria)
   function copia(id){ var el = document.getElementById(id), d = document.createElement('div'); d.innerHTML = el ? el.innerHTML : ''; return d; }
   function limpa(d){ Array.prototype.forEach.call(d.querySelectorAll('.vr-todos,.vr-sw-l,.fun-limpar,.nv-mais,.nv-abre,[data-fun-tira],#rdInfo,.fun-tog,.fun-seg button[aria-pressed="false"]'), function(x){ x.remove(); });
     // radares de marca/categoria/produto: abre espaço nas laterais para os nomes longos não serem cortados
@@ -9361,28 +9361,40 @@ function salvarConsultoriaPdf(){
     sp.textContent = !orig ? '' : (orig.tagName==='SELECT' ? (orig.options[orig.selectedIndex]||{}).text||'' : orig.value);
     x.replaceWith(sp);
   });
-  Array.prototype.forEach.call(cPlano.querySelectorAll('.vp-ckc, .vp-criar, .vp-criar-nota, .vp-aviso, .vp-acoes, .status-txt, .vp-tog, .vp-vend-link'), function(x){ x.remove(); });
+  Array.prototype.forEach.call(cPlano.querySelectorAll('.vp-ckc, .vp-criar, .vp-criar-nota, .vp-aviso, .vp-acoes, .status-txt, .vp-tog, .vp-vend-link, .vp-datas'), function(x){ x.remove(); });
+  Array.prototype.forEach.call(cPlano.querySelectorAll('p.note-muted'), function(x){ if(/Passe o mouse/.test(x.textContent)) x.innerHTML = x.innerHTML.replace(/\s*Passe o mouse[^.<]*\./, ''); });
+  // planos em andamento sempre abertos no PDF (metas, atual e ações combinadas); finalizados ficam só na linha do título
+  var emAnd = cPlano.querySelectorAll('.vp-plano:not(.vp-fin)');
+  Array.prototype.forEach.call(emAnd, function(pl){ pl.classList.add('vp-ab'); var c = pl.querySelector('.vp-pcorpo'); if(c) c.removeAttribute('hidden'); });
+  // com plano em andamento, a coluna Meta da proposta (para criar um novo) só confunde: sai do PDF
+  if(emAnd.length) Array.prototype.forEach.call(cPlano.querySelectorAll('table.vp-tbl:not(.vp-acomp)'), function(t){
+    var ths = t.querySelectorAll('thead th'), i = -1; Array.prototype.forEach.call(ths, function(th, j){ if(/^\s*Meta\s*$/i.test(th.textContent)) i = j; });
+    if(i < 0) return; Array.prototype.forEach.call(t.querySelectorAll('tr'), function(tr){ var c = tr.children[i]; if(c) c.remove(); });
+  });
   var cFun = limpa(copia('vendFunilBody'));
+  // gráfico de vendas do funil: no PDF ocupa a largura toda e fica mais alto, para aproveitar a folha
+  if(FUN.d && FUN.d.serie){ var sv = cFun.querySelector('.fun-serie'); if(sv){ var t = document.createElement('div'); t.innerHTML = serieFunil(FUN.d.serie, 300); var nv = t.firstElementChild; if(nv) sv.replaceWith(limpa(t).firstElementChild || nv); } }
   var cNovos = limpa(copia('vendNovosBody'));
   var cRank = top10(limpa(copia('vendRankBody')));
   var cCli = top10(limpa(copia('vendCliBody')));
   var cIns = limpa(copia('vendInsBody'));
   printCss += '.fun-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;} .fun-lista{max-height:none!important;overflow:visible!important;}' +
     '.fun-row{grid-template-columns:minmax(0,1fr) 92px!important;cursor:default;} .fun-col{break-inside:avoid;} .fun-serie{break-inside:avoid;} .fun-col-g{cursor:default;}' +
-    '.fun-lista .fun-row:nth-child(n+7){display:none;} .fun-row{padding:1px 0!important;} .fun-barra{height:22px!important;} .fun-serie{margin-top:8px!important;padding:8px!important;} .fun-serie svg{max-height:100px;} .rank-vend-box{overflow:visible;} .fun-top{margin-bottom:8px;}';
+    '.fun-lista .fun-row:nth-child(n+7){display:none;} .fun-row{padding:1px 0!important;} .fun-barra{height:22px!important;} .fun-serie{margin-top:8px!important;padding:8px!important;} .fun-serie svg{width:100%!important;height:auto!important;max-height:none!important;} .fun-serie .chart-scroll{overflow:visible!important;} .rank-vend-box{overflow:visible;} .fun-top{margin-bottom:8px;}';
   var tema = document.documentElement.getAttribute('data-theme');
   var html = '<!doctype html><html lang="pt-BR"'+(tema?' data-theme="'+tema+'"':'')+'><head><meta charset="utf-8"><title>Consultoria - '+escapeHtml(nome)+'</title>' +
     '<style>'+css+'</style><style>'+printCss+'</style></head><body>' +
     '<img class="pdf-logo-pg" alt="Nova" src="'+LOGO_PDF+'">' +
     '<div class="pdf-dica">Na janela de impressão, escolha "Salvar como PDF" e marque "Gráficos de fundo".</div>' + cab +
     painel('', cKpi) +
-    painel('Plano de melhoria vs. média dos pares', cPlano, 'pdf-sec pdf-plano') +
     painel('Funil do vendedor: clientes, marcas, categorias e produtos', cFun) +
-    painel('Clientes novos trazidos pelo vendedor', cNovos, 'pdf-sec') +
-    painel('Ranking e comparação com o grupo', cRank, 'pdf-sec') +
+    painel('Clientes novos trazidos pelo vendedor', cNovos) +
+    painel('Ranking e comparação com o grupo', cRank) +
     painel('Dispersão de Faturamento', cCli, 'pdf-sec pdf-disp') +
     painel('Análises não óbvias', cIns, 'pdf-sec') +
+    painel('Plano de melhoria vs. média dos pares', cPlano, 'pdf-sec pdf-plano') +
     '</body></html>';
+  html = html.replace(/\s*Passe o mouse[^.<]*\./g, '');   // dica de tela, não serve no papel
   w.document.open(); w.document.write(html); w.document.close();
   function imprimir(){ try{ w.focus(); w.print(); }catch(e){} }
   if(w.document.fonts && w.document.fonts.ready) w.document.fonts.ready.then(function(){ setTimeout(imprimir, 300); });
