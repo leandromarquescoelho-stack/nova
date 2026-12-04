@@ -1377,6 +1377,7 @@ table.data-table.rank-vend .vr-part .vr-bar{ flex:0 0 28px; }
 @media (max-width:880px){ .top-vend{ order:3; flex-basis:100%; justify-content:flex-start; } .top-vend select{ flex:1; width:auto; } }
 .vend-pdf{ display:inline-flex; align-items:center; gap:5px; height:34px; padding:0 12px; border-radius:9px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-2); font:600 12px Manrope,sans-serif; cursor:pointer; white-space:nowrap; }
 .vend-pdf:hover{ color:var(--accent); border-color:var(--accent); }
+#updatedText.carga-nova{ color:var(--accent); font-weight:700; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
 .rd-lbl{ cursor:pointer; transition:opacity .15s; }
 .rd-lbl:hover{ fill:var(--text); }
 .rd-lbl.rd-sel{ fill:var(--accent); }
@@ -16223,7 +16224,7 @@ function bindEvents(){
   window.__NC_switchView = function(v){ switchView(v); };
   function switchView(view){
     state.currentView = view; document.body.setAttribute('data-view', view);
-    if(novaCargaPendente && view!=='dashboard') setTimeout(autoCargaTentar, 0);
+    if(novaCargaPendente){ updateLiveLabel(); if(AUTO_MANUAL.indexOf(view)===-1) setTimeout(autoCargaTentar, 0); }
     setTimeout(function(){ if(state.currentView===view) subabasCorrigir(view); }, 0);
     Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function(n){
       if(n.getAttribute('data-view')===view) n.setAttribute('aria-current','page');
@@ -16912,6 +16913,9 @@ async function checarNovaCarga(){
    Espera se a pessoa estiver digitando, com formulário ou janela aberta, ou mexeu na tela há menos de 45 s.
    No Dashboard o painel já se atualiza sem recarregar (vpChecar); o recarregamento fica para quando sair dele. */
 var AUTO_ULT_ACAO = 0, AUTO_ESPERA = null;
+// guias pesadas ou de trabalho (Vendedores, Relatórios) não recarregam sozinhas: avisam e esperam o clique,
+// para a página não "sumir" no meio da consultoria e recomeçar com o cache vazio logo depois da carga
+var AUTO_MANUAL = ['dashboard', 'vendedores', 'relatorios'];
 ['keydown','input','pointerdown','wheel'].forEach(function(ev){ document.addEventListener(ev, function(){ AUTO_ULT_ACAO = Date.now(); }, {capture:true, passive:true}); });
 function autoOcupado(){
   var a = document.activeElement;
@@ -16922,14 +16926,17 @@ function autoOcupado(){
 }
 function autoCargaTentar(){
   if(!novaCargaPendente || typeof state==='undefined') return;
-  if(state.currentView==='dashboard') return;
+  if(AUTO_MANUAL.indexOf(state.currentView)!==-1) return;
   if(document.hidden) return;   // aba em segundo plano não recarrega (economiza Egress); atualiza quando a pessoa voltar (visibilitychange)
   if(autoOcupado()){ if(!AUTO_ESPERA) AUTO_ESPERA = setTimeout(function(){ AUTO_ESPERA = null; autoCargaTentar(); }, 15000); return; }
+  guardarRecarga();
+  toast('Nova carga recebida. Atualizando…');
+  setTimeout(function(){ window.location.reload(); }, 800);
+}
+function guardarRecarga(){
   try{
     sessionStorage.setItem('nc_recarga', JSON.stringify({v:state.currentView, aba:(typeof VX!=='undefined' ? VX.aba : null), fs:FS.ativo||null, f:fsCapturar(), y:window.scrollY||0, t:Date.now()}));
   }catch(e){}
-  toast('Nova carga recebida. Atualizando…');
-  setTimeout(function(){ window.location.reload(); }, 800);
 }
 // depois do login: volta para onde a pessoa estava antes do recarregamento automático
 function autoCargaRestaurar(){
@@ -16950,14 +16957,18 @@ async function doRefresh(){
   btn.classList.add('spinning');
   try{
     var c = await checarNovaCarga();
-    if(novaCargaPendente){ toast('Nova carga encontrada. Recarregando…'); setTimeout(function(){ window.location.reload(); }, 600); return; }
+    if(novaCargaPendente){ guardarRecarga(); toast('Nova carga encontrada. Recarregando…'); setTimeout(function(){ window.location.reload(); }, 600); return; }
     toast(c ? 'Você já está com a carga mais recente.' : 'Não foi possível verificar novas cargas.');
   } catch(ex){ toast('Não foi possível verificar novas cargas.'); }
   finally { btn.classList.remove('spinning'); }
 }
 function updateLiveLabel(){
-  var txt = novaCargaPendente ? (state.currentView==='dashboard' ? 'Nova carga disponível · o site atualiza ao sair do Dashboard' : 'Nova carga recebida · atualizando sozinho') : (cargaLabel(REAL.carga) || 'Sem informação de carga');
-  document.getElementById('updatedText').textContent = txt;
+  var man = novaCargaPendente && state.currentView!=='dashboard' && AUTO_MANUAL.indexOf(state.currentView)!==-1;
+  var txt = novaCargaPendente ? (state.currentView==='dashboard' ? 'Nova carga disponível · o site atualiza ao sair do Dashboard'
+    : man ? 'Nova carga disponível · clique aqui para atualizar' : 'Nova carga recebida · atualizando sozinho') : (cargaLabel(REAL.carga) || 'Sem informação de carga');
+  var ut = document.getElementById('updatedText'); ut.textContent = txt;
+  ut.classList.toggle('carga-nova', man); ut.title = man ? 'Recarrega a página com a carga nova (volta para esta guia e filtros)' : '';
+  if(!ut.dataset.lig){ ut.dataset.lig = '1'; ut.addEventListener('click', function(){ if(ut.classList.contains('carga-nova')) doRefresh(); }); }
   document.getElementById('liveDot').title = cargaLabel(REAL.carga);
 }
 window.__NC_checarCarga = checarNovaCarga;
