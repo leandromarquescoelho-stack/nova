@@ -18294,11 +18294,11 @@ window.__NC_supa = supa;
 // sozinhas até 2 vezes, com espera crescente; gravações nunca repetem
 if(supa){
   var _rpcOrig = supa.rpc.bind(supa);
-  var RPC_GRAVA = /gravar|salvar|excluir|apagar|criar|definir|upsert/;
+  var RPC_GRAVA = /gravar|salvar|pedir|marcar|procurar|excluir|apagar|criar|definir|upsert/;
   var rpcTransitorio = function(r){
     var e = r && r.error; if(!e) return false;
     var m = String(e.message||'') + ' ' + String(e.details||'');
-    return e.code==='57014' || /statement timeout|canceling statement|Failed to fetch|NetworkError|Load failed|fetch failed|upstream|timed? ?out/i.test(m) || (r.status>=500 && r.status!==501);
+    return e.code==='57014' || ['53300','53400','PGRST003','40001','40P01'].indexOf(String(e.code||''))>=0 || /statement timeout|canceling statement|Failed to fetch|NetworkError|Load failed|fetch failed|upstream|timed? ?out/i.test(m) || (r.status>=500 && r.status!==501);
   };
   supa.rpc = function(fn, args, opt){
     if(RPC_GRAVA.test(fn)) return _rpcOrig(fn, args, opt);
