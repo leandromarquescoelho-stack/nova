@@ -8109,7 +8109,7 @@ function renderVendFunil(){
   // com uma coluna clicada, os funis usam o período dela e o gráfico continua no período inteiro
   var pedidos = [rpcMemo('bi_vendedor_funil', {f:f, per:Object.assign({grao:g}, perF), lim:20})];
   if(FUN.pk) pedidos.push(rpcMemo('bi_vendedor_funil', {f:f, per:Object.assign({grao:g}, per), lim:20}));
-  vendEspera(Promise.all(pedidos)).then(function(rs){
+  Promise.all(pedidos).then(function(rs){
     if(meu!==FUN.req) return;
     var d = Object.assign({}, rs[0] || {}); if(rs[1]) d.serie = rs[1].serie;
     FUN.d = d; FUN.chave = chave; FUN.per = per;
@@ -9099,7 +9099,7 @@ function renderVendNovos(){
   if(NV.chave!==chave){ NV.todos = false; NV.aberto = false; }
   var meu = ++NV.req;
   box.innerHTML = '<p class="note-muted status-txt">Buscando os clientes novos do vendedor…</p>';
-  vendEspera(rpcMemo('bi_vend_clientes_novos', {f:f, per:per})).then(function(d){
+  rpcMemo('bi_vend_clientes_novos', {f:f, per:per}).then(function(d){
     if(meu!==NV.req) return;
     NV.d = d || {}; NV.chave = chave;
     if(state.currentView==='vendedores') desenharNovos(box, vid);
@@ -9159,7 +9159,8 @@ document.addEventListener('click', function(ev){
   if(b.hasAttribute('data-nv-abre')) NV.aberto = !NV.aberto; else NV.todos = !NV.todos; desenharNovos(document.getElementById('vendNovosBody'), DIMI.vendedor[state.vendConsultSel]);
 });
 
-/* ---- aviso "Preparando o relatório" da aba Vendedores: aparece enquanto o painel ou alguma parte da aba está carregando ---- */
+/* ---- aviso "Preparando o relatório" da aba Vendedores: só enquanto o topo (painel e lista de vendedores) carrega.
+   Funil, mapa e clientes novos mostram o próprio "Carregando…" no lugar e não travam a tela. ---- */
 var VEND_ESPERA = 0;
 function vendEspera(p){
   VEND_ESPERA++; vendStatus();
@@ -9185,7 +9186,7 @@ function renderVendMapa(){
   VM.chave = chave; var seq = ++VM.seq;
   lado.innerHTML = '<p class="note-muted status-txt">Carregando o mapa do vendedor…</p>';
   var pCli = {ini:per.ini, fim:per.fim, pini:per.pini, pfim:per.pfim};
-  vendEspera(Promise.all([rpcMemo('bi_painel', {f:f, per:per, parte:'c'}), rpcMemo('bi_cidade_clientes', {f:f, per:pCli}).catch(function(){ return null; }), vxLeafletLib()])).then(function(r){
+  Promise.all([rpcMemo('bi_painel', {f:f, per:per, parte:'c'}), rpcMemo('bi_cidade_clientes', {f:f, per:pCli}).catch(function(){ return null; }), vxLeafletLib()]).then(function(r){
     if(seq!==VM.seq) return;
     var cid = agLinhas('cidade', (r[0]||{}).cidade || []), cli = {};
     (r[1]||[]).forEach(function(x){ cli[dimNome('cidade', x[0])] = +x[1]||0; });
