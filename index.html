@@ -173,6 +173,7 @@ body.rl-cheia-on{ overflow:hidden; }
 .rl-ax-x, .rl-ax-y{ font-family:inherit; font-size:11px; fill:var(--text-2); }
 .rl-ax-d{ fill:#34d399; }
 .rl-val{ font-size:9.5px; font-weight:700; fill:var(--text-2); font-family:'JetBrains Mono',monospace; paint-order:stroke; stroke:var(--surface); stroke-width:3px; }
+.rl-val-in{ fill:#06121a; stroke:none; font-size:9px; }
 .rl-tot{ font-size:17px; font-weight:800; fill:var(--text); font-family:'JetBrains Mono',monospace; }
 .rl-svg rect:hover, .rl-rosca path:hover{ filter:brightness(1.15); }
 .rl-leg{ display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:8px; }
@@ -8234,13 +8235,13 @@ var RL_MODELOS = [
 var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
 try{ RL.tabela = localStorage.getItem('nc_rel_det')==='1'; }catch(e){}
 try{ var rlIni = JSON.parse(localStorage.getItem('nc_rel_atual') || 'null'); if(rlIni && rlIni.x) rlAplicarCfg(rlIni, true); }catch(e){}
-function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, ord:RL.ord, outros:RL.outros, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp)}; }
+function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, ord:RL.ord, outros:RL.outros, rot:RL.rot, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp)}; }
 function rlAplicarCfg(c, semDesenhar){
   var ok = function(k){ return !!(RL_TEMPO[k] || RL_DIM[k]); };
   RL.x = ok(c.x) ? c.x : null; RL.s = ok(c.s) && c.s!==RL.x ? c.s : null;
   RL.y = (Array.isArray(c.y) ? c.y : []).filter(function(m){ return RL_MED[m]; }).slice(0, 3);
   RL.tipo = RL_TIPOS.some(function(t){ return t.k===c.tipo; }) ? c.tipo : 'col';
-  RL.lim = [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.oculto = {};
+  RL.lim = [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.rot = !!c.rot; RL.oculto = {};
   if(c.f && typeof c.f==='object'){ RL.f = {}; RL.fl = {}; Object.keys(c.f).forEach(function(k){ if(RL_DIM[k] && Array.isArray(c.f[k])){ RL.f[k] = c.f[k].map(String); RL.fl[k] = (c.fl && c.fl[k]) || {}; } }); }
   if(c.pp && /^(30d|mes|mesant|3m|6m|12m|ano|topo|custom)$/.test(c.pp.k)) RL.pp = Object.assign({}, c.pp);
   if(!semDesenhar) renderRelatorio();
@@ -8270,7 +8271,7 @@ function rlVal(o, m){
 function rlFmt(v, u, curto){
   if(v==null || isNaN(v)) return '–';
   if(u==='pct') return (Math.abs(v)<0.05 ? 0 : v).toFixed(1).replace('.',',')+'%';
-  if(u==='money') return curto ? fmtCurto(v).replace('R$ ','') : (Math.abs(v)<100 ? fmtMoney2(v) : fmtMoney(v));
+  if(u==='money') return curto ? (Math.abs(v)>=999500 && Math.abs(v)<1e6 ? '1 mi' : fmtCurto(v).replace('R$ ','')) : (Math.abs(v)<100 ? fmtMoney2(v) : fmtMoney(v));
   if(curto && Math.abs(v)>=1e6) return (v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi';
   if(curto && Math.abs(v)>=1e4) return (v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mil';
   return fmtUn(v);
@@ -8477,6 +8478,7 @@ function rlMontarConfig(){
     (catX ? '<select data-rl-lim class="rl-sel" title="Quantos itens mostrar" aria-label="Quantos itens mostrar">'+[10,15,20,30,50].map(function(n){ return '<option value="'+n+'"'+(RL.lim===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select>' +
             '<select data-rl-ord class="rl-sel" title="Ordem do eixo" aria-label="Ordem do eixo"><option value="valor"'+(RL.ord==='valor'?' selected':'')+'>Por valor</option><option value="nome"'+(RL.ord==='nome'?' selected':'')+'>Por nome</option></select>' +
             '<label class="rl-tg" title="Soma de todos os itens fora dos maiores. Na rosca entra sempre, para fechar 100%"><input type="checkbox" data-rl-outros'+(RL.outros?' checked':'')+'> Outros</label>' : '') +
+    '<label class="rl-tg" title="Mostra o valor em cada coluna, barra ou ponto"><input type="checkbox" data-rl-rot'+(RL.rot?' checked':'')+'> Rótulos</label>' +
     (RL.x && RL.s ? '<button type="button" class="rl-mini" data-rl-troca title="Troca o eixo X com a legenda" aria-label="Trocar X e legenda">&#8644;</button>' : '');
   var sv = rlSalvos();
   document.getElementById('rlModelos').innerHTML = '<option value="">Modelos e salvos…</option><optgroup label="Modelos">' +
@@ -8635,7 +8637,7 @@ function rlCartesiano(D, vis, W){
   if(eD) eD.ticks.forEach(function(t){ out += '<text x="'+(W-pr+6)+'" y="'+(y(t, eD)+3.5).toFixed(1)+'" class="rl-ax rl-ax-d" style="fill:'+dir[0].cor+'">'+rlFmt(t, uD, true)+'</text>'; });
   // colunas
   var nb = barras.length, gw = bw*0.78, cw = RL.tipo==='pilha' ? gw : gw/Math.max(1, nb);
-  var mostrarVal = n*Math.max(1, RL.tipo==='pilha' ? 1 : nb) <= (mob ? 10 : 24);
+  var mostrarVal = RL.rot || n*Math.max(1, RL.tipo==='pilha' ? 1 : nb) <= (mob ? 10 : 24), gira = RL.rot && cw < 26;
   for(var i = 0; i < n; i++){
     var x0 = pl+i*bw+(bw-gw)/2, acP = 0, acN = 0;
     barras.forEach(function(s, j){
@@ -8644,7 +8646,11 @@ function rlCartesiano(D, vis, W){
       else { ya = y(Math.max(v,0), eE); yb = y(Math.min(v,0), eE); }
       var xx = RL.tipo==='pilha' ? x0 : x0+j*cw, hh = Math.max(0, yb-ya);
       out += '<rect x="'+xx.toFixed(1)+'" y="'+ya.toFixed(1)+'" width="'+Math.max(1, cw-(RL.tipo==='pilha'?0:1.5)).toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="'+(RL.tipo==='pilha'?0:2.5)+'" fill="'+s.cor+'"><title>'+escapeHtml(D.rot[i]+' · '+s.nome+': '+rlFmt(s.v[i], s.u))+'</title></rect>';
-      if(mostrarVal && RL.tipo!=='pilha' && v) out += '<text x="'+(xx+cw/2).toFixed(1)+'" y="'+(ya-4).toFixed(1)+'" text-anchor="middle" class="rl-val">'+rlFmt(v, s.u, true)+'</text>';
+      if(mostrarVal && RL.tipo!=='pilha' && v) out += gira
+        ? '<text transform="translate('+(xx+cw/2+3).toFixed(1)+','+(ya-4).toFixed(1)+') rotate(-90)" class="rl-val">'+rlFmt(v, s.u, true)+'</text>'
+        : '<text x="'+(xx+cw/2).toFixed(1)+'" y="'+(ya-4).toFixed(1)+'" text-anchor="middle" class="rl-val">'+rlFmt(v, s.u, true)+'</text>';
+      // empilhado com rótulos ligados: valor de cada parte dentro dela, quando cabe
+      if(RL.rot && RL.tipo==='pilha' && v && hh >= 12 && cw >= 24) out += '<text x="'+(xx+cw/2).toFixed(1)+'" y="'+(ya+hh/2+3).toFixed(1)+'" text-anchor="middle" class="rl-val rl-val-in">'+rlFmt(v, s.u, true)+'</text>';
     });
     if(RL.tipo==='pilha' && mostrarVal && acP) out += '<text x="'+(x0+gw/2).toFixed(1)+'" y="'+(y(acP, eE)-4).toFixed(1)+'" text-anchor="middle" class="rl-val">'+rlFmt(acP, uE, true)+'</text>';
   }
@@ -8661,7 +8667,7 @@ function rlCartesiano(D, vis, W){
       out += '<path d="M'+ok.map(function(p){ return p[0].toFixed(1)+' '+p[1].toFixed(1); }).join('L')+baixo+'Z" fill="'+s.cor+'" opacity="'+(RL.s ? .55 : .22)+'"/>';
     }
     out += '<path d="'+d+'" fill="none" stroke="'+s.cor+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"'+(s.dir && barras.length ? '' : '')+'/>';
-    var poucos = ok.length <= (mob ? 12 : 40), rotular = ok.length <= (mob ? 8 : 16) && linhas.length <= 2;
+    var poucos = ok.length <= (mob ? 12 : 40), rotular = RL.rot || (ok.length <= (mob ? 8 : 16) && linhas.length <= 2);
     ok.forEach(function(p){
       if(poucos) out += '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.2" fill="'+s.cor+'" stroke="var(--surface)" stroke-width="1.5"><title>'+escapeHtml(D.rot[p[3]]+' · '+s.nome+': '+rlFmt(p[2], s.u))+'</title></circle>';
       if(rotular) out += '<text x="'+p[0].toFixed(1)+'" y="'+(p[1]-8).toFixed(1)+'" text-anchor="middle" class="rl-val" style="fill:'+s.cor+'">'+rlFmt(p[2], s.u, true)+'</text>';
@@ -8821,6 +8827,7 @@ function rlCsv(){
     var t = e.target;
     if(t.hasAttribute('data-rl-lim')){ RL.lim = +t.value; renderRelatorio(); }
     else if(t.hasAttribute('data-rl-ord')){ RL.ord = t.value; rlGuarda(); desenharRelatorio(); }
+    else if(t.hasAttribute('data-rl-rot')){ RL.rot = t.checked; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-outros')){ RL.outros = t.checked; rlGuarda(); desenharRelatorio(); }
     else if(t.id==='rlModelos'){ var v = t.value; if(!v) return;
       var c = v.charAt(0)==='m' ? (RL_MODELOS[+v.slice(2)]||{}).cfg : (rlSalvos()[+v.slice(2)]||{}).cfg;
