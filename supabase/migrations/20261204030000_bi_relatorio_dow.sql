@@ -1,0 +1,72 @@
+-- Relatórios, versão 2: filtro por dia da semana (cfg.dow = [6] para só sábados, [1,2,3,4,5] para segunda a sexta...).
+-- Mesma assinatura e mesmos acessos; o resto da consulta não muda.
+create or replace function public.bi_relatorio(f jsonb, per jsonb, cfg jsonb)
+ returns json language plpgsql volatile security definer set search_path to '' set work_mem to '64MB'
+as $$
+declare
+  de date := (per->>'ini')::date; ate date := (per->>'fim')::date;
+  x text := cfg->>'x'; s text := nullif(cfg->>'s', '');
+  cont boolean := coalesce((cfg->>'cont')::boolean, false);
+  n int := least(greatest(coalesce((cfg->>'lim')::int, 20), 3), 50);
+  ns int := least(greatest(coalesce((cfg->>'slim')::int, 6), 2), 10);
+  tempo text[] := array['dia','semana','mes','ano','dow'];
+  cats text[] := array['loja','canal','emitente','origem','vendedor','linha','marca','categoria','subcategoria','montadora','classificacao',
+                       'tipo_cliente','cidade','condicao','grupo_cliente','pessoa','grupo_peca','aplicacao','curva_gm','cliente','produto'];
+  dw int[]; w text; ex text; es text; bx text; bs text; ck text; res json; topx text; tops text;
+begin
+  if de is null or ate is null or ate < de then raise exception 'período inválido'; end if;
+  if x is null or not (x = any(tempo) or x = any(cats)) then raise exception 'eixo X inválido'; end if;
+  if s is not null and (not (s = any(tempo) or s = any(cats)) or s = x) then raise exception 'legenda inválida'; end if;
+  if 'dia' in (x, coalesce(s, '')) and ate - de > 400 then raise exception 'por dia, o período pode ter no máximo 13 meses'; end if;
+  w := private.bi_where(coalesce(f, '{}'::jsonb)) || format(' and dia between %L and %L', de, ate);
+  -- dias da semana escolhidos na tela (1 = segunda ... 6 = sábado, 7 = domingo)
+  if jsonb_typeof(cfg->'dow') = 'array' and jsonb_array_length(cfg->'dow') > 0 then
+    select array_agg(distinct v::int order by v::int) into dw from jsonb_array_elements_text(cfg->'dow') v where v ~ '^[1-7]$';
+    if dw is not null then w := w || format(' and extract(isodow from dia)::int = any(%L::int[])', dw); end if;
+  end if;
+  ck := md5(concat_ws('|', 'rel1', w, x, s, cont, n, ns));
+  select c.valor into res from public.bi_cache c where c.chave = ck;
+  if found then return res; end if;
+
+  -- expressão de cada eixo; o tempo vira texto/número ordenável, a categoria fica com o id
+  ex := case x when 'dia' then 'dia::text' when 'semana' then 'date_trunc(''week'', dia)::date::text' when 'mes' then 'mes::int'
+               when 'ano' then '(2000 + mes / 100)::int' when 'dow' then 'extract(isodow from dia)::int' else format('%I', x) end;
+  es := case s when 'dia' then 'dia::text' when 'semana' then 'date_trunc(''week'', dia)::date::text' when 'mes' then 'mes::int'
+               when 'ano' then '(2000 + mes / 100)::int' when 'dow' then 'extract(isodow from dia)::int'
+               else case when s is not null then format('%I', s) end end;
+  -- categoria: só os maiores por faturamento; o resto vira chave nula ("Outros")
+  bx := ex; bs := coalesce(es, 'null');
+  if x = any(cats) then
+    execute format('select coalesce(array_agg(k)::text, ''{}'') from (select %1$s k from public.bi_venda where %2$s group by 1 order by sum(fat) desc limit %3$s) t', ex, w, n) into topx;
+    bx := format('case when %1$s = any(%2$L::bigint[]) then %1$s end', ex, topx);
+  end if;
+  if s is not null and s = any(cats) then
+    execute format('select coalesce(array_agg(k)::text, ''{}'') from (select %1$s k from public.bi_venda where %2$s group by 1 order by sum(fat) desc limit %3$s) t', es, w, ns) into tops;
+    bs := format('case when %1$s = any(%2$L::bigint[]) then %1$s end', es, tops);
+  elsif s is not null then
+    bs := es;
+  end if;
+
+  execute format($q$
+    with g as (
+      select %1$s xk, %2$s sk, sum(fat)::bigint ft, sum(qtd)::bigint qt, sum(lb)::bigint lt, %3$s
+      from public.bi_venda where %4$s group by 1, 2)
+    select json_build_object('x', %5$L, 's', %6$L, 'cont', %7$L::boolean,
+      'dados', coalesce((select json_agg(json_build_array(xk, sk, ft, qt, lt, nn, nc, np) order by xk nulls last, sk nulls last) from g), '[]'::json),
+      'nx', (select count(distinct xk) from g))$q$,
+    bx, bs,
+    case when cont then 'count(distinct (emitente, nf)) nn, count(distinct cliente) nc, count(distinct produto) np'
+         else 'null::int nn, null::int nc, null::int np' end,
+    w, x, s, cont)
+  into res;
+
+  -- nomes das categorias usadas (eixo X e legenda)
+  res := (res::jsonb || jsonb_build_object('nomes', jsonb_build_object(
+    'x', private.bi_relatorio_nomes(x, (select array_agg(distinct (e->>0)) from jsonb_array_elements(res::jsonb->'dados') e where e->>0 is not null)),
+    's', private.bi_relatorio_nomes(s, (select array_agg(distinct (e->>1)) from jsonb_array_elements(res::jsonb->'dados') e where e->>1 is not null)))))::json;
+  insert into public.bi_cache (chave, valor) values (ck, res) on conflict do nothing;
+  return res;
+end $$;
+
+revoke all on function public.bi_relatorio(jsonb, jsonb, jsonb) from public, anon;
+grant execute on function public.bi_relatorio(jsonb, jsonb, jsonb) to authenticated;

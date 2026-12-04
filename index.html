@@ -119,6 +119,7 @@ button.rl-fchip{ border:1px solid var(--border-strong); background:var(--surface
 .rl-ax-graf{ min-height:80px; } .rl-ax-graf svg{ display:block; overflow:visible; }
 .rl-ax-msg{ font-size:12px; color:var(--text-muted); padding:10px 2px; }
 .rl-ax-rosca .rl-rleg{ max-height:160px; }
+.rl-fadd{ height:26px; font-size:11px; max-width:110px; border-style:dashed; }
 .rl-ico{ width:28px; padding:0!important; font-size:14px!important; }
 .rl-acoes .rl-sel{ max-width:150px; }
 .rl-opc .rl-tg{ border-color:transparent; background:none; padding:0 4px; }
@@ -8262,7 +8263,7 @@ function rlAplicarCfg(c, semDesenhar){
   RL.y = (Array.isArray(c.y) ? c.y : []).filter(function(m){ return RL_MED[m]; }).slice(0, 3);
   RL.tipo = RL_TIPOS.some(function(t){ return t.k===c.tipo; }) ? c.tipo : 'col';
   RL.lim = [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.rot = !!c.rot; RL.oculto = {};
-  if(c.f && typeof c.f==='object'){ RL.f = {}; RL.fl = {}; Object.keys(c.f).forEach(function(k){ if(RL_DIM[k] && Array.isArray(c.f[k])){ RL.f[k] = c.f[k].map(String); RL.fl[k] = (c.fl && c.fl[k]) || {}; } }); }
+  if(c.f && typeof c.f==='object'){ RL.f = {}; RL.fl = {}; Object.keys(c.f).forEach(function(k){ if((RL_DIM[k] || k==='dow') && Array.isArray(c.f[k])){ RL.f[k] = c.f[k].map(String); RL.fl[k] = (c.fl && c.fl[k]) || {}; } }); }
   if(c.pp && /^(30d|mes|mesant|3m|6m|12m|ano|topo|custom)$/.test(c.pp.k)) RL.pp = Object.assign({}, c.pp);
   if(!semDesenhar) renderRelatorio();
 }
@@ -8341,26 +8342,31 @@ function rlPerRot(){ var pp = RL.pp || {k:'3m'}, x = RL_PER.filter(function(p){ 
   return x ? x.t : 'Últimos 3 meses'; }
 // valores de uma dimensão: [[id, nome]] em ordem alfabética (cliente e produto vêm de busca)
 function rlValores(dim){
+  if(dim==='dow') return [1,2,3,4,5,6,7].map(function(i){ return [String(i), ['','Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'][i]]; });
   var l = (META.dims && META.dims[dim]) || (META.dimTodas && META.dimTodas[dim]) || [];
   return l.map(function(x){ return [String(x[0]), String(x[1])]; }).sort(function(a, b){ return a[1].localeCompare(b[1], 'pt-BR'); });
 }
 function rlFiltroRot(dim){
-  var ids = RL.f[dim] || [], nm = function(id){ return (RL.fl[dim] && RL.fl[dim][id]) || dimNome(dim, id); };
+  var ids = RL.f[dim] || [], nm = function(id){ return (RL.fl[dim] && RL.fl[dim][id]) || (dim==='dow' ? rlRot('dow', id) : dimNome(dim, id)); };
   if(!ids.length) return 'todos';
+  if(dim==='dow'){ var j = ids.slice().sort().join(','); if(j==='1,2,3,4,5') return 'Seg a Sex'; if(j==='6,7') return 'Sáb e Dom'; if(j==='6') return 'só Sábado'; }
   return ids.length===1 ? nm(ids[0]) : (ids.length===2 ? nm(ids[0])+', '+nm(ids[1]) : nm(ids[0])+' +'+(ids.length-1));
 }
 function rlFiltros(){
   var f = {};
-  Object.keys(RL.f).forEach(function(k){ if(RL.f[k] && RL.f[k].length) f[k] = RL.f[k].map(Number).sort(function(a, b){ return a-b; }); });
+  Object.keys(RL.f).forEach(function(k){ if(k!=='dow' && RL.f[k] && RL.f[k].length) f[k] = RL.f[k].map(Number).sort(function(a, b){ return a-b; }); });
   return f;
 }
+// dia da semana não é filtro do banco geral: vai na configuração da consulta (cfg.dow)
+function rlDow(){ return (RL.f.dow || []).map(Number).filter(function(n){ return n>=1 && n<=7; }).sort(); }
 function rlZonaFiltros(){
   var z = document.getElementById('rlZf'); if(!z) return;
   z.innerHTML = '<button type="button" class="rl-fchip rl-fper" data-rl-per title="Período desta aba">&#128197; '+escapeHtml(rlPerRot())+' &#9662;</button>' +
     Object.keys(RL.f).map(function(k){
       var on = RL.f[k].length;
       return '<span class="rl-fchip'+(on ? ' on' : '')+'"><button type="button" data-rl-fed="'+k+'" title="Escolher os valores de '+rlCampoNome(k)+'"><b>'+rlCampoNome(k)+':</b> '+escapeHtml(rlFiltroRot(k))+' &#9662;</button><button type="button" class="rl-chip-x" data-rl-ftira="'+k+'" aria-label="Tirar o filtro de '+rlCampoNome(k)+'">&times;</button></span>';
-    }).join('') + (Object.keys(RL.f).length ? '' : '<span class="rl-dica">Arraste um campo para filtrar</span>');
+    }).join('') + '<select class="rl-sel rl-fadd" data-rl-fadd aria-label="Adicionar filtro" title="Adicionar filtro (ou arraste um campo para cá)"><option value="">+ Filtro</option>' +
+      ['dow'].concat(Object.keys(RL_DIM)).filter(function(k){ return !RL.f[k]; }).map(function(k){ return '<option value="'+k+'">'+rlCampoNome(k)+'</option>'; }).join('') + '</select>';
 }
 // popover de escolha (valores do filtro ou período)
 function rlPopFecha(){ var p = document.getElementById('rlPop'); if(p) p.remove(); }
@@ -8389,7 +8395,8 @@ function rlPopFiltro(dim, ancora){
   var todos = busca ? [] : rlValores(dim);
   var p = rlPopAbre(ancora, '<div class="rl-pop-t">'+rlCampoNome(dim)+'</div>' +
     '<input type="search" class="rl-pop-busca" placeholder="'+(busca ? 'Digite para buscar ('+(dim==='cliente'?'nome ou código':'código ou descrição')+')' : 'Buscar')+'" autocomplete="off">' +
-    (busca ? '' : '<div class="rl-pop-at"><button type="button" data-rl-pop="todos">Marcar os visíveis</button><button type="button" data-rl-pop="nenhum">Limpar</button></div>') +
+    (dim==='dow' ? '<div class="rl-pop-at"><button type="button" data-rl-pop="dow:6">Só sábado</button><button type="button" data-rl-pop="dow:7">Só domingo</button><button type="button" data-rl-pop="dow:1,2,3,4,5">Seg a Sex</button><button type="button" data-rl-pop="dow:6,7">Sáb e Dom</button><button type="button" data-rl-pop="nenhum">Limpar</button></div>'
+      : (busca ? '' : '<div class="rl-pop-at"><button type="button" data-rl-pop="todos">Marcar os visíveis</button><button type="button" data-rl-pop="nenhum">Limpar</button></div>')) +
     '<div class="rl-pop-sel"></div><div class="rl-pop-l rl-pop-lista"></div>' +
     '<div class="rl-pop-b"><button type="button" class="rl-mini" data-rl-pop="fechar">Cancelar</button><button type="button" class="rl-pop-ok" data-rl-pop="filtro">Aplicar</button></div>');
   var lista = p.querySelector('.rl-pop-lista'), selBox = p.querySelector('.rl-pop-sel'), inp = p.querySelector('.rl-pop-busca'), seq = 0, achados = [];
@@ -8419,6 +8426,9 @@ function rlPopFiltro(dim, ancora){
   lista.addEventListener('change', function(e){ var id = e.target.value; if(e.target.checked){ sel[id] = 1; var o = achados.filter(function(x){ return x[0]===id; })[0]; if(o) RL.fl[dim][id] = o[1]; } else delete sel[id]; desenhaSel(); });
   p.addEventListener('click', function(e){
     var b = e.target.closest('[data-rl-psel]'); if(b){ delete sel[b.getAttribute('data-rl-psel')]; desenhaSel(); var c = lista.querySelector('input[value="'+b.getAttribute('data-rl-psel')+'"]'); if(c) c.checked = false; return; }
+    var dw = e.target.closest('[data-rl-pop^="dow:"]');
+    if(dw){ Object.keys(sel).forEach(function(k){ delete sel[k]; }); dw.getAttribute('data-rl-pop').slice(4).split(',').forEach(function(k){ sel[k] = 1; RL.fl[dim][k] = rlRot('dow', k); });
+      Array.prototype.forEach.call(lista.querySelectorAll('input'), function(c){ c.checked = !!sel[c.value]; }); desenhaSel(); return; }
     var a = e.target.closest('[data-rl-pop="todos"],[data-rl-pop="nenhum"]'); if(!a) return;
     var tudo = a.getAttribute('data-rl-pop')==='todos';
     if(tudo) achados.slice(0, 200).forEach(function(o){ sel[o[0]] = 1; RL.fl[dim][o[0]] = o[1]; }); else Object.keys(sel).forEach(function(k){ delete sel[k]; });
@@ -8445,7 +8455,7 @@ function renderRelatorio(){
   if(!RL.x || !RL.y.length){ RL.d = null; desenharRelatorio(); return; }
   var per = rlPeriodo();
   var cont = RL.y.some(function(m){ return RL_MED[m].cont; });
-  var cfg = {x:RL.x, s:RL.s, lim:RL.lim, slim:8};
+  var cfg = {x:RL.x, s:RL.s, lim:RL.lim, slim:8}; if(rlDow().length) cfg.dow = rlDow();
   var base = JSON.stringify([rlFiltros(), per, cfg]);
   if(RL.chave===base && RL.d && (RL.d.cont || !cont)){ desenharRelatorio(); return; }
   if(RL.x==='dia' || RL.s==='dia'){
@@ -8514,7 +8524,7 @@ function rlSoltar(k, tipo, zona, de){
   if(zona==='campos'){ if(de) rlTirar(de, k); return; }
   if(zona==='f'){
     if(tipo!=='d'){ toast('Filtros recebem uma dimensão (ex.: Canal, Loja, Marca).'); return; }
-    if(rlEhTempo(k)){ toast('Para tempo, use o período no início da zona de filtros.'); return; }
+    if(rlEhTempo(k) && k!=='dow'){ toast('Para tempo, use o período no início da zona de filtros.'); return; }
     if(!RL.f[k]){ RL.f[k] = []; RL.fl[k] = {}; }
     rlZonaFiltros(); var bt = document.querySelector('[data-rl-fed="'+k+'"]'); if(bt) rlPopFiltro(k, bt); return;
   }
@@ -8852,6 +8862,7 @@ function rlCsv(){
     var t = e.target;
     if(t.hasAttribute('data-rl-lim')){ RL.lim = +t.value; renderRelatorio(); }
     else if(t.hasAttribute('data-rl-ord')){ RL.ord = t.value; rlGuarda(); desenharRelatorio(); }
+    else if(t.hasAttribute('data-rl-fadd')){ var fk2 = t.value; if(!fk2) return; rlSoltar(fk2, 'd', 'f'); }
     else if(t.hasAttribute('data-rl-rot')){ RL.rot = t.checked; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-outros')){ RL.outros = t.checked; rlGuarda(); desenharRelatorio(); }
     else if(t.id==='rlModelos'){ var v = t.value; if(!v) return;
@@ -8884,7 +8895,7 @@ function rlAuxGuarda(){ try{ localStorage.setItem('nc_rel_aux', JSON.stringify({
 // o item clicado vira filtro e período: categoria entra no filtro; tempo encolhe o período
 function rlAlvo(dim, k, per, f){
   if(k===null || k===undefined || k==='∅') return false;
-  if(dim==='dow') return false;
+  if(dim==='dow'){ f.__dow = [+k]; return true; }
   var ini = per.ini, fim = per.fim, a, b;
   if(dim==='dia'){ a = b = String(k); }
   else if(dim==='semana'){ var d = new Date(k+'T12:00:00'); a = String(k); d.setDate(d.getDate()+6); b = isoDia(d); }
@@ -8904,7 +8915,7 @@ function rlAuxAbrir(xi, ks, m, ev){
   var val = serie ? serie.v[xi] : null;
   if(ks==null && d.s){ var rows = D.porX[kx] || []; val = rlVal(rlSoma(rows), m); }
   var A = {nome:nome, val:val, m:m, f:f, per:per, ok:okX && okS, fixos:[d.x].concat(d.s && ks!=null ? [d.s] : []),
-           motivo: !okX || !okS ? ((kx==='∅' || ks==='∅') ? '"Outros" junta vários itens e não pode ser aberto. Aumente os "maiores" para vê-lo separado.' : 'Dia da semana não pode ser aberto. Use Mês, Semana ou Dia no eixo X.') : ''};
+           motivo: !okX || !okS ? ((kx==='∅' || ks==='∅') ? '"Outros" junta vários itens e não pode ser aberto. Aumente os "maiores" para vê-lo separado.' : 'Este item não pode ser aberto.') : ''};
   A.alvo = {x:d.x, kx:kx, s:d.s, ks:ks};
   RL.auxA = A;
   if(!RL.aux.m || !RL_MED[RL.aux.m]) RL.aux.m = m; else RL.aux.m = m;
@@ -8929,7 +8940,7 @@ function rlAuxCorpo(A, fixo){
   var tipos = [['barh','Barras'],['col','Colunas'],['rosca','Rosca']].map(function(t){ return '<button type="button" data-rl-axt="'+t[0]+'" aria-pressed="'+(RL.aux.tipo===t[0])+'">'+t[1]+'</button>'; }).join('');
   return '<div class="rl-ax-cab"><div><div class="rl-ax-nome">'+escapeHtml(A.nome)+'</div><div class="rl-ax-val">'+rlFmt(A.val, RL_MED[A.m].u)+' <span>'+RL_MED[A.m].t+'</span></div></div>' +
       '<div class="rl-ax-bts">'+(fixo ? '' : '<button type="button" class="rl-mini" data-rl-axfixa title="Deixar este gráfico fixo abaixo do gráfico principal">Fixar abaixo</button>') +
-      (A.ok && A.alvo.x && !rlEhTempo(A.alvo.x) || (A.ok && A.alvo.s && A.alvo.ks!=null && !rlEhTempo(A.alvo.s)) ? '<button type="button" class="rl-mini" data-rl-axfiltra title="Aplica este item nos filtros do relatório">Filtrar por isto</button>' : '') +
+      (A.ok && A.alvo.x && (!rlEhTempo(A.alvo.x) || A.alvo.x==='dow') || (A.ok && A.alvo.s && A.alvo.ks!=null && (!rlEhTempo(A.alvo.s) || A.alvo.s==='dow')) ? '<button type="button" class="rl-mini" data-rl-axfiltra title="Aplica este item nos filtros do relatório">Filtrar por isto</button>' : '') +
       '<button type="button" class="rl-chip-x rl-ax-x" data-rl-axfecha="'+(fixo?'fixo':'pop')+'" aria-label="Fechar">&times;</button></div></div>' +
     (A.ok ? '<div class="rl-ax-lin"><span class="rl-ax-l">Abrir por</span><div class="rl-ax-ops">'+chips+mais+'</div></div>' +
       '<div class="rl-ax-lin"><select class="rl-sel" data-rl-axm aria-label="Medida">'+Object.keys(RL_MED).map(function(k){ return '<option value="'+k+'"'+(RL.aux.m===k?' selected':'')+'>'+RL_MED[k].t+'</option>'; }).join('')+'</select>' +
@@ -8973,7 +8984,9 @@ function rlAuxCarregar(el, A, cfgAux){
   if(!dim){ el.innerHTML = '<div class="rl-ax-msg">Nada mais para abrir com esta combinação.</div>'; return; }
   if(dim==='dia' && (new Date(A.per.fim) - new Date(A.per.ini))/864e5 > 400){ el.innerHTML = '<div class="rl-ax-msg">Período longo demais para dias.</div>'; return; }
   var meu = el._req = (el._req||0) + 1;
-  rpcMemo('bi_relatorio', {f:A.f, per:{ini:A.per.ini, fim:A.per.fim}, cfg:{x:dim, s:null, lim:X.lim, slim:2, cont:cont}}).then(function(d){
+  var fq = Object.assign({}, A.f), dq = fq.__dow || rlDow(); delete fq.__dow;
+  var cq = {x:dim, s:null, lim:X.lim, slim:2, cont:cont}; if(dq.length) cq.dow = dq;
+  rpcMemo('bi_relatorio', {f:fq, per:{ini:A.per.ini, fim:A.per.fim}, cfg:cq}).then(function(d){
     if(el._req!==meu || !el.isConnected) return;
     el.innerHTML = rlAuxSvg(d, X, A.per);
   }).catch(function(){ if(el._req===meu) el.innerHTML = '<div class="rl-ax-msg">Não foi possível abrir agora.</div>'; });
@@ -9036,7 +9049,7 @@ function rlAuxFecha(){ var p = document.getElementById('rlAuxPop'); if(p) p.remo
     if(b.hasAttribute('data-rl-axfixa')){ rlAuxFixar(); return; }
     if(b.hasAttribute('data-rl-axfiltra')){
       var A = onde==='fixo' ? RL.auxFixo : RL.auxA, al = A.alvo;
-      [[al.x, al.kx], [al.s, al.ks]].forEach(function(z){ if(z[0] && z[1]!=null && z[1]!=='∅' && !rlEhTempo(z[0])){ RL.f[z[0]] = [String(z[1])]; RL.fl[z[0]] = {}; RL.fl[z[0]][z[1]] = rlRot(z[0], z[1], (RL.d.nomes||{})[z[0]===RL.d.x ? 'x' : 's']); } });
+      [[al.x, al.kx], [al.s, al.ks]].forEach(function(z){ if(z[0] && z[1]!=null && z[1]!=='∅' && (!rlEhTempo(z[0]) || z[0]==='dow')){ RL.f[z[0]] = [String(z[1])]; RL.fl[z[0]] = {}; RL.fl[z[0]][z[1]] = rlRot(z[0], z[1], (RL.d.nomes||{})[z[0]===RL.d.x ? 'x' : 's']); } });
       rlAuxFecha(); RL.salvo = null; renderRelatorio(); toast('Filtro aplicado no relatório.'); return;
     }
     if(b.hasAttribute('data-rl-axd')){ X.dim = b.getAttribute('data-rl-axd'); if(X.dim && rlEhTempo(X.dim) && X.tipo==='barh') X.tipo = 'col'; if(onde==='pop') rlAuxGuarda(); redesenha(onde); return; }
