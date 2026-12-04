@@ -80,6 +80,29 @@
 @media (max-width:640px){ .ia-ult div{ grid-template-columns:1fr; gap:1px; } }
 /* ---- Relatórios (gráfico arrastar e soltar) ---- */
 .rl-wrap{ display:grid; grid-template-columns:215px minmax(0,1fr); gap:12px; align-items:start; }
+.rl-zona-f .rl-zc{ gap:4px; }
+.rl-fchip{ display:inline-flex; align-items:center; max-width:100%; height:26px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface-2); font-size:11.5px; color:var(--text-2); overflow:hidden; }
+.rl-fchip > button:first-child, button.rl-fchip{ border:0; background:none; color:inherit; font:inherit; cursor:pointer; padding:0 8px; height:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:230px; font-size:11.5px; }
+button.rl-fchip{ border:1px solid var(--border-strong); background:var(--surface-2); } .rl-fchip b{ font-weight:700; color:var(--text); }
+.rl-fchip.on{ border-color:rgba(250,178,25,.6); background:rgba(250,178,25,.10); } .rl-fchip.on b{ color:var(--warning); }
+.rl-fchip:hover, button.rl-fchip:hover{ border-color:var(--accent); color:var(--text); }
+.rl-pop{ position:fixed; z-index:1300; background:var(--surface); border:1px solid var(--border-strong); border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,.45); padding:10px; display:flex; flex-direction:column; gap:8px; overflow:hidden; box-sizing:border-box; }
+.rl-pop-t{ font-size:12.5px; font-weight:800; color:var(--text); }
+.rl-pop-busca{ height:30px; padding:0 9px; border-radius:7px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit; font-size:12px; flex:none; }
+.rl-pop-busca:focus{ outline:none; border-color:var(--accent); }
+.rl-pop-at{ display:flex; gap:12px; } .rl-pop-at button{ border:0; background:none; color:var(--accent); font:inherit; font-size:11.5px; cursor:pointer; padding:0; }
+.rl-pop-sel{ display:flex; flex-wrap:wrap; gap:4px; max-height:72px; overflow:auto; flex:none; } .rl-pop-sel:empty{ display:none; }
+.rl-pop-chip{ display:inline-flex; align-items:center; gap:2px; max-width:100%; padding:2px 2px 2px 8px; border-radius:999px; background:rgba(34,211,238,.14); border:1px solid rgba(34,211,238,.4); font-size:11px; color:var(--text); }
+.rl-pop-chip button{ border:0; background:none; color:var(--text-muted); cursor:pointer; font-size:13px; line-height:1; padding:0 5px; }
+.rl-pop-l{ flex:1 1 auto; min-height:60px; overflow:auto; scrollbar-width:thin; display:flex; flex-direction:column; gap:1px; }
+.rl-pop-op{ display:flex; align-items:center; gap:7px; padding:5px 6px; border-radius:6px; font-size:12px; color:var(--text-2); cursor:pointer; flex:none; }
+.rl-pop-op:hover{ background:var(--surface-2); color:var(--text); } .rl-pop-op span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rl-pop-msg{ font-size:11.5px; color:var(--text-muted); padding:6px; }
+.rl-pop-datas{ display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); }
+.rl-pop-datas input{ flex:1; min-width:0; height:30px; border-radius:7px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit; font-size:12px; padding:0 6px; color-scheme:dark; }
+:root[data-theme="light"] .rl-pop-datas input{ color-scheme:light; }
+.rl-pop-b{ display:flex; justify-content:flex-end; gap:6px; flex:none; }
+.rl-pop-ok{ height:28px; padding:0 14px; border-radius:7px; border:1px solid var(--accent); background:var(--accent); color:#06121a; font:inherit; font-size:12px; font-weight:800; cursor:pointer; }
 .rl-ico{ width:28px; padding:0!important; font-size:14px!important; }
 .rl-acoes .rl-sel{ max-width:150px; }
 .rl-opc .rl-tg{ border-color:transparent; background:none; padding:0 4px; }
@@ -103,7 +126,8 @@
 .rl-chip.fantasma{ opacity:.4; }
 .rl-chip-x{ border:0; background:none; color:var(--text-muted); font-size:15px; line-height:1; cursor:pointer; padding:0 4px; border-radius:5px; }
 .rl-chip-x:hover{ color:#ef4444; }
-.rl-zonas{ display:grid; grid-template-columns:1fr 1fr 1.5fr; gap:8px; }
+.rl-zonas{ display:grid; grid-template-columns:1fr 1fr 1.3fr 1.6fr; gap:8px; }
+@media (max-width:1280px){ .rl-zonas{ grid-template-columns:1fr 1fr; } }
 .rl-zona{ display:flex; align-items:center; gap:8px; border:1px dashed var(--border-strong); border-radius:8px; padding:4px 8px; min-height:36px; transition:border-color .12s, background .12s; min-width:0; }
 .rl-zt{ font-size:9.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); white-space:nowrap; flex:none; }
 .rl-zc{ display:flex; flex-wrap:wrap; gap:4px; align-items:center; min-height:24px; min-width:0; }
@@ -3737,6 +3761,7 @@ body.cx-on{overflow:hidden;}
                 <div class="rl-zona" data-rl-zona="x"><span class="rl-zt">Eixo X</span><div class="rl-zc" id="rlZx"></div></div>
                 <div class="rl-zona" data-rl-zona="s"><span class="rl-zt">Legenda</span><div class="rl-zc" id="rlZs"></div></div>
                 <div class="rl-zona rl-zona-y" data-rl-zona="y"><span class="rl-zt">Eixo Y</span><div class="rl-zc" id="rlZy"></div></div>
+                <div class="rl-zona rl-zona-f" data-rl-zona="f"><span class="rl-zt">Filtros</span><div class="rl-zc" id="rlZf"></div></div>
               </div>
               <div class="rl-barra">
                 <div class="rl-tipos" id="rlTipos" role="group" aria-label="Tipo de gráfico"></div>
@@ -8206,16 +8231,18 @@ var RL_MODELOS = [
   {nome:'Dia da semana por loja', cfg:{x:'dow', s:'loja', y:['fat'], tipo:'col', lim:20}},
   {nome:'Marcas: faturamento e margem', cfg:{x:'marca', s:null, y:['fat','margem'], tipo:'col', lim:15}}
 ];
-var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
+var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
 try{ RL.tabela = localStorage.getItem('nc_rel_det')==='1'; }catch(e){}
 try{ var rlIni = JSON.parse(localStorage.getItem('nc_rel_atual') || 'null'); if(rlIni && rlIni.x) rlAplicarCfg(rlIni, true); }catch(e){}
-function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, ord:RL.ord, outros:RL.outros}; }
+function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, ord:RL.ord, outros:RL.outros, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp)}; }
 function rlAplicarCfg(c, semDesenhar){
   var ok = function(k){ return !!(RL_TEMPO[k] || RL_DIM[k]); };
   RL.x = ok(c.x) ? c.x : null; RL.s = ok(c.s) && c.s!==RL.x ? c.s : null;
   RL.y = (Array.isArray(c.y) ? c.y : []).filter(function(m){ return RL_MED[m]; }).slice(0, 3);
   RL.tipo = RL_TIPOS.some(function(t){ return t.k===c.tipo; }) ? c.tipo : 'col';
   RL.lim = [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.oculto = {};
+  if(c.f && typeof c.f==='object'){ RL.f = {}; RL.fl = {}; Object.keys(c.f).forEach(function(k){ if(RL_DIM[k] && Array.isArray(c.f[k])){ RL.f[k] = c.f[k].map(String); RL.fl[k] = (c.fl && c.fl[k]) || {}; } }); }
+  if(c.pp && /^(30d|mes|mesant|3m|6m|12m|ano|topo|custom)$/.test(c.pp.k)) RL.pp = Object.assign({}, c.pp);
   if(!semDesenhar) renderRelatorio();
 }
 function rlGuarda(){ try{ localStorage.setItem('nc_rel_atual', JSON.stringify(rlCfg())); }catch(e){} }
@@ -8268,13 +8295,133 @@ function rlChavesTempo(dim, per, tem){
   return out;
 }
 
-function rlFiltros(){ return JSON.parse(JSON.stringify(PAINEL_F || painelFiltros(null))); }
+// ---- filtros e período próprios da aba (não usam os filtros gerais do topo)
+var RL_PER = [{k:'30d', t:'Últimos 30 dias'}, {k:'mes', t:'Mês atual'}, {k:'mesant', t:'Mês anterior'}, {k:'3m', t:'Últimos 3 meses'},
+  {k:'6m', t:'Últimos 6 meses'}, {k:'12m', t:'Últimos 12 meses'}, {k:'ano', t:'Ano atual'}, {k:'topo', t:'Igual ao período do topo'}, {k:'custom', t:'Personalizado'}];
+function rlPeriodo(){
+  var pp = RL.pp || {k:'3m'};
+  if(pp.k==='topo'){ var p = painelPeriodo(); return {ini:p.ini, fim:p.fim}; }
+  if(pp.k==='custom' && /^\d{4}-\d{2}-\d{2}$/.test(pp.ini||'') && /^\d{4}-\d{2}-\d{2}$/.test(pp.fim||'')) return pp.ini<=pp.fim ? {ini:pp.ini, fim:pp.fim} : {ini:pp.fim, fim:pp.ini};
+  var f = new Date(DAYS[N_DAYS-1]), a = new Date(f);
+  function menosMeses(n){ var d = new Date(f); d.setMonth(d.getMonth()-n); d.setDate(d.getDate()+1); return d; }
+  switch(pp.k){
+    case '30d': a.setDate(a.getDate()-29); break;
+    case 'mes': a = new Date(f.getFullYear(), f.getMonth(), 1); break;
+    case 'mesant': a = new Date(f.getFullYear(), f.getMonth()-1, 1); f = new Date(f.getFullYear(), f.getMonth(), 0); break;
+    case '6m': a = menosMeses(6); break;
+    case '12m': a = menosMeses(12); break;
+    case 'ano': a = new Date(f.getFullYear(), 0, 1); break;
+    default: a = menosMeses(3);
+  }
+  return {ini:isoDia(a), fim:isoDia(f)};
+}
+function rlPerRot(){ var pp = RL.pp || {k:'3m'}, x = RL_PER.filter(function(p){ return p.k===pp.k; })[0];
+  if(pp.k==='custom'){ var p = rlPeriodo(), d = function(s){ var a = s.split('-'); return a[2]+'/'+a[1]+'/'+a[0].slice(2); }; return d(p.ini)+' a '+d(p.fim); }
+  return x ? x.t : 'Últimos 3 meses'; }
+// valores de uma dimensão: [[id, nome]] em ordem alfabética (cliente e produto vêm de busca)
+function rlValores(dim){
+  var l = (META.dims && META.dims[dim]) || (META.dimTodas && META.dimTodas[dim]) || [];
+  return l.map(function(x){ return [String(x[0]), String(x[1])]; }).sort(function(a, b){ return a[1].localeCompare(b[1], 'pt-BR'); });
+}
+function rlFiltroRot(dim){
+  var ids = RL.f[dim] || [], nm = function(id){ return (RL.fl[dim] && RL.fl[dim][id]) || dimNome(dim, id); };
+  if(!ids.length) return 'todos';
+  return ids.length===1 ? nm(ids[0]) : (ids.length===2 ? nm(ids[0])+', '+nm(ids[1]) : nm(ids[0])+' +'+(ids.length-1));
+}
+function rlFiltros(){
+  var f = {};
+  Object.keys(RL.f).forEach(function(k){ if(RL.f[k] && RL.f[k].length) f[k] = RL.f[k].map(Number).sort(function(a, b){ return a-b; }); });
+  return f;
+}
+function rlZonaFiltros(){
+  var z = document.getElementById('rlZf'); if(!z) return;
+  z.innerHTML = '<button type="button" class="rl-fchip rl-fper" data-rl-per title="Período desta aba">&#128197; '+escapeHtml(rlPerRot())+' &#9662;</button>' +
+    Object.keys(RL.f).map(function(k){
+      var on = RL.f[k].length;
+      return '<span class="rl-fchip'+(on ? ' on' : '')+'"><button type="button" data-rl-fed="'+k+'" title="Escolher os valores de '+rlCampoNome(k)+'"><b>'+rlCampoNome(k)+':</b> '+escapeHtml(rlFiltroRot(k))+' &#9662;</button><button type="button" class="rl-chip-x" data-rl-ftira="'+k+'" aria-label="Tirar o filtro de '+rlCampoNome(k)+'">&times;</button></span>';
+    }).join('') + (Object.keys(RL.f).length ? '' : '<span class="rl-dica">Arraste um campo para filtrar</span>');
+}
+// popover de escolha (valores do filtro ou período)
+function rlPopFecha(){ var p = document.getElementById('rlPop'); if(p) p.remove(); }
+function rlPopAbre(ancora, html){
+  rlPopFecha();
+  var p = document.createElement('div'); p.id = 'rlPop'; p.className = 'rl-pop'; p.innerHTML = html;
+  var cheia = document.querySelector('.rl-wrap.rl-cheia'); (cheia || document.body).appendChild(p);
+  var r = ancora.getBoundingClientRect(), w = Math.min(300, window.innerWidth-16);
+  p.style.width = w+'px'; p.style.left = Math.max(8, Math.min(r.left, window.innerWidth-w-8))+'px';
+  var abaixo = window.innerHeight - r.bottom;
+  if(abaixo < 320 && r.top > abaixo){ p.style.bottom = (window.innerHeight - r.top + 6)+'px'; p.style.maxHeight = Math.max(200, r.top-16)+'px'; }
+  else { p.style.top = (r.bottom + 6)+'px'; p.style.maxHeight = Math.max(200, abaixo-16)+'px'; }
+  return p;
+}
+function rlPopPeriodo(ancora){
+  var pp = RL.pp || {k:'3m'}, p0 = rlPeriodo();
+  var p = rlPopAbre(ancora, '<div class="rl-pop-t">Período desta aba</div><div class="rl-pop-l">' +
+    RL_PER.map(function(x){ return '<label class="rl-pop-op"><input type="radio" name="rlPer" value="'+x.k+'"'+(pp.k===x.k?' checked':'')+'> '+x.t+'</label>'; }).join('') + '</div>' +
+    '<div class="rl-pop-datas"'+(pp.k==='custom'?'':' hidden')+'><input type="date" id="rlPerIni" value="'+p0.ini+'"><span>a</span><input type="date" id="rlPerFim" value="'+p0.fim+'"></div>' +
+    '<div class="rl-pop-b"><button type="button" class="rl-mini" data-rl-pop="fechar">Cancelar</button><button type="button" class="rl-pop-ok" data-rl-pop="per">Aplicar</button></div>');
+  p.addEventListener('change', function(e){ if(e.target.name==='rlPer') p.querySelector('.rl-pop-datas').hidden = e.target.value!=='custom'; });
+}
+function rlPopFiltro(dim, ancora){
+  var busca = dim==='cliente' || dim==='produto', sel = {}; (RL.f[dim] || []).forEach(function(id){ sel[id] = 1; });
+  RL.fl[dim] = RL.fl[dim] || {};
+  var todos = busca ? [] : rlValores(dim);
+  var p = rlPopAbre(ancora, '<div class="rl-pop-t">'+rlCampoNome(dim)+'</div>' +
+    '<input type="search" class="rl-pop-busca" placeholder="'+(busca ? 'Digite para buscar ('+(dim==='cliente'?'nome ou código':'código ou descrição')+')' : 'Buscar')+'" autocomplete="off">' +
+    (busca ? '' : '<div class="rl-pop-at"><button type="button" data-rl-pop="todos">Marcar os visíveis</button><button type="button" data-rl-pop="nenhum">Limpar</button></div>') +
+    '<div class="rl-pop-sel"></div><div class="rl-pop-l rl-pop-lista"></div>' +
+    '<div class="rl-pop-b"><button type="button" class="rl-mini" data-rl-pop="fechar">Cancelar</button><button type="button" class="rl-pop-ok" data-rl-pop="filtro">Aplicar</button></div>');
+  var lista = p.querySelector('.rl-pop-lista'), selBox = p.querySelector('.rl-pop-sel'), inp = p.querySelector('.rl-pop-busca'), seq = 0, achados = [];
+  p._dim = dim; p._sel = sel;
+  function rot(id){ return RL.fl[dim][id] || dimNome(dim, id); }
+  function desenhaSel(){ var ks = Object.keys(sel); selBox.innerHTML = ks.length ? ks.map(function(id){ return '<span class="rl-pop-chip">'+escapeHtml(rot(id))+'<button type="button" data-rl-psel="'+id+'" aria-label="Tirar">&times;</button></span>'; }).join('') : ''; }
+  function desenhaLista(ops, msg){
+    achados = ops;
+    lista.innerHTML = ops.length ? ops.slice(0, 200).map(function(o){ return '<label class="rl-pop-op"><input type="checkbox" value="'+escapeHtml(o[0])+'"'+(sel[o[0]]?' checked':'')+'> <span>'+escapeHtml(o[1])+'</span></label>'; }).join('') +
+      (ops.length>200 ? '<div class="rl-pop-msg">Mostrando 200 de '+ops.length+'. Refine a busca.</div>' : '') : '<div class="rl-pop-msg">'+(msg || 'Nada encontrado.')+'</div>';
+  }
+  function filtra(){
+    var t = normSearch(inp.value).trim();
+    if(!busca){ desenhaLista(t ? todos.filter(function(o){ return normSearch(o[1]).indexOf(t)>=0; }) : todos); return; }
+    if(t.length<2){ desenhaLista([], 'Digite ao menos 2 letras.'); return; }
+    if(dim==='produto'){
+      if(PROD_OK){ desenhaLista(buscaProdutos(t).map(function(o){ return [String(o[0]), o[1]]; })); return; }
+      desenhaLista([], 'Carregando produtos…');
+      carregarProdutos().then(filtra).catch(function(){ desenhaLista([], 'Não foi possível buscar agora.'); }); return;
+    }
+    var my = ++seq; desenhaLista([], 'Buscando…');
+    window.__NC_rpc('bi_busca', {campo:'cliente', termo:inp.value.trim()}).then(function(r){ if(my===seq) desenhaLista((r||[]).map(function(o){ return [String(o[0]), String(o[1])]; })); })
+      .catch(function(){ if(my===seq) desenhaLista([], 'Não foi possível buscar agora.'); });
+  }
+  var tm = null;
+  inp.addEventListener('input', function(){ clearTimeout(tm); tm = setTimeout(filtra, busca ? 300 : 60); });
+  lista.addEventListener('change', function(e){ var id = e.target.value; if(e.target.checked){ sel[id] = 1; var o = achados.filter(function(x){ return x[0]===id; })[0]; if(o) RL.fl[dim][id] = o[1]; } else delete sel[id]; desenhaSel(); });
+  p.addEventListener('click', function(e){
+    var b = e.target.closest('[data-rl-psel]'); if(b){ delete sel[b.getAttribute('data-rl-psel')]; desenhaSel(); var c = lista.querySelector('input[value="'+b.getAttribute('data-rl-psel')+'"]'); if(c) c.checked = false; return; }
+    var a = e.target.closest('[data-rl-pop="todos"],[data-rl-pop="nenhum"]'); if(!a) return;
+    var tudo = a.getAttribute('data-rl-pop')==='todos';
+    if(tudo) achados.slice(0, 200).forEach(function(o){ sel[o[0]] = 1; RL.fl[dim][o[0]] = o[1]; }); else Object.keys(sel).forEach(function(k){ delete sel[k]; });
+    Array.prototype.forEach.call(lista.querySelectorAll('input'), function(c){ c.checked = !!sel[c.value]; }); desenhaSel();
+  });
+  desenhaSel(); filtra(); setTimeout(function(){ inp.focus(); }, 30);
+}
+function rlPopAplicar(tipo){
+  var p = document.getElementById('rlPop'); if(!p) return;
+  if(tipo==='per'){
+    var r = p.querySelector('input[name="rlPer"]:checked'), k = r ? r.value : '3m';
+    RL.pp = k==='custom' ? {k:'custom', ini:p.querySelector('#rlPerIni').value, fim:p.querySelector('#rlPerFim').value} : {k:k};
+  } else {
+    var ids = Object.keys(p._sel); RL.f[p._dim] = ids;
+    Object.keys(RL.fl[p._dim] || {}).forEach(function(id){ if(ids.indexOf(id)<0) delete RL.fl[p._dim][id]; });
+  }
+  RL.salvo = null; rlPopFecha(); renderRelatorio();
+}
 function renderRelatorio(){
   var pn = document.querySelector('[data-view-panel="relatorios"]'); if(!pn) return;
-  rlMontarCampos(); rlMontarConfig(); rlGuarda(); setTimeout(rlAjustaCampos, 0);
+  rlMontarCampos(); rlMontarConfig(); rlZonaFiltros(); rlGuarda(); setTimeout(rlAjustaCampos, 0);
   var box = document.getElementById('rlGraf');
   if(!RL.x || !RL.y.length){ RL.d = null; desenharRelatorio(); return; }
-  var per = {ini: painelPeriodo().ini, fim: painelPeriodo().fim};
+  var per = rlPeriodo();
   var cont = RL.y.some(function(m){ return RL_MED[m].cont; });
   var cfg = {x:RL.x, s:RL.s, lim:RL.lim, slim:8};
   var base = JSON.stringify([rlFiltros(), per, cfg]);
@@ -8342,6 +8489,12 @@ function rlMontarConfig(){
 function rlSoltar(k, tipo, zona, de){
   RL.salvo = null;
   if(zona==='campos'){ if(de) rlTirar(de, k); return; }
+  if(zona==='f'){
+    if(tipo!=='d'){ toast('Filtros recebem uma dimensão (ex.: Canal, Loja, Marca).'); return; }
+    if(rlEhTempo(k)){ toast('Para tempo, use o período no início da zona de filtros.'); return; }
+    if(!RL.f[k]){ RL.f[k] = []; RL.fl[k] = {}; }
+    rlZonaFiltros(); var bt = document.querySelector('[data-rl-fed="'+k+'"]'); if(bt) rlPopFiltro(k, bt); return;
+  }
   if(zona==='y'){
     if(tipo!=='m'){ toast('O eixo Y recebe medidas (Faturamento, Peças, Margem…).'); return; }
     if(de==='y') return;
@@ -8409,9 +8562,10 @@ function rlMontarDados(){
 
 function desenharRelatorio(){
   var box = document.getElementById('rlGraf'), tit = document.getElementById('rlTit'), sub = document.getElementById('rlSub'); if(!box) return;
-  var per = painelPeriodo(), pt = function(s){ var a = s.split('-'); return a[2]+'/'+a[1]+'/'+a[0]; };
+  var per = rlPeriodo(), pt = function(s){ var a = s.split('-'); return a[2]+'/'+a[1]+'/'+a[0]; };
   tit.textContent = RL.x && RL.y.length ? RL.y.map(function(m){ return RL_MED[m].t; }).join(', ')+' por '+rlCampoNome(RL.x).toLowerCase()+(RL.s ? ' e '+rlCampoNome(RL.s).toLowerCase() : '') : 'Monte seu gráfico';
-  sub.textContent = 'De '+pt(per.ini)+' a '+pt(per.fim)+' · com os filtros gerais do topo';
+  var fs = Object.keys(RL.f).filter(function(k){ return RL.f[k].length; }).map(function(k){ return rlCampoNome(k)+': '+rlFiltroRot(k); });
+  sub.textContent = 'De '+pt(per.ini)+' a '+pt(per.fim)+' · '+(fs.length ? fs.join(' · ') : 'sem filtros')+' (filtros próprios desta aba)';
   document.getElementById('rlCsv').hidden = !(RL.d && RL.x && RL.y.length);
   if(!RL.x || !RL.y.length){
     box.innerHTML = '<div class="rl-vazio"><b>Arraste os campos para montar o gráfico</b><span>Coloque um campo de <b>tempo</b> ou <b>dimensão</b> no eixo X e uma ou mais <b>medidas</b> no eixo Y. No celular, toque no campo para adicioná-lo. Os modelos acima são um bom ponto de partida.</span></div>';
@@ -8637,6 +8791,9 @@ function rlCsv(){
   });
   pn.addEventListener('click', function(e){
     var b = e.target.closest('button,[data-rl-k]'); if(!b) return;
+    if(b.hasAttribute('data-rl-per')){ rlPopPeriodo(b); return; }
+    if(b.hasAttribute('data-rl-fed')){ rlPopFiltro(b.getAttribute('data-rl-fed'), b); return; }
+    if(b.hasAttribute('data-rl-ftira')){ var fk = b.getAttribute('data-rl-ftira'), tinha = RL.f[fk] && RL.f[fk].length; delete RL.f[fk]; delete RL.fl[fk]; RL.salvo = null; rlPopFecha(); if(tinha) renderRelatorio(); else { rlZonaFiltros(); rlGuarda(); } return; }
     if(b.hasAttribute('data-rl-tira')){ rlTirar(b.getAttribute('data-rl-tira'), b.getAttribute('data-rl-k')); return; }
     if(b.classList.contains('rl-chip') && !b.hasAttribute('data-rl-de')){ rlAdicionar(b.getAttribute('data-rl-k'), b.getAttribute('data-rl-t')); return; }
     if(b.hasAttribute('data-rl-tipo')){ RL.tipo = b.getAttribute('data-rl-tipo'); RL.salvo = null; rlGuarda(); rlMontarConfig(); desenharRelatorio(); return; }
@@ -8654,7 +8811,7 @@ function rlCsv(){
       try{ localStorage.setItem('nc_rel_salvos', JSON.stringify(lst.slice(0, 30))); toast('Relatório salvo neste navegador.'); }catch(x){ toast('Não foi possível salvar neste navegador.'); }
       inp.value = ''; document.getElementById('rlSalvarBox').hidden = true; RL.salvo = 's:0'; rlMontarConfig(); return;
     }
-    if(b.id==='rlLimpar'){ RL.salvo = null; RL.x = null; RL.s = null; RL.y = []; RL.oculto = {}; renderRelatorio(); return; }
+    if(b.id==='rlLimpar'){ RL.salvo = null; RL.f = {}; RL.fl = {}; RL.x = null; RL.s = null; RL.y = []; RL.oculto = {}; renderRelatorio(); return; }
   });
   pn.addEventListener('keydown', function(e){
     if(e.key!=='Enter' && e.key!==' ') return; var c = e.target.closest && e.target.closest('.rl-chip'); if(!c || c.hasAttribute('data-rl-de')) return;
@@ -8672,6 +8829,14 @@ function rlCsv(){
   pn.addEventListener('toggle', function(e){ if(e.target.classList && e.target.classList.contains('rl-det')){ RL.tabela = e.target.open; try{ localStorage.setItem('nc_rel_det', RL.tabela ? '1' : ''); }catch(x){} } }, true);
   pn.addEventListener('keydown', function(e){ if(e.key==='Enter' && e.target.id==='rlNome'){ e.preventDefault(); document.getElementById('rlSalvar').click(); } });
   pn.addEventListener('input', function(e){ if(e.target.id==='rlBusca'){ RL.busca = e.target.value; rlMontarCampos(); } });
+  // popover dos filtros: fica fora da aba, então os cliques dele são tratados aqui
+  document.addEventListener('click', function(e){
+    var p = document.getElementById('rlPop'); if(!p) return;
+    var b = e.target.closest('[data-rl-pop]');
+    if(b && p.contains(b)){ var a = b.getAttribute('data-rl-pop'); if(a==='fechar') rlPopFecha(); else if(a==='per' || a==='filtro') rlPopAplicar(a); return; }
+    if(!p.contains(e.target) && !e.target.closest('[data-rl-per],[data-rl-fed]')) rlPopFecha();
+  });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && document.getElementById('rlPop')){ rlPopFecha(); e.stopPropagation(); } }, true);
   document.addEventListener('fullscreenchange', function(){ var w = pn.querySelector('.rl-wrap'); if(!document.fullscreenElement && w.classList.contains('rl-cheia')) rlTelaCheia(false); });
   document.addEventListener('keydown', function(e){ if(e.key==='Escape' && pn.querySelector('.rl-wrap.rl-cheia') && !document.fullscreenElement) rlTelaCheia(false); });
   var rz = null; window.addEventListener('resize', function(){ rlAjustaCampos(); clearTimeout(rz); rz = setTimeout(function(){ if(state.currentView==='relatorios' && RL.d) desenharRelatorio(); }, 200); });
@@ -15832,7 +15997,7 @@ function bindEvents(){
       renderVendConsult();
     }
     if(view==='planejamento'){ renderPlanejamento(); }
-    if(view==='relatorios'){ renderRelatorio(); }
+    if(view==='relatorios'){ renderRelatorio(); } else if(typeof rlPopFecha==='function') rlPopFecha();
     if(view==='gm'){ renderCampanhas(); }
     if(view==='concorrencia'){ renderConcorrencia(); }
     if(view==='precos'){ renderPrecos(); }
