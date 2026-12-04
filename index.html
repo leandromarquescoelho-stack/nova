@@ -189,7 +189,7 @@ body.rl-cheia-on{ overflow:hidden; }
 .rl-ax{ font-size:10.5px; fill:var(--text-muted); font-family:'JetBrains Mono',monospace; }
 .rl-ax-x, .rl-ax-y{ font-family:inherit; font-size:11px; fill:var(--text-2); }
 .rl-ax-d{ fill:#34d399; }
-.rl-val-forte{ font-size:11px!important; font-weight:800!important; stroke-width:4px!important; }
+.rl-val-forte{ font-size:10px!important; font-weight:600!important; stroke-width:3px!important; }
 .rl-val{ font-size:9.5px; font-weight:700; fill:var(--text-2); font-family:'JetBrains Mono',monospace; paint-order:stroke; stroke:var(--surface); stroke-width:3px; }
 .rl-val-in{ fill:#06121a; stroke:none; font-size:9px; }
 .rl-tot{ font-size:17px; font-weight:800; fill:var(--text); font-family:'JetBrains Mono',monospace; }
@@ -243,7 +243,7 @@ body.rl-cheia-on{ overflow:hidden; }
   --text-muted:#78808f;
   --accent:#22d3ee;
   --accent-2:#0891b2;   /* ciano escuro: o azul é do atacado */
-  --fun-mg:#ff6a1f;   /* linha de margem do gráfico de vendas do funil (cor forte, contrasta com as colunas) */
+  --fun-mg:#f0905f;   /* linha de margem do gráfico de vendas do funil (sutil, acima das colunas) */
   --accent-ink:#04141a;
   --pbi-grad:linear-gradient(135deg,#FFE066,#F2C811); --pbi-ink:#171717; --pbi-glow:rgba(242,200,17,.55);
   --accent-glow:rgba(34,211,238,.28);
@@ -280,7 +280,7 @@ body.rl-cheia-on{ overflow:hidden; }
   --text-muted:#64748b;
   --accent:#0891b2;
   --accent-2:#0e7490;
-  --fun-mg:#e8480c;
+  --fun-mg:#dd7344;
   --accent-glow:rgba(8,145,178,.22);
   --good:#4d7c0f;
   --warning:#b7791f;
@@ -8286,11 +8286,11 @@ function serieFunil(s, hPdf){
       var d = '', ptsSvg = '', rotM = n <= 16;
       pts.forEach(function(p, i){ if(p.m==null) return; var x = pl+i*bw+bw/2, y = my(p.m);
         d += (d ? 'L' : 'M')+x.toFixed(1)+' '+y.toFixed(1);
-        ptsSvg += '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(n>40?2.4:3.8)+'" fill="var(--fun-mg)" stroke="var(--surface-2)" stroke-width="1.5" pointer-events="none"/>';
-        if(rotM) ptsSvg += '<text x="'+x.toFixed(1)+'" y="'+(y-8).toFixed(1)+'" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--fun-mg)" stroke="var(--surface-2)" stroke-width="3" paint-order="stroke" font-family="JetBrains Mono, monospace" pointer-events="none">'+fmtPct1(p.m)+'</text>'; });
+        ptsSvg += '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(n>40?2:3)+'" fill="var(--fun-mg)" stroke="var(--surface-2)" stroke-width="1.5" pointer-events="none"/>';
+        if(rotM) ptsSvg += '<text x="'+x.toFixed(1)+'" y="'+(y-8).toFixed(1)+'" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--fun-mg)" stroke="var(--surface-2)" stroke-width="2.5" paint-order="stroke" font-family="JetBrains Mono, monospace" pointer-events="none">'+fmtPct1(p.m)+'</text>'; });
       var eixo = (mxm > mn ? [mxm, mn] : [mxm]).map(function(m){ return '<text x="'+(W-4)+'" y="'+(my(m)+3).toFixed(1)+'" text-anchor="end" font-size="9" fill="var(--fun-mg)" font-family="JetBrains Mono, monospace">'+fmtPct1(m).replace(',0%','%')+'</text>'; }).join('');
-      out += '<path d="'+d+'" fill="none" stroke="var(--surface-2)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".85" pointer-events="none"/>' +
-        '<path d="'+d+'" fill="none" stroke="var(--fun-mg)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>' + ptsSvg + eixo;
+      out += '<path d="'+d+'" fill="none" stroke="var(--surface-2)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" opacity=".6" pointer-events="none"/>' +
+        '<path d="'+d+'" fill="none" stroke="var(--fun-mg)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>' + ptsSvg + eixo;
       leg = '<div class="fun-leg"><span class="fun-leg-l"></span>Margem bruta'+(mmed!=null ? ' · '+fmtPct1(mmed)+' no período mostrado' : '')+(ms.length>1 ? ' · mín. '+fmtPct1(mn)+' · máx. '+fmtPct1(mxm) : '')+'</div>';
     }
   }
@@ -8738,7 +8738,7 @@ function rlAltura(nLeg, W){
   var leg = nLeg > 1 ? Math.ceil(nLeg*150/W)*22 + 8 : 0;
   return Math.max(180, Math.min(cheia ? 900 : 560, Math.floor(window.innerHeight - top - leg - 40 - 16)));
 }
-var RL_COR_LINHA = ['#ff5a1f', '#e0177a', '#8b5cf6', '#f5b700'];
+var RL_COR_LINHA = ['#ec8455', '#e0177a', '#8b5cf6', '#f5b700'];
 function rlCartesiano(D, vis, W){
   var n = D.xs.length, mob = W < 560, cabe = rlAltura(D.series.length, W);
   var H = cabe || (mob ? 260 : 330);
@@ -8804,11 +8804,11 @@ function rlCartesiano(D, vis, W){
       out += '<path d="M'+ok.map(function(p){ return p[0].toFixed(1)+' '+p[1].toFixed(1); }).join('L')+baixo+'Z" fill="'+s.cor+'" opacity="'+(RL.s ? .55 : .22)+'"/>';
     }
     var forte = s.dir && barras.length;
-    if(forte) out += '<path d="'+d+'" fill="none" stroke="var(--surface)" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>';
-    out += '<path d="'+d+'" fill="none" stroke="'+s.cor+'" stroke-width="'+(forte ? 3.2 : 2.2)+'" stroke-linejoin="round" stroke-linecap="round"/>';
+    if(forte) out += '<path d="'+d+'" fill="none" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" opacity=".6"/>';
+    out += '<path d="'+d+'" fill="none" stroke="'+s.cor+'" stroke-width="'+(forte ? 1.8 : 2.2)+'" stroke-linejoin="round" stroke-linecap="round"/>';
     var poucos = ok.length <= (mob ? 12 : 40), rotular = RL.rot || (ok.length <= (mob ? 8 : 16) && linhas.length <= 2);
     ok.forEach(function(p){
-      if(poucos) out += '<circle class="rl-clic" data-rl-xi="'+p[3]+'" data-rl-ks="'+escapeHtml(s.ks)+'" data-rl-m="'+s.m+'" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(forte ? 4.6 : 3.6)+'" fill="'+s.cor+'" stroke="var(--surface)" stroke-width="1.5"><title>'+escapeHtml(D.rot[p[3]]+' · '+s.nome+': '+rlFmt(p[2], s.u)+' · clique para detalhar')+'</title></circle>';
+      if(poucos) out += '<circle class="rl-clic" data-rl-xi="'+p[3]+'" data-rl-ks="'+escapeHtml(s.ks)+'" data-rl-m="'+s.m+'" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(forte ? 3.2 : 3.6)+'" fill="'+s.cor+'" stroke="var(--surface)" stroke-width="1.5"><title>'+escapeHtml(D.rot[p[3]]+' · '+s.nome+': '+rlFmt(p[2], s.u)+' · clique para detalhar')+'</title></circle>';
       if(rotular) out += '<text x="'+p[0].toFixed(1)+'" y="'+(p[1]-(forte ? 10 : 8)).toFixed(1)+'" text-anchor="middle" class="rl-val'+(forte ? ' rl-val-forte' : '')+'" style="fill:'+s.cor+'">'+rlFmt(p[2], s.u, true)+'</text>';
     });
   });
