@@ -3469,6 +3469,7 @@ body.cx-on{overflow:hidden;}
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-head">
           <div><h2>Maratona de Pontos</h2><div class="psub" id="mrSub">Meta por categoria da campanha, vendido no mês e quanto falta para pontuar</div></div>
+          <div class="seg" id="mrComp" role="group" aria-label="Competência da campanha" title="Competência da campanha: mês atual (até o último dia com dados) ou o mês anterior, já fechado. Não depende do período do painel."></div>
         </div>
         <div id="mrBody"></div>
       </div>
@@ -7354,13 +7355,27 @@ function vdPlanosLigar(){
   });
 }
 // ===== Vendedores > Maratona de Pontos: meta por categoria (bi_maratona), vendido no mês, pontos e o que falta =====
-var MR = {key:null, d:null, ord:'pts', dir:-1, aberto:{}, busca:''};
+var MR = {key:null, d:null, ord:'pts', dir:-1, aberto:{}, busca:'', comp:(function(){ try{ return localStorage.getItem('nc_mr_comp')==='ant' ? 'ant' : 'atual'; }catch(e){ return 'atual'; } })()};
 var MR_ORD = {pts:'Pontos', perto:'Mais perto de bater', prox:'Menor valor p/ próximo bônus'};
-function mrMes(){ var fim = painelPeriodo().fim; return (+fim.slice(2,4))*100 + (+fim.slice(5,7)); }
+// competência da campanha: só o mês atual (o do último dia com dados) ou o anterior; não segue o período do painel.
+// As metas e o vendido se recalculam sozinhos a cada carga (o cache do banco é limpo em toda carga).
+function mrMesesComp(){
+  var u = String(isoDia(DAYS[N_DAYS-1])), a = (+u.slice(2,4))*100 + (+u.slice(5,7));
+  var p = a%100===1 ? (Math.floor(a/100)-1)*100 + 12 : a - 1;
+  return {atual:a, ant:p};
+}
+function mrMes(){ var m = mrMesesComp(); return MR.comp==='ant' ? m.ant : m.atual; }
+function mrCompDesenhar(){
+  var el = document.getElementById('mrComp'); if(!el) return;
+  var m = mrMesesComp(), nm = function(x){ var t = new Date(2000+Math.floor(x/100), x%100-1, 1).toLocaleDateString('pt-BR', {month:'long', year:'numeric'}).replace(' de ', '/'); return t.charAt(0).toUpperCase()+t.slice(1); };
+  el.innerHTML = '<button type="button" data-mrcomp="ant" aria-pressed="'+(MR.comp==='ant')+'">'+nm(m.ant)+' (fechado)</button><button type="button" data-mrcomp="atual" aria-pressed="'+(MR.comp!=='ant')+'">'+nm(m.atual)+' (atual)</button>';
+  if(!el.dataset.lig){ el.dataset.lig = '1'; el.addEventListener('click', function(e){ var b = e.target.closest('[data-mrcomp]'); if(!b) return; MR.comp = b.getAttribute('data-mrcomp'); try{ localStorage.setItem('nc_mr_comp', MR.comp); }catch(er){} mrCompDesenhar(); mrCarregar(); }); }
+}
 function mrBonus(p){ return p >= 20 ? Math.min(1000, Math.floor(p/10)*100) : 0; }
 function mrCarregar(){
   var box = document.getElementById('mrBody'); if(!box) return;
   var pf = painelFiltros(null) || {}, f = {}; ['loja','vendedor','equipe','funcao'].forEach(function(k){ if(pf[k]) f[k] = pf[k]; });
+  mrCompDesenhar();
   var mes = mrMes(), key = JSON.stringify([f, mes]);
   if(MR.key===key && MR.d){ mrDesenhar(); return; }
   MR.key = key; MR.d = null;
