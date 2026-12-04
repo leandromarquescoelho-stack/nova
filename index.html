@@ -78,6 +78,90 @@
 .ia-ult div{ display:grid; grid-template-columns:96px 130px 1fr; gap:8px; padding:5px 2px; border-bottom:1px solid var(--border); }
 .ia-ult div span{ color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (max-width:640px){ .ia-ult div{ grid-template-columns:1fr; gap:1px; } }
+/* ---- Relatórios (gráfico arrastar e soltar) ---- */
+.rl-wrap{ display:grid; grid-template-columns:250px minmax(0,1fr); gap:14px; align-items:start; }
+.rl-campos-box{ position:sticky; top:84px; max-height:calc(100vh - 100px); overflow:auto; scrollbar-width:thin; }
+.rl-campos-box summary{ list-style:none; cursor:default; margin-bottom:10px; } .rl-campos-box summary::-webkit-details-marker{ display:none; }
+.rl-campos-box summary h2{ font-size:14px; } .rl-campos-box summary .psub{ display:block; font-size:11px; color:var(--text-muted); margin-top:2px; }
+.rl-busca{ width:100%; height:32px; padding:0 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:12.5px; margin-bottom:6px; box-sizing:border-box; }
+.rl-busca:focus{ outline:none; border-color:var(--accent); }
+.rl-gt{ font-size:10.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); margin:10px 0 6px; }
+.rl-lista{ display:flex; flex-wrap:wrap; gap:5px; }
+.rl-chip{ display:inline-flex; align-items:center; gap:6px; max-width:100%; padding:5px 9px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font-size:12px; font-weight:600; cursor:grab; user-select:none; -webkit-user-select:none; touch-action:manipulation; transition:border-color .12s, background .12s; }
+.rl-chip:hover, .rl-chip:focus-visible{ border-color:var(--accent); outline:none; }
+.rl-chip:active{ cursor:grabbing; }
+.rl-chip-ic{ font-size:10px; font-weight:800; color:var(--text-muted); font-family:'JetBrains Mono',monospace; min-width:14px; text-align:center; }
+.rl-chip.rl-m .rl-chip-ic{ color:#34d399; } .rl-chip.rl-d .rl-chip-ic{ color:var(--accent); }
+.rl-chip-n{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rl-chip.usado{ background:rgba(34,211,238,.12); border-color:rgba(34,211,238,.5); }
+.rl-chip.na-zona{ background:var(--surface-3); padding-right:4px; }
+.rl-chip.fantasma{ opacity:.4; }
+.rl-chip-x{ border:0; background:none; color:var(--text-muted); font-size:15px; line-height:1; cursor:pointer; padding:0 4px; border-radius:5px; }
+.rl-chip-x:hover{ color:#ef4444; }
+.rl-zonas{ display:grid; grid-template-columns:1fr 1fr 1.4fr; gap:10px; }
+.rl-zona{ border:1.5px dashed var(--border-strong); border-radius:10px; padding:8px 10px; min-height:62px; transition:border-color .12s, background .12s; }
+.rl-zt{ font-size:10.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px; }
+.rl-zc{ display:flex; flex-wrap:wrap; gap:5px; align-items:center; min-height:28px; }
+.rl-dica{ font-size:11.5px; color:var(--text-muted); } .rl-dica-p{ opacity:.7; }
+.rl-arrastando.rl-arr-d .rl-zona:not(.rl-zona-y), .rl-arrastando.rl-arr-m .rl-zona-y{ border-color:var(--accent); background:rgba(34,211,238,.05); }
+.rl-zona.rl-sobre{ border-style:solid; border-color:var(--accent); background:rgba(34,211,238,.12)!important; }
+.rl-campos-box.rl-sobre{ box-shadow:0 0 0 2px #ef4444 inset; }
+.rl-linha{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-top:12px; }
+.rl-tipos{ display:flex; flex-wrap:wrap; gap:2px; background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:2px; }
+.rl-tipos button{ display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 9px; border:0; border-radius:7px; background:none; color:var(--text-muted); font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.rl-tipos button:hover{ color:var(--text); }
+.rl-tipos button[aria-pressed="true"]{ background:var(--surface-3); color:var(--text); }
+.rl-tipos button[aria-pressed="true"] svg{ color:var(--accent); }
+.rl-opc{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; font-size:12px; color:var(--text-2); }
+.rl-opc select{ height:30px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:12px; padding:0 6px; margin-left:4px; }
+.rl-tg{ display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+.rl-mini{ height:30px; padding:0 10px; border-radius:7px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); font:inherit; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.rl-mini:hover{ color:var(--text); border-color:var(--border-strong); }
+.rl-salvos{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:12px; }
+.rl-salvos .rl-gt{ margin:0 2px 0 0; }
+.rl-salvos .rl-gt + .rl-sv{ margin-left:0; }
+.rl-sv{ height:28px; padding:0 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); font:inherit; font-size:11.5px; font-weight:600; cursor:pointer; }
+.rl-sv:hover{ color:var(--text); border-color:var(--accent); }
+.rl-sv-meu{ display:inline-flex; align-items:center; padding:0; overflow:hidden; border-color:rgba(34,211,238,.45); }
+.rl-sv-meu button{ height:100%; border:0; background:none; color:var(--text); font:inherit; cursor:pointer; padding:0 6px 0 11px; }
+.rl-sv-meu .rl-sv-x{ color:var(--text-muted); padding:0 9px 0 4px; } .rl-sv-meu .rl-sv-x:hover{ color:#ef4444; }
+.rl-salvos .rl-gt:not(:first-child){ margin-left:8px; }
+.rl-salvar{ display:flex; gap:6px; margin-top:10px; max-width:520px; }
+.rl-salvar input{ flex:1; min-width:0; height:30px; padding:0 9px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:12px; }
+.rl-salvar input:focus{ outline:none; border-color:var(--accent); }
+#rlSalvar{ height:30px; padding:0 12px; border-radius:7px; border:1px solid var(--accent); background:var(--accent); color:#06121a; font:inherit; font-size:12px; font-weight:800; cursor:pointer; }
+.rl-main{ min-width:0; } .rl-res{ margin-top:14px; }
+#rlGraf.carregando{ opacity:.55; pointer-events:none; transition:opacity .15s; }
+.rl-vazio{ display:flex; flex-direction:column; gap:6px; align-items:center; justify-content:center; text-align:center; min-height:200px; padding:20px; border:1.5px dashed var(--border); border-radius:10px; color:var(--text-muted); font-size:12.5px; }
+.rl-vazio b:first-child{ color:var(--text); font-size:14px; } .rl-vazio span{ max-width:520px; line-height:1.5; }
+.rl-svg svg{ display:block; overflow:visible; }
+.rl-ax{ font-size:10.5px; fill:var(--text-muted); font-family:'JetBrains Mono',monospace; }
+.rl-ax-x, .rl-ax-y{ font-family:inherit; font-size:11px; fill:var(--text-2); }
+.rl-ax-d{ fill:#34d399; }
+.rl-val{ font-size:9.5px; font-weight:700; fill:var(--text-2); font-family:'JetBrains Mono',monospace; paint-order:stroke; stroke:var(--surface); stroke-width:3px; }
+.rl-tot{ font-size:17px; font-weight:800; fill:var(--text); font-family:'JetBrains Mono',monospace; }
+.rl-svg rect:hover, .rl-rosca path:hover{ filter:brightness(1.15); }
+.rl-leg{ display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:8px; }
+.rl-leg button{ display:inline-flex; align-items:center; gap:6px; border:0; background:none; color:var(--text-2); font:inherit; font-size:11.5px; cursor:pointer; padding:2px 0; }
+.rl-leg button i{ width:10px; height:10px; border-radius:3px; flex:none; }
+.rl-leg button[aria-pressed="false"]{ opacity:.4; text-decoration:line-through; }
+.rl-leg small{ color:var(--text-muted); font-size:10.5px; }
+.rl-rosca{ display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+.rl-rleg{ flex:1 1 260px; display:flex; flex-direction:column; gap:3px; max-height:280px; overflow:auto; scrollbar-width:thin; }
+.rl-rl{ display:grid; grid-template-columns:10px minmax(0,1fr) auto 52px; gap:8px; align-items:center; font-size:12px; color:var(--text-2); }
+.rl-rl i{ width:10px; height:10px; border-radius:3px; } .rl-rl span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rl-rl b{ font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--text); } .rl-rl em{ font-style:normal; text-align:right; color:var(--text-muted); font-family:'JetBrains Mono',monospace; font-size:11px; }
+.rl-tab{ margin-top:14px; max-height:420px; }
+.rl-tbl{ width:100%; border-collapse:collapse; font-size:12px; }
+.rl-tbl th, .rl-tbl td{ padding:6px 10px; border-bottom:1px solid var(--border); text-align:left; white-space:nowrap; }
+.rl-tbl th{ position:sticky; top:0; background:var(--surface-2); font-size:11px; color:var(--text-muted); font-weight:700; z-index:1; }
+.rl-tbl .num{ text-align:right; font-family:'JetBrains Mono',monospace; }
+.rl-tbl td:first-child{ max-width:320px; overflow:hidden; text-overflow:ellipsis; }
+@media (max-width:720px){ .rl-tbl td:first-child{ max-width:150px; } }
+.rl-tbl tfoot td{ font-weight:800; border-top:1.5px solid var(--border-strong); position:sticky; bottom:0; background:var(--surface-2); }
+.rl-tbl tbody tr:hover td{ background:rgba(34,211,238,.05); }
+@media (max-width:980px){ .rl-wrap{ grid-template-columns:minmax(0,1fr); } .rl-campos-box{ position:static; max-height:none; } .rl-campos-box summary{ cursor:pointer; } .rl-campos-box summary h2::after{ content:' ▾'; color:var(--text-muted); font-size:11px; } #rlCampos{ max-height:240px; overflow:auto; } }
+@media (max-width:720px){ .rl-zonas{ grid-template-columns:1fr; gap:8px; } .rl-zona{ min-height:0; } .rl-tipos{ width:100%; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); } .rl-tipos button{ justify-content:center; height:34px; padding:0 4px; font-size:11px; } .rl-tipos button span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rl-opc{ width:100%; } .rl-salvar{ max-width:none; } }
 </style>
 <title>Nova Chevrolet BI</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -2641,6 +2725,9 @@ body.cx-on{overflow:hidden;}
       <div class="nav-item" data-view="planejamento">
         <span class="ico">&#127919;</span><span class="label">Planejamento</span><span class="tip">Planejamento</span>
       </div>
+      <div class="nav-item" data-view="relatorios">
+        <span class="ico">&#128209;</span><span class="label">Relatórios</span><span class="tip">Relatórios</span>
+      </div>
       <div class="nav-item" data-view="usuarios" style="display:none;">
         <span class="ico">&#128273;</span><span class="label">Usuários</span><span class="tip">Usuários</span>
       </div>
@@ -3622,6 +3709,39 @@ body.cx-on{overflow:hidden;}
             <button type="button" class="pl-nav" id="plProx" aria-label="Próximo slide">&#8250;</button>
             <button type="button" class="pl-editar" id="plEditar" hidden title="Editar textos e números desta apresentação">&#9998; Editar</button>
             <button type="button" class="pl-apres" id="plApres" title="Apresentar em tela cheia (setas do teclado para navegar, Esc para sair)">&#9654; Apresentar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ RELATÓRIOS ============ -->
+      <section class="view-panel" data-view-panel="relatorios" style="display:none;">
+        <div class="rl-wrap">
+          <details class="panel rl-campos-box" data-rl-zona="campos" open>
+            <summary><h2>Campos</h2><span class="psub">Arraste para os eixos ou toque para adicionar</span></summary>
+            <input type="search" id="rlBusca" class="rl-busca" placeholder="Buscar campo" aria-label="Buscar campo" autocomplete="off">
+            <div id="rlCampos"></div>
+          </details>
+          <div class="rl-main">
+            <div class="panel rl-cfg">
+              <div class="rl-zonas">
+                <div class="rl-zona" data-rl-zona="x"><div class="rl-zt">Eixo X</div><div class="rl-zc" id="rlZx"></div></div>
+                <div class="rl-zona" data-rl-zona="s"><div class="rl-zt">Legenda (cores)</div><div class="rl-zc" id="rlZs"></div></div>
+                <div class="rl-zona rl-zona-y" data-rl-zona="y"><div class="rl-zt">Eixo Y (medidas)</div><div class="rl-zc" id="rlZy"></div></div>
+              </div>
+              <div class="rl-linha">
+                <div class="rl-tipos" id="rlTipos" role="group" aria-label="Tipo de gráfico"></div>
+                <div class="rl-opc" id="rlOpc"></div>
+              </div>
+              <div class="rl-salvos" id="rlSalvos"></div>
+              <div class="rl-salvar"><input type="text" id="rlNome" maxlength="60" placeholder="Nome para salvar este relatório" aria-label="Nome do relatório"><button type="button" id="rlSalvar">Salvar</button><button type="button" id="rlLimpar" class="rl-mini">Limpar</button></div>
+            </div>
+            <div class="panel rl-res">
+              <div class="panel-head">
+                <div><h2 id="rlTit">Monte seu gráfico</h2><div class="psub" id="rlSub"></div></div>
+                <button type="button" id="rlCsv" class="rl-mini" hidden title="Baixar os dados do gráfico em CSV (abre no Excel)">&#8615; CSV</button>
+              </div>
+              <div id="rlGraf"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -8037,6 +8157,469 @@ function cliqueFunil(ev){
   }
   renderVendFunil();
 }
+
+/* ============================================================
+   RELATÓRIOS: gráfico montado arrastando campos para o eixo X, a legenda e o eixo Y (bi_relatorio).
+   Usa os filtros gerais e o período do topo. A consulta traz somas básicas, então trocar o tipo de gráfico
+   ou medidas como faturamento, peças, lucro e margem não consulta o banco de novo.
+   ============================================================ */
+var RL_MED = {
+  fat:{t:'Faturamento', u:'money'}, qtd:{t:'Peças', u:'un'}, lb:{t:'Lucro bruto', u:'money'}, margem:{t:'Margem %', u:'pct'},
+  custo:{t:'Custo', u:'money'}, preco:{t:'Preço médio por peça', u:'money'},
+  nfs:{t:'Notas fiscais', u:'un', cont:true}, clientes:{t:'Clientes', u:'un', cont:true}, produtos:{t:'Produtos distintos', u:'un', cont:true},
+  ticket:{t:'Ticket médio por nota', u:'money', cont:true}
+};
+var RL_TEMPO = {mes:'Mês', dia:'Dia', semana:'Semana', ano:'Ano', dow:'Dia da semana'};
+var RL_DIM = {loja:'Loja', canal:'Canal', vendedor:'Vendedor', marca:'Marca', categoria:'Categoria', subcategoria:'Subcategoria', linha:'Linha',
+  montadora:'Montadora', grupo_peca:'Grupo de peça', aplicacao:'Aplicação', curva_gm:'Curva GM', produto:'Produto', cliente:'Cliente',
+  tipo_cliente:'Tipo de cliente', grupo_cliente:'Grupo de cliente', cidade:'Cidade', pessoa:'Pessoa', classificacao:'Classificação',
+  origem:'Origem', emitente:'Emitente', condicao:'Condição de pagamento'};
+var RL_TIPOS = [
+  {k:'col', t:'Colunas', i:'<path d="M3 13h2V7H3zM7 13h2V3H7zM11 13h2V9h-2z"/>'},
+  {k:'pilha', t:'Colunas empilhadas', i:'<path d="M3 13h2V9H3zM3 8h2V6H3zM7 13h2V7H7zM7 6h2V3H7zM11 13h2v-3h-2zM11 9h2V7h-2z"/>'},
+  {k:'barh', t:'Barras', i:'<path d="M3 3v2h8V3zM3 7v2h11V7zM3 11v2h6v-2z"/>'},
+  {k:'linha', t:'Linhas', i:'<path d="M2 12l4-5 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8"/>'},
+  {k:'area', t:'Área', i:'<path d="M2 13V11l4-5 3 3 5-6v10z" opacity=".75"/>'},
+  {k:'rosca', t:'Rosca', i:'<path d="M8 2a6 6 0 1 0 6 6h-3a3 3 0 1 1-3-3z"/><path d="M9 1v4a3 3 0 0 1 2 2h4a7 7 0 0 0-6-6z" opacity=".6"/>'},
+  {k:'tabela', t:'Tabela', i:'<path d="M2 3h12v10H2zM3 6h10M3 9h10M7 4v8" fill="none" stroke="currentColor" stroke-width="1.3"/>'}
+];
+var RL_CORES = ['#22d3ee','#f59e0b','#a78bfa','#34d399','#f472b6','#60a5fa','#f87171','#facc15','#2dd4bf','#c084fc'];
+var RL_MODELOS = [
+  {nome:'Faturamento e margem por mês', cfg:{x:'mes', s:null, y:['fat','margem'], tipo:'col', lim:20}},
+  {nome:'20 maiores clientes', cfg:{x:'cliente', s:null, y:['fat'], tipo:'barh', lim:20}},
+  {nome:'Canais mês a mês', cfg:{x:'mes', s:'canal', y:['fat'], tipo:'pilha', lim:20}},
+  {nome:'Dia da semana por loja', cfg:{x:'dow', s:'loja', y:['fat'], tipo:'col', lim:20}},
+  {nome:'Marcas: faturamento e margem', cfg:{x:'marca', s:null, y:['fat','margem'], tipo:'col', lim:15}}
+];
+var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, ord:'valor', outros:false, oculto:{}, tabela:true, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
+try{ var rlIni = JSON.parse(localStorage.getItem('nc_rel_atual') || 'null'); if(rlIni && rlIni.x) rlAplicarCfg(rlIni, true); }catch(e){}
+function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, ord:RL.ord, outros:RL.outros}; }
+function rlAplicarCfg(c, semDesenhar){
+  var ok = function(k){ return !!(RL_TEMPO[k] || RL_DIM[k]); };
+  RL.x = ok(c.x) ? c.x : null; RL.s = ok(c.s) && c.s!==RL.x ? c.s : null;
+  RL.y = (Array.isArray(c.y) ? c.y : []).filter(function(m){ return RL_MED[m]; }).slice(0, 3);
+  RL.tipo = RL_TIPOS.some(function(t){ return t.k===c.tipo; }) ? c.tipo : 'col';
+  RL.lim = [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.oculto = {};
+  if(!semDesenhar) renderRelatorio();
+}
+function rlGuarda(){ try{ localStorage.setItem('nc_rel_atual', JSON.stringify(rlCfg())); }catch(e){} }
+function rlSalvos(){ try{ var a = JSON.parse(localStorage.getItem('nc_rel_salvos') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function rlCampoNome(k){ return RL_MED[k] ? RL_MED[k].t : (RL_TEMPO[k] || RL_DIM[k] || k); }
+function rlEhTempo(k){ return !!RL_TEMPO[k]; }
+
+// ---- valores: somas em centavos viram reais; razões saem das somas (nunca média de médias)
+function rlSoma(rows){
+  var o = {ft:0, qt:0, lt:0, nn:null, nc:null, np:null, n:0};
+  rows.forEach(function(r){ if(!r) return; o.ft += +r[2]||0; o.qt += +r[3]||0; o.lt += +r[4]||0; o.n++;
+    if(r[5]!=null){ o.nn = (o.nn||0) + (+r[5]); o.nc = (o.nc||0) + (+r[6]); o.np = (o.np||0) + (+r[7]); } });
+  o.unico = o.n===1; return o;
+}
+function rlVal(o, m){
+  var f = c2(o.ft), l = c2(o.lt);
+  switch(m){
+    case 'fat': return f; case 'qtd': return o.qt; case 'lb': return l; case 'custo': return f-l;
+    case 'margem': return f>0 ? l/f*100 : null; case 'preco': return o.qt>0 ? f/o.qt : null;
+    case 'nfs': return o.nn; case 'clientes': return o.nc; case 'produtos': return o.np;
+    case 'ticket': return o.nn>0 ? f/o.nn : null;
+  }
+  return null;
+}
+function rlFmt(v, u, curto){
+  if(v==null || isNaN(v)) return '–';
+  if(u==='pct') return (Math.abs(v)<0.05 ? 0 : v).toFixed(1).replace('.',',')+'%';
+  if(u==='money') return curto ? fmtCurto(v).replace('R$ ','') : (Math.abs(v)<100 ? fmtMoney2(v) : fmtMoney(v));
+  if(curto && Math.abs(v)>=1e6) return (v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi';
+  if(curto && Math.abs(v)>=1e4) return (v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mil';
+  return fmtUn(v);
+}
+var RL_MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'], RL_DOW = ['','Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+function rlRot(dim, k, nomes){
+  if(k===null || k===undefined) return 'Outros';
+  if(dim==='mes'){ k = +k; return RL_MESES[k%100-1]+'/'+String(Math.floor(k/100)).padStart(2,'0'); }
+  if(dim==='dia' || dim==='semana'){ var a = String(k).split('-'); return (dim==='semana' ? 'Sem. ' : '')+a[2]+'/'+a[1]+(dim==='dia' ? '' : '/'+a[0].slice(2)); }
+  if(dim==='ano') return String(k);
+  if(dim==='dow') return RL_DOW[+k] || k;
+  return (nomes && nomes[k]) || (rlCampoNome(dim)+' '+k);
+}
+// completa o calendário (dias, semanas e meses sem venda entram com zero)
+function rlChavesTempo(dim, per, tem){
+  var out = [], a = new Date(per.ini+'T12:00:00'), b = new Date(per.fim+'T12:00:00');
+  function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  if(dim==='dia'){ for(var t = new Date(a); t <= b; t.setDate(t.getDate()+1)) out.push(iso(t)); }
+  else if(dim==='semana'){ var s = new Date(a); s.setDate(s.getDate() - ((s.getDay()+6)%7)); for(; s <= b; s.setDate(s.getDate()+7)) out.push(iso(s)); }
+  else if(dim==='mes'){ for(var m = new Date(a.getFullYear(), a.getMonth(), 1); m <= b; m.setMonth(m.getMonth()+1)) out.push((m.getFullYear()-2000)*100+m.getMonth()+1); }
+  else return Object.keys(tem).map(Number).sort(function(x,y){ return x-y; });
+  return out;
+}
+
+function rlFiltros(){ return JSON.parse(JSON.stringify(PAINEL_F || painelFiltros(null))); }
+function renderRelatorio(){
+  var pn = document.querySelector('[data-view-panel="relatorios"]'); if(!pn) return;
+  rlMontarCampos(); rlMontarConfig(); rlGuarda();
+  var box = document.getElementById('rlGraf');
+  if(!RL.x || !RL.y.length){ RL.d = null; desenharRelatorio(); return; }
+  var per = {ini: painelPeriodo().ini, fim: painelPeriodo().fim};
+  var cont = RL.y.some(function(m){ return RL_MED[m].cont; });
+  var cfg = {x:RL.x, s:RL.s, lim:RL.lim, slim:8};
+  var base = JSON.stringify([rlFiltros(), per, cfg]);
+  if(RL.chave===base && RL.d && (RL.d.cont || !cont)){ desenharRelatorio(); return; }
+  if(RL.x==='dia' || RL.s==='dia'){
+    var dias = (new Date(per.fim+'T12:00:00') - new Date(per.ini+'T12:00:00'))/864e5;
+    if(dias > 400){ RL.d = null; RL.erro = 'Por dia, o período pode ter no máximo 13 meses. Use Semana ou Mês, ou encurte o período no topo.'; desenharRelatorio(); return; }
+  }
+  var meu = ++RL.req; RL.carregando = true; RL.erro = null; desenharRelatorio();
+  rpcMemo('bi_relatorio', {f:rlFiltros(), per:per, cfg:Object.assign({cont:cont}, cfg)}).then(function(d){
+    if(meu!==RL.req) return;
+    RL.d = d; RL.chave = base; RL.per = per; RL.carregando = false;
+    if(state.currentView==='relatorios') desenharRelatorio();
+  }).catch(function(e){
+    if(meu!==RL.req) return;
+    RL.carregando = false; RL.d = null; RL.chave = null;
+    var msg = String(e && (e.message||e));
+    RL.erro = /bi_relatorio|schema cache|does not exist|Could not find/i.test(msg) ? 'A consulta de relatórios ainda não foi liberada no banco. Falta rodar o SQL da aba Relatórios.'
+      : (/13 meses/.test(msg) ? 'Por dia, o período pode ter no máximo 13 meses. Use Semana ou Mês.' : 'Não foi possível montar o relatório agora. Tente de novo.');
+    if(state.currentView==='relatorios') desenharRelatorio();
+  });
+}
+
+// ---- painel de campos (arrastáveis) e zonas de soltar
+function rlChip(k, tipo, zona){
+  var nome = rlCampoNome(k), extra = tipo==='m' && RL_MED[k].cont ? ' title="Contagem distinta: consulta um pouco mais pesada"' : '';
+  return '<span class="rl-chip rl-'+tipo+(zona ? ' na-zona' : '')+'" draggable="true" data-rl-k="'+k+'" data-rl-t="'+tipo+'"'+(zona ? ' data-rl-de="'+zona+'"' : '')+extra+' role="button" tabindex="0">' +
+    '<span class="rl-chip-ic">'+(tipo==='m' ? '#' : (rlEhTempo(k) ? '&#128197;' : 'Aa'))+'</span><span class="rl-chip-n">'+nome+'</span>' +
+    (zona ? '<button type="button" class="rl-chip-x" data-rl-tira="'+zona+'" data-rl-k="'+k+'" aria-label="Tirar '+nome+'">&times;</button>' : '') + '</span>';
+}
+function rlMontarCampos(){
+  var el = document.getElementById('rlCampos'); if(!el) return;
+  var q = RL.busca.trim().toLowerCase(), usa = {}; RL.y.forEach(function(m){ usa[m] = 1; }); if(RL.x) usa[RL.x] = 1; if(RL.s) usa[RL.s] = 1;
+  function lista(obj, tipo){
+    return Object.keys(obj).filter(function(k){ return !q || rlCampoNome(k).toLowerCase().indexOf(q)>=0; })
+      .map(function(k){ return rlChip(k, tipo).replace('class="rl-chip', 'class="rl-chip'+(usa[k] ? ' usado' : '')); }).join('');
+  }
+  var m = lista(RL_MED, 'm'), t = lista(RL_TEMPO, 'd'), d = lista(RL_DIM, 'd');
+  el.innerHTML = (m ? '<div class="rl-gt">Medidas</div><div class="rl-lista">'+m+'</div>' : '') +
+    (t ? '<div class="rl-gt">Tempo</div><div class="rl-lista">'+t+'</div>' : '') +
+    (d ? '<div class="rl-gt">Dimensões</div><div class="rl-lista">'+d+'</div>' : '') +
+    (!m && !t && !d ? '<div class="note-muted">Nenhum campo com esse nome.</div>' : '');
+}
+function rlMontarConfig(){
+  var zx = document.getElementById('rlZx'), zs = document.getElementById('rlZs'), zy = document.getElementById('rlZy'); if(!zx) return;
+  zx.innerHTML = RL.x ? rlChip(RL.x, 'd', 'x') : '<span class="rl-dica">Arraste um campo de tempo ou dimensão</span>';
+  zs.innerHTML = RL.s ? rlChip(RL.s, 'd', 's') : '<span class="rl-dica">Opcional: quebra em cores (ex.: Canal)</span>';
+  zy.innerHTML = RL.y.length ? RL.y.map(function(m){ return rlChip(m, 'm', 'y'); }).join('') + (RL.y.length<3 ? '<span class="rl-dica rl-dica-p">+ até '+(3-RL.y.length)+'</span>' : '') : '<span class="rl-dica">Arraste até 3 medidas</span>';
+  document.getElementById('rlTipos').innerHTML = RL_TIPOS.map(function(t){
+    return '<button type="button" data-rl-tipo="'+t.k+'" aria-pressed="'+(RL.tipo===t.k)+'" title="'+t.t+'"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">'+t.i+'</svg><span>'+t.t+'</span></button>'; }).join('');
+  var catX = RL.x && !rlEhTempo(RL.x);
+  document.getElementById('rlOpc').innerHTML =
+    (catX ? '<label>Mostrar <select data-rl-lim>'+[10,15,20,30,50].map(function(n){ return '<option value="'+n+'"'+(RL.lim===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select></label>' +
+            '<label class="rl-tg" title="Soma de todos os itens fora dos maiores. Na rosca entra sempre, para fechar 100%"><input type="checkbox" data-rl-outros'+(RL.outros?' checked':'')+'> Mostrar "Outros" no gráfico</label>' +
+            '<label>Ordenar <select data-rl-ord><option value="valor"'+(RL.ord==='valor'?' selected':'')+'>pelo valor</option><option value="nome"'+(RL.ord==='nome'?' selected':'')+'>pelo nome</option></select></label>' : '') +
+    (RL.x && RL.s ? '<button type="button" class="rl-mini" data-rl-troca title="Troca o eixo X com a legenda">&#8644; Trocar X e legenda</button>' : '') +
+    '<label class="rl-tg"><input type="checkbox" data-rl-tab'+(RL.tabela?' checked':'')+'> Tabela abaixo do gráfico</label>';
+  var sv = rlSalvos();
+  document.getElementById('rlSalvos').innerHTML =
+    '<span class="rl-gt">Modelos</span>' + RL_MODELOS.map(function(x, i){ return '<button type="button" class="rl-sv" data-rl-modelo="'+i+'">'+x.nome+'</button>'; }).join('') +
+    (sv.length ? '<span class="rl-gt">Meus relatórios</span>' + sv.map(function(x, i){ return '<span class="rl-sv rl-sv-meu"><button type="button" data-rl-abre="'+i+'">'+escapeHtml(x.nome)+'</button><button type="button" class="rl-sv-x" data-rl-apaga="'+i+'" aria-label="Apagar '+escapeHtml(x.nome)+'">&times;</button></span>'; }).join('') : '');
+}
+// solta um campo numa zona; devolve falso (com aviso) quando o campo não cabe ali
+function rlSoltar(k, tipo, zona, de){
+  if(zona==='campos'){ if(de) rlTirar(de, k); return; }
+  if(zona==='y'){
+    if(tipo!=='m'){ toast('O eixo Y recebe medidas (Faturamento, Peças, Margem…).'); return; }
+    if(de==='y') return;
+    if(RL.y.indexOf(k)<0){ if(RL.y.length>=3) RL.y.pop(); RL.y.push(k); }
+  } else {
+    if(tipo!=='d'){ toast((zona==='x' ? 'O eixo X' : 'A legenda')+' recebe um campo de tempo ou dimensão.'); return; }
+    var outro = zona==='x' ? RL.s : RL.x;
+    if(de && de!==zona){ // movendo entre X e legenda: troca os dois
+      if(zona==='x'){ RL.s = RL.x; RL.x = k; } else { RL.x = RL.s; RL.s = k; }
+    } else if(outro===k){ if(zona==='x'){ RL.s = RL.x; RL.x = k; } else { RL.x = RL.s; RL.s = k; } }
+    else if(zona==='x') RL.x = k; else RL.s = k;
+    if(!RL.x && RL.s){ RL.x = RL.s; RL.s = null; }
+  }
+  RL.oculto = {}; renderRelatorio();
+}
+function rlTirar(zona, k){
+  if(zona==='y') RL.y = RL.y.filter(function(m){ return m!==k; });
+  else if(zona==='x'){ RL.x = RL.s; RL.s = null; }
+  else RL.s = null;
+  RL.oculto = {}; renderRelatorio();
+}
+// toque/clique num campo da lista: vai para o lugar que faz sentido
+function rlAdicionar(k, tipo){
+  if(tipo==='m'){ if(RL.y.indexOf(k)>=0){ rlTirar('y', k); return; } rlSoltar(k, 'm', 'y'); return; }
+  if(RL.x===k){ rlTirar('x', k); return; } if(RL.s===k){ rlTirar('s', k); return; }
+  rlSoltar(k, 'd', !RL.x ? 'x' : (!RL.s ? 's' : 'x'));
+}
+
+// ---- dados prontos para desenhar: chaves do eixo X, séries (medida × legenda) e valores
+function rlMontarDados(){
+  var d = RL.d; if(!d || !d.dados) return null;
+  var nx = (d.nomes||{}).x || {}, ns = (d.nomes||{}).s || {};
+  var cel = {}, porX = {}, porS = {}, temX = {};
+  d.dados.forEach(function(r){ var kx = r[0]===null ? '∅' : String(r[0]), ks = r[1]===null ? '∅' : String(r[1]);
+    cel[kx+'|'+ks] = r; (porX[kx] = porX[kx] || []).push(r); (porS[ks] = porS[ks] || []).push(r); if(r[0]!==null) temX[r[0]] = 1; });
+  var xs;
+  if(rlEhTempo(d.x)) xs = rlChavesTempo(d.x, RL.per, temX).map(String);
+  else {
+    xs = Object.keys(porX).filter(function(k){ return k!=='∅'; });
+    var m0 = RL.y[0];
+    if(RL.ord==='nome') xs.sort(function(a, b){ return rlRot(d.x, a, nx).localeCompare(rlRot(d.x, b, nx), 'pt-BR'); });
+    else xs.sort(function(a, b){ return (rlVal(rlSoma(porX[b]), m0)||0) - (rlVal(rlSoma(porX[a]), m0)||0); });
+    if(porX['∅']) xs.push('∅');
+  }
+  var ss = d.s ? Object.keys(porS) : ['∅'];
+  if(d.s){
+    if(rlEhTempo(d.s)) ss.sort(function(a, b){ return a==='∅' ? 1 : b==='∅' ? -1 : (a<b ? -1 : 1); });
+    else ss.sort(function(a, b){ return a==='∅' ? 1 : b==='∅' ? -1 : rlSoma(porS[b]).ft - rlSoma(porS[a]).ft; });
+  }
+  var series = [], ci = 0;
+  RL.y.forEach(function(m, mi){
+    ss.forEach(function(ks){
+      var nome = d.s ? rlRot(d.s, ks==='∅' ? null : ks, ns) + (RL.y.length>1 ? ' · '+RL_MED[m].t : '') : RL_MED[m].t;
+      var cor = ks==='∅' && d.s ? 'var(--cat-c)' : RL_CORES[(ci++) % RL_CORES.length];
+      series.push({id:m+'|'+ks, m:m, ks:ks, nome:nome, cor:cor, u:RL_MED[m].u,
+        v: xs.map(function(kx){ var r = cel[kx+'|'+ks]; return r ? rlVal(rlSoma([r]), m) : (RL_MED[m].u==='pct' || m==='preco' || m==='ticket' ? null : 0); })});
+    });
+  });
+  // eixo: a unidade da 1ª medida fica à esquerda; outra unidade vai para a direita (no gráfico de colunas vira linha)
+  var u0 = RL_MED[RL.y[0]].u;
+  series.forEach(function(s){ s.dir = s.u!==u0; });
+  return {xs:xs, rot:xs.map(function(k){ return rlRot(d.x, k==='∅' ? null : k, nx); }), series:series, porX:porX, cel:cel, ss:ss, u0:u0};
+}
+
+function desenharRelatorio(){
+  var box = document.getElementById('rlGraf'), tit = document.getElementById('rlTit'), sub = document.getElementById('rlSub'); if(!box) return;
+  var per = painelPeriodo(), pt = function(s){ var a = s.split('-'); return a[2]+'/'+a[1]+'/'+a[0]; };
+  tit.textContent = RL.x && RL.y.length ? RL.y.map(function(m){ return RL_MED[m].t; }).join(', ')+' por '+rlCampoNome(RL.x).toLowerCase()+(RL.s ? ' e '+rlCampoNome(RL.s).toLowerCase() : '') : 'Monte seu gráfico';
+  sub.textContent = 'De '+pt(per.ini)+' a '+pt(per.fim)+' · com os filtros gerais do topo';
+  document.getElementById('rlCsv').hidden = !(RL.d && RL.x && RL.y.length);
+  if(!RL.x || !RL.y.length){
+    box.innerHTML = '<div class="rl-vazio"><b>Arraste os campos para montar o gráfico</b><span>Coloque um campo de <b>tempo</b> ou <b>dimensão</b> no eixo X e uma ou mais <b>medidas</b> no eixo Y. No celular, toque no campo para adicioná-lo. Os modelos acima são um bom ponto de partida.</span></div>';
+    return;
+  }
+  if(RL.erro){ box.innerHTML = '<div class="rl-vazio"><span>'+RL.erro+'</span></div>'; return; }
+  if(RL.carregando && !RL.d){ box.innerHTML = '<p class="note-muted status-txt">Montando o relatório…</p>'; return; }
+  var D = rlMontarDados();
+  box.classList.toggle('carregando', !!RL.carregando);
+  if(!D || !D.xs.length || !RL.d.dados.length){ box.innerHTML = '<div class="rl-vazio"><span>Sem vendas com esta combinação de filtros e período.</span></div>'; return; }
+  var html = '';
+  if(RL.tipo!=='tabela'){
+    var vis = D.series.filter(function(s){ return !RL.oculto[s.id]; });
+    var leg = D.series.length>1 ? '<div class="rl-leg">'+D.series.map(function(s){ return '<button type="button" data-rl-oc="'+s.id+'" aria-pressed="'+(!RL.oculto[s.id])+'"><i style="background:'+s.cor+'"></i>'+escapeHtml(s.nome)+(s.dir && RL.tipo!=='rosca' ? ' <small>(eixo à direita)</small>' : '')+'</button>'; }).join('')+'</div>' : '';
+    var w = Math.max(320, box.clientWidth || 900);
+    var Dg = D;
+    if(!RL.outros && RL.tipo!=='rosca' && D.xs.length>1 && D.xs[D.xs.length-1]==='∅'){ // "Outros" costuma ser enorme e achata o resto
+      Dg = Object.assign({}, D, {xs:D.xs.slice(0, -1), rot:D.rot.slice(0, -1)});
+      vis = vis.map(function(s){ return Object.assign({}, s, {v:s.v.slice(0, -1)}); });
+    }
+    html += (RL.tipo==='rosca' ? rlRosca(D, w) : (RL.tipo==='barh' ? rlBarras(Dg, vis, w) : rlCartesiano(Dg, vis, w))) + (RL.tipo==='rosca' ? '' : leg);
+  }
+  if(RL.tabela || RL.tipo==='tabela') html += rlTabela(D);
+  box.innerHTML = html;
+}
+
+function rlEscala(mx, mn){
+  mn = Math.min(0, mn||0); if(!(mx>mn)) mx = mn+1;
+  var bruto = (mx-mn)/4, p = Math.pow(10, Math.floor(Math.log10(bruto))), q = bruto/p, passo = (q<=1 ? 1 : q<=2 ? 2 : q<=2.5 ? 2.5 : q<=5 ? 5 : 10)*p;
+  var lo = Math.floor(mn/passo)*passo, hi = Math.ceil(mx/passo)*passo, ticks = [];
+  for(var t = lo; t <= hi+passo/2; t += passo) ticks.push(t);
+  return {lo:lo, hi:hi, ticks:ticks};
+}
+function rlCartesiano(D, vis, W){
+  var n = D.xs.length, mob = W < 560, H = mob ? 260 : 330;
+  var temDir = vis.some(function(s){ return s.dir; });
+  var pl = 58, pr = temDir ? 54 : 14, pt = 16, rotGira = n > (mob ? 6 : 14), pb = rotGira ? 62 : 28;
+  var iw = W-pl-pr, ih = H-pt-pb, bw = iw/n;
+  var empilha = RL.tipo==='pilha' || (RL.tipo==='area' && RL.s);
+  var barras = (RL.tipo==='col' || RL.tipo==='pilha') ? vis.filter(function(s){ return !s.dir; }) : [];
+  var linhas = vis.filter(function(s){ return barras.indexOf(s)<0; });
+  function faixa(lista, pilha){
+    var mx = 0, mn = 0;
+    if(pilha){ for(var i = 0; i < n; i++){ var p = 0, q = 0; lista.forEach(function(s){ var v = s.v[i]||0; if(v>0) p += v; else q += v; }); mx = Math.max(mx, p); mn = Math.min(mn, q); } }
+    else lista.forEach(function(s){ s.v.forEach(function(v){ if(v!=null){ mx = Math.max(mx, v); mn = Math.min(mn, v); } }); });
+    return rlEscala(mx, mn);
+  }
+  var esq = vis.filter(function(s){ return !s.dir; }), dir = vis.filter(function(s){ return s.dir; });
+  var eE = faixa(esq, empilha && RL.tipo!=='linha'), eD = dir.length ? faixa(dir, false) : null;
+  var uE = D.u0, uD = dir.length ? dir[0].u : null;
+  function y(v, e){ return pt + ih*(1 - (v-e.lo)/(e.hi-e.lo)); }
+  var out = '';
+  eE.ticks.forEach(function(t){ var yy = y(t, eE).toFixed(1);
+    out += '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--border)"'+(t===0?' stroke-width="1.4" style="stroke:var(--border-strong)"':'')+'/>' +
+      '<text x="'+(pl-6)+'" y="'+(+yy+3.5)+'" text-anchor="end" class="rl-ax">'+rlFmt(t, uE, true)+'</text>'; });
+  if(eD) eD.ticks.forEach(function(t){ out += '<text x="'+(W-pr+6)+'" y="'+(y(t, eD)+3.5).toFixed(1)+'" class="rl-ax rl-ax-d" style="fill:'+dir[0].cor+'">'+rlFmt(t, uD, true)+'</text>'; });
+  // colunas
+  var nb = barras.length, gw = bw*0.78, cw = RL.tipo==='pilha' ? gw : gw/Math.max(1, nb);
+  var mostrarVal = n*Math.max(1, RL.tipo==='pilha' ? 1 : nb) <= (mob ? 10 : 24);
+  for(var i = 0; i < n; i++){
+    var x0 = pl+i*bw+(bw-gw)/2, acP = 0, acN = 0;
+    barras.forEach(function(s, j){
+      var v = s.v[i]||0, ya, yb;
+      if(RL.tipo==='pilha'){ if(v>=0){ ya = y(acP+v, eE); yb = y(acP, eE); acP += v; } else { ya = y(acN, eE); yb = y(acN+v, eE); acN += v; } }
+      else { ya = y(Math.max(v,0), eE); yb = y(Math.min(v,0), eE); }
+      var xx = RL.tipo==='pilha' ? x0 : x0+j*cw, hh = Math.max(0, yb-ya);
+      out += '<rect x="'+xx.toFixed(1)+'" y="'+ya.toFixed(1)+'" width="'+Math.max(1, cw-(RL.tipo==='pilha'?0:1.5)).toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="'+(RL.tipo==='pilha'?0:2.5)+'" fill="'+s.cor+'"><title>'+escapeHtml(D.rot[i]+' · '+s.nome+': '+rlFmt(s.v[i], s.u))+'</title></rect>';
+      if(mostrarVal && RL.tipo!=='pilha' && v) out += '<text x="'+(xx+cw/2).toFixed(1)+'" y="'+(ya-4).toFixed(1)+'" text-anchor="middle" class="rl-val">'+rlFmt(v, s.u, true)+'</text>';
+    });
+    if(RL.tipo==='pilha' && mostrarVal && acP) out += '<text x="'+(x0+gw/2).toFixed(1)+'" y="'+(y(acP, eE)-4).toFixed(1)+'" text-anchor="middle" class="rl-val">'+rlFmt(acP, uE, true)+'</text>';
+  }
+  // linhas e áreas
+  var acA = new Array(n).fill(0);
+  linhas.forEach(function(s){
+    var e = s.dir ? eD : eE, pts = [], area = RL.tipo==='area' && !s.dir, base = acA.slice();
+    s.v.forEach(function(v, i){ if(v==null){ pts.push(null); return; } var vv = area && RL.s ? base[i]+v : v; if(area && RL.s) acA[i] = vv; pts.push([pl+i*bw+bw/2, y(vv, e), v, i]); });
+    var d = '', abre = true;
+    pts.forEach(function(p){ if(!p){ abre = true; return; } d += (abre ? 'M' : 'L')+p[0].toFixed(1)+' '+p[1].toFixed(1); abre = false; });
+    var ok = pts.filter(Boolean);
+    if(area && ok.length){
+      var baixo = RL.s ? ok.slice().reverse().map(function(p){ return 'L'+p[0].toFixed(1)+' '+y(base[p[3]], e).toFixed(1); }).join('') : 'L'+ok[ok.length-1][0].toFixed(1)+' '+y(Math.max(e.lo,0), e).toFixed(1)+'L'+ok[0][0].toFixed(1)+' '+y(Math.max(e.lo,0), e).toFixed(1);
+      out += '<path d="M'+ok.map(function(p){ return p[0].toFixed(1)+' '+p[1].toFixed(1); }).join('L')+baixo+'Z" fill="'+s.cor+'" opacity="'+(RL.s ? .55 : .22)+'"/>';
+    }
+    out += '<path d="'+d+'" fill="none" stroke="'+s.cor+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"'+(s.dir && barras.length ? '' : '')+'/>';
+    var poucos = ok.length <= (mob ? 12 : 40), rotular = ok.length <= (mob ? 8 : 16) && linhas.length <= 2;
+    ok.forEach(function(p){
+      if(poucos) out += '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.2" fill="'+s.cor+'" stroke="var(--surface)" stroke-width="1.5"><title>'+escapeHtml(D.rot[p[3]]+' · '+s.nome+': '+rlFmt(p[2], s.u))+'</title></circle>';
+      if(rotular) out += '<text x="'+p[0].toFixed(1)+'" y="'+(p[1]-8).toFixed(1)+'" text-anchor="middle" class="rl-val" style="fill:'+s.cor+'">'+rlFmt(p[2], s.u, true)+'</text>';
+    });
+  });
+  // rótulos do eixo X
+  var passo = Math.max(1, Math.ceil(n/(rotGira ? (mob ? 14 : 40) : (mob ? 7 : 16))));
+  D.rot.forEach(function(r, i){
+    if(i%passo) return; var x = pl+i*bw+bw/2, t = r.length>22 ? r.slice(0, 21)+'…' : r;
+    out += rotGira ? '<text transform="translate('+x.toFixed(1)+','+(pt+ih+10)+') rotate(-40)" text-anchor="end" class="rl-ax rl-ax-x">'+escapeHtml(t)+'<title>'+escapeHtml(r)+'</title></text>'
+                   : '<text x="'+x.toFixed(1)+'" y="'+(pt+ih+17)+'" text-anchor="middle" class="rl-ax rl-ax-x">'+escapeHtml(t)+'</text>';
+  });
+  return '<div class="rl-svg"><svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" role="img" aria-label="'+escapeHtml(document.getElementById('rlTit').textContent)+'">'+out+'</svg></div>';
+}
+function rlBarras(D, vis, W){
+  var n = D.xs.length, mob = W < 560, pl = mob ? 110 : 190, pr = 70, pt = 6, row = Math.max(18, Math.min(30, 12 + 8*vis.length));
+  var esq = vis.filter(function(s){ return !s.dir; }), dir = vis.filter(function(s){ return s.dir; });
+  var pilha = !!RL.s && esq.length>1, H = pt + n*row + 6, iw = W-pl-pr;
+  var mx = 0, mn = 0;
+  for(var i = 0; i < n; i++){ if(pilha){ var p = 0; esq.forEach(function(s){ p += Math.max(0, s.v[i]||0); }); mx = Math.max(mx, p); } else esq.forEach(function(s){ var v = s.v[i]||0; mx = Math.max(mx, v); mn = Math.min(mn, v); }); }
+  var lo = Math.min(0, mn), hi = mx > lo ? mx : lo+1, xv = function(v){ return pl + iw*(v-lo)/(hi-lo); };
+  var out = '<line x1="'+xv(0).toFixed(1)+'" x2="'+xv(0).toFixed(1)+'" y1="'+pt+'" y2="'+(H-6)+'" stroke="var(--border-strong)"/>';
+  for(i = 0; i < n; i++){
+    var y0 = pt+i*row, bh = row-6, ac = 0, nm = D.rot[i], nt = nm.length > (mob ? 15 : 28) ? nm.slice(0, mob ? 14 : 27)+'…' : nm;
+    out += '<text x="'+(pl-8)+'" y="'+(y0+row/2+1).toFixed(1)+'" text-anchor="end" class="rl-ax rl-ax-y">'+escapeHtml(nt)+'<title>'+escapeHtml(nm)+'</title></text>';
+    esq.forEach(function(s, j){
+      var v = s.v[i]||0, h = pilha ? bh : bh/esq.length, yy = pilha ? y0+3 : y0+3+j*h, xa = pilha ? xv(ac) : xv(Math.min(0, v)), xb = pilha ? xv(ac+Math.max(0,v)) : xv(Math.max(0, v));
+      if(pilha) ac += Math.max(0, v);
+      out += '<rect x="'+xa.toFixed(1)+'" y="'+yy.toFixed(1)+'" width="'+Math.max(0, xb-xa).toFixed(1)+'" height="'+Math.max(2, h-1).toFixed(1)+'" rx="2.5" fill="'+s.cor+'"><title>'+escapeHtml(nm+' · '+s.nome+': '+rlFmt(s.v[i], s.u))+'</title></rect>';
+      if(!pilha) out += '<text x="'+(xb+5).toFixed(1)+'" y="'+(yy+h/2+3).toFixed(1)+'" class="rl-val">'+rlFmt(v, s.u, true)+'</text>';
+    });
+    if(pilha) out += '<text x="'+(xv(ac)+5).toFixed(1)+'" y="'+(y0+row/2+3).toFixed(1)+'" class="rl-val">'+rlFmt(ac, D.u0, true)+'</text>';
+    // medida de outra unidade (ex.: margem) vai como texto ao lado
+    if(dir.length) out += '<text x="'+(W-4)+'" y="'+(y0+row/2+3).toFixed(1)+'" text-anchor="end" class="rl-val" style="fill:'+dir[0].cor+'">'+rlFmt(dir[0].v[i], dir[0].u, true)+'</text>';
+  }
+  return '<div class="rl-svg rl-svg-h"><svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" role="img" aria-label="'+escapeHtml(document.getElementById('rlTit').textContent)+'">'+out+'</svg></div>';
+}
+function rlRosca(D, W){
+  var m = RL.y[0];
+  if(RL_MED[m].u==='pct' || m==='preco' || m==='ticket') return '<div class="rl-vazio"><span>A rosca mostra partes de um total. Use uma medida que soma, como Faturamento, Peças ou Lucro bruto.</span></div>';
+  var fat = D.xs.map(function(kx, i){ return {i:i, v: rlVal(rlSoma(D.porX[kx]), m)||0}; }).filter(function(p){ return p.v>0; });
+  if(!rlEhTempo(RL.d.x) && RL.ord==='valor') fat.sort(function(a, b){ return (D.xs[a.i]==='∅') - (D.xs[b.i]==='∅') || b.v-a.v; });
+  var tot = fat.reduce(function(a, p){ return a+p.v; }, 0); if(!tot) return '<div class="rl-vazio"><span>Sem valores positivos para mostrar.</span></div>';
+  var mob = W < 560, R = mob ? 92 : 120, r = R*0.6, cx = R+10, cy = R+10, a0 = -Math.PI/2, out = '', leg = '';
+  fat.forEach(function(p, j){
+    var a1 = a0 + p.v/tot*Math.PI*2, cor = D.xs[p.i]==='∅' ? 'var(--cat-c)' : RL_CORES[j % RL_CORES.length], big = a1-a0 > Math.PI ? 1 : 0;
+    var P = function(a, rr){ return (cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1); };
+    var path = fat.length===1 ? 'M'+P(0,R)+'A'+R+' '+R+' 0 1 1 '+P(Math.PI,R)+'A'+R+' '+R+' 0 1 1 '+P(0,R)+'M'+P(0,r)+'A'+r+' '+r+' 0 1 0 '+P(Math.PI,r)+'A'+r+' '+r+' 0 1 0 '+P(0,r)+'Z'
+      : 'M'+P(a0,R)+'A'+R+' '+R+' 0 '+big+' 1 '+P(a1,R)+'L'+P(a1,r)+'A'+r+' '+r+' 0 '+big+' 0 '+P(a0,r)+'Z';
+    out += '<path d="'+path+'" fill="'+cor+'" stroke="var(--surface)" stroke-width="1.5"'+(fat.length===1?' fill-rule="evenodd"':'')+'><title>'+escapeHtml(D.rot[p.i]+': '+rlFmt(p.v, RL_MED[m].u)+' ('+rlFmt(p.v/tot*100, 'pct')+')')+'</title></path>';
+    leg += '<div class="rl-rl"><i style="background:'+cor+'"></i><span>'+escapeHtml(D.rot[p.i])+'</span><b>'+rlFmt(p.v, RL_MED[m].u, true)+'</b><em>'+rlFmt(p.v/tot*100, 'pct')+'</em></div>';
+    a0 = a1;
+  });
+  out += '<text x="'+cx+'" y="'+(cy-4)+'" text-anchor="middle" class="rl-ax">'+RL_MED[m].t+'</text><text x="'+cx+'" y="'+(cy+14)+'" text-anchor="middle" class="rl-tot">'+rlFmt(tot, RL_MED[m].u, true)+'</text>';
+  return '<div class="rl-rosca"><svg viewBox="0 0 '+(2*R+20)+' '+(2*R+20)+'" width="'+(2*R+20)+'" height="'+(2*R+20)+'" role="img" aria-label="'+escapeHtml(document.getElementById('rlTit').textContent)+'">'+out+'</svg><div class="rl-rleg">'+leg+'</div></div>';
+}
+// tabela: linhas = eixo X; colunas = medidas (× legenda). Total soma o que soma; razões saem das somas; contagens distintas não somam
+function rlTabela(D){
+  var d = RL.d, cols = [];
+  RL.y.forEach(function(m){ D.ss.forEach(function(ks){ cols.push({m:m, ks:ks, t: d.s ? rlRot(d.s, ks==='∅' ? null : ks, (d.nomes||{}).s) + (RL.y.length>1 ? ' · '+RL_MED[m].t : '') : RL_MED[m].t}); }); });
+  var linhas = D.xs.map(function(kx, i){
+    return '<tr><td>'+escapeHtml(D.rot[i])+'</td>'+cols.map(function(c){ var r = D.cel[kx+'|'+c.ks]; return '<td class="num">'+(r ? rlFmt(rlVal(rlSoma([r]), c.m), RL_MED[c.m].u) : '–')+'</td>'; }).join('')+'</tr>';
+  }).join('');
+  var tot = cols.map(function(c){
+    if(RL_MED[c.m].cont) return '<td class="num" title="Contagem distinta não soma entre linhas">–</td>';
+    var rows = []; D.xs.forEach(function(kx){ var r = D.cel[kx+'|'+c.ks]; if(r) rows.push(r); });
+    return '<td class="num">'+rlFmt(rlVal(rlSoma(rows), c.m), RL_MED[c.m].u)+'</td>';
+  }).join('');
+  return '<div class="table-scroll rl-tab"><table class="rl-tbl"><thead><tr><th>'+rlCampoNome(d.x)+'</th>'+cols.map(function(c){ return '<th class="num">'+escapeHtml(c.t)+'</th>'; }).join('')+'</tr></thead><tbody>'+linhas+'</tbody>' +
+    '<tfoot><tr><td>Total</td>'+tot+'</tr></tfoot></table></div>';
+}
+function rlCsv(){
+  var D = rlMontarDados(); if(!D) return;
+  var d = RL.d, cols = [];
+  RL.y.forEach(function(m){ D.ss.forEach(function(ks){ cols.push({m:m, ks:ks, t: d.s ? rlRot(d.s, ks==='∅' ? null : ks, (d.nomes||{}).s)+' - '+RL_MED[m].t : RL_MED[m].t}); }); });
+  var q = function(s){ s = String(s==null ? '' : s); return /[";\n]/.test(s) ? '"'+s.replace(/"/g, '""')+'"' : s; };
+  var num = function(v){ return v==null ? '' : String(Math.round(v*100)/100).replace('.', ','); };
+  var linhas = [[rlCampoNome(d.x)].concat(cols.map(function(c){ return c.t; })).map(q).join(';')];
+  D.xs.forEach(function(kx, i){ linhas.push([q(D.rot[i])].concat(cols.map(function(c){ var r = D.cel[kx+'|'+c.ks]; return r ? num(rlVal(rlSoma([r]), c.m)) : ''; })).join(';')); });
+  var blob = new Blob(['﻿'+linhas.join('\r\n')], {type:'text/csv;charset=utf-8'}), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'relatorio-'+(RL.x||'')+(RL.s ? '-'+RL.s : '')+'.csv'; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+// ---- eventos (uma vez): arrastar e soltar, cliques, seleções
+(function(){
+  var pn = document.querySelector('[data-view-panel="relatorios"]'); if(!pn) return;
+  var arrastando = null;
+  pn.addEventListener('dragstart', function(e){
+    var c = e.target.closest && e.target.closest('.rl-chip'); if(!c) return;
+    arrastando = {k:c.getAttribute('data-rl-k'), t:c.getAttribute('data-rl-t'), de:c.getAttribute('data-rl-de')};
+    try{ e.dataTransfer.setData('text/plain', arrastando.k); e.dataTransfer.effectAllowed = 'move'; }catch(x){}
+    pn.classList.add('rl-arrastando', arrastando.t==='m' ? 'rl-arr-m' : 'rl-arr-d'); c.classList.add('fantasma');
+  });
+  pn.addEventListener('dragend', function(){ arrastando = null; pn.classList.remove('rl-arrastando', 'rl-arr-m', 'rl-arr-d');
+    Array.prototype.forEach.call(pn.querySelectorAll('.fantasma,.rl-sobre'), function(x){ x.classList.remove('fantasma', 'rl-sobre'); }); });
+  pn.addEventListener('dragover', function(e){
+    var z = e.target.closest && e.target.closest('[data-rl-zona]'); if(!z || !arrastando) return;
+    e.preventDefault(); try{ e.dataTransfer.dropEffect = 'move'; }catch(x){}
+    Array.prototype.forEach.call(pn.querySelectorAll('.rl-sobre'), function(x){ if(x!==z) x.classList.remove('rl-sobre'); }); z.classList.add('rl-sobre');
+  });
+  pn.addEventListener('dragleave', function(e){ var z = e.target.closest && e.target.closest('[data-rl-zona]'); if(z && !z.contains(e.relatedTarget)) z.classList.remove('rl-sobre'); });
+  pn.addEventListener('drop', function(e){
+    var z = e.target.closest && e.target.closest('[data-rl-zona]'); if(!z || !arrastando) return;
+    e.preventDefault(); var a = arrastando; arrastando = null; z.classList.remove('rl-sobre');
+    rlSoltar(a.k, a.t, z.getAttribute('data-rl-zona'), a.de);
+  });
+  pn.addEventListener('click', function(e){
+    var b = e.target.closest('button,[data-rl-k]'); if(!b) return;
+    if(b.hasAttribute('data-rl-tira')){ rlTirar(b.getAttribute('data-rl-tira'), b.getAttribute('data-rl-k')); return; }
+    if(b.classList.contains('rl-chip') && !b.hasAttribute('data-rl-de')){ rlAdicionar(b.getAttribute('data-rl-k'), b.getAttribute('data-rl-t')); return; }
+    if(b.hasAttribute('data-rl-tipo')){ RL.tipo = b.getAttribute('data-rl-tipo'); rlGuarda(); rlMontarConfig(); desenharRelatorio(); return; }
+    if(b.hasAttribute('data-rl-oc')){ var id = b.getAttribute('data-rl-oc'); if(RL.oculto[id]) delete RL.oculto[id]; else RL.oculto[id] = 1; desenharRelatorio(); return; }
+    if(b.hasAttribute('data-rl-troca')){ var t = RL.x; RL.x = RL.s; RL.s = t; RL.oculto = {}; renderRelatorio(); return; }
+    if(b.hasAttribute('data-rl-modelo')){ rlAplicarCfg(RL_MODELOS[+b.getAttribute('data-rl-modelo')].cfg); return; }
+    if(b.hasAttribute('data-rl-abre')){ var sv = rlSalvos()[+b.getAttribute('data-rl-abre')]; if(sv) rlAplicarCfg(sv.cfg); return; }
+    if(b.hasAttribute('data-rl-apaga')){ var l = rlSalvos(), i = +b.getAttribute('data-rl-apaga'), nm = (l[i]||{}).nome; l.splice(i, 1);
+      try{ localStorage.setItem('nc_rel_salvos', JSON.stringify(l)); }catch(x){} rlMontarConfig(); if(nm) toast('Relatório "'+escapeHtml(nm)+'" apagado.'); return; }
+    if(b.id==='rlCsv'){ rlCsv(); return; }
+    if(b.id==='rlSalvar'){
+      if(!RL.x || !RL.y.length){ toast('Monte o gráfico antes de salvar.'); return; }
+      var inp = document.getElementById('rlNome'), nome = (inp.value||'').trim() || document.getElementById('rlTit').textContent;
+      var lst = rlSalvos().filter(function(x){ return x.nome!==nome; }); lst.unshift({nome:nome.slice(0, 60), cfg:rlCfg()});
+      try{ localStorage.setItem('nc_rel_salvos', JSON.stringify(lst.slice(0, 30))); toast('Relatório salvo neste navegador.'); }catch(x){ toast('Não foi possível salvar neste navegador.'); }
+      inp.value = ''; rlMontarConfig(); return;
+    }
+    if(b.id==='rlLimpar'){ RL.x = null; RL.s = null; RL.y = []; RL.oculto = {}; renderRelatorio(); return; }
+  });
+  pn.addEventListener('keydown', function(e){
+    if(e.key!=='Enter' && e.key!==' ') return; var c = e.target.closest && e.target.closest('.rl-chip'); if(!c || c.hasAttribute('data-rl-de')) return;
+    e.preventDefault(); rlAdicionar(c.getAttribute('data-rl-k'), c.getAttribute('data-rl-t'));
+  });
+  pn.addEventListener('change', function(e){
+    var t = e.target;
+    if(t.hasAttribute('data-rl-lim')){ RL.lim = +t.value; renderRelatorio(); }
+    else if(t.hasAttribute('data-rl-ord')){ RL.ord = t.value; rlGuarda(); desenharRelatorio(); }
+    else if(t.hasAttribute('data-rl-outros')){ RL.outros = t.checked; rlGuarda(); desenharRelatorio(); }
+    else if(t.hasAttribute('data-rl-tab')){ RL.tabela = t.checked; desenharRelatorio(); }
+  });
+  pn.addEventListener('input', function(e){ if(e.target.id==='rlBusca'){ RL.busca = e.target.value; rlMontarCampos(); } });
+  var rz = null; window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(function(){ if(state.currentView==='relatorios' && RL.d) desenharRelatorio(); }, 200); });
+})();
 
 /* ---- clientes novos trazidos pelo vendedor (bi_vend_clientes_novos) ---- */
 var NV = {chave:null, d:null, req:0, todos:false, aberto:false};
@@ -14444,6 +15027,7 @@ function renderTudo(refreshing){
   if(state.currentView==='vendedores') renderVendConsult();
   if(state.currentView==='precos') prVendas();
   if(state.currentView==='diasuteis') renderDiasUteis();
+  if(state.currentView==='relatorios') renderRelatorio();
 }
 
 /* ============================================================
@@ -15157,6 +15741,7 @@ function bindEvents(){
     concorrencia:{title:'E-commerce', sub:'Concorrência de preços (VTEX e Peça Chevrolet) e sugestão de cadastro de produtos'},
     gm:{title:'Campanhas', sub:'Campanhas GM e campanhas da Nova: evolução de cada campanha contra a meta'},
     planejamento:{title:'Planejamento', sub:'Projeções e metas de vendas por ano, em formato de apresentação'},
+    relatorios:{title:'Relatórios', sub:'Monte gráficos arrastando campos para os eixos: tempo ou dimensão no X, medidas no Y'},
     usuarios:{title:'Usuários', sub:'Gestão de acessos ao painel (somente BI)'},
     fontes:{title:'Configurações', sub:'Links das planilhas e origem dos dados da carga (somente BI)'}
   };
@@ -15190,6 +15775,7 @@ function bindEvents(){
       renderVendConsult();
     }
     if(view==='planejamento'){ renderPlanejamento(); }
+    if(view==='relatorios'){ renderRelatorio(); }
     if(view==='gm'){ renderCampanhas(); }
     if(view==='concorrencia'){ renderConcorrencia(); }
     if(view==='precos'){ renderPrecos(); }
@@ -15924,7 +16510,7 @@ var ABAS = [
   {k:'dashboard', t:'Dashboard'}, {k:'vendas', t:'Vendas'}, {k:'estoque', t:'Estoque'},
   {k:'vendedores', t:'Vendedores'}, {k:'clientes', t:'Clientes'}, {k:'diasuteis', t:'Dias úteis'},
   // restritas: só aparecem para quem as tiver marcadas no cadastro (o "todas as guias" antigo não as inclui)
-  {k:'concorrencia', t:'E-commerce', restrita:true}, {k:'precos', t:'Preços', restrita:true}, {k:'planejamento', t:'Planejamento', restrita:true}, {k:'gm', t:'Campanhas', restrita:true}
+  {k:'concorrencia', t:'E-commerce', restrita:true}, {k:'precos', t:'Preços', restrita:true}, {k:'planejamento', t:'Planejamento', restrita:true}, {k:'gm', t:'Campanhas', restrita:true}, {k:'relatorios', t:'Relatórios', restrita:true}
 ];
 var ABAS_TODAS = ABAS.map(function(a){ return a.k; });
 // abas dentro de cada guia: gravadas em profiles.abas como "guia.aba"; guia sem nenhuma = todas as abas dela
