@@ -8947,6 +8947,8 @@ function rlBarras(D, vis, W){
 }
 function rlRosca(D, W){
   var m = RL.y[0];
+  if(RL_MED[m].ag==='pct') m = rlBase(m);   // a rosca já mostra o % de cada parte
+  if(RL_MED[m].ag) return '<div class="rl-vazio"><span>A rosca mostra partes de um total, e médias não somam. Use a medida em Soma ou % do total.</span></div>';
   if(RL_MED[m].u==='pct' || m==='preco' || m==='ticket') return '<div class="rl-vazio"><span>A rosca mostra partes de um total. Use uma medida que soma, como Faturamento, Peças ou Lucro bruto.</span></div>';
   var fat = D.xs.map(function(kx, i){ return {i:i, v: rlVal(rlSoma(D.porX[kx]), m)||0}; }).filter(function(p){ return p.v>0; });
   if(!rlEhTempo(RL.d.x) && RL.ord==='valor') fat.sort(function(a, b){ return (D.xs[a.i]==='∅') - (D.xs[b.i]==='∅') || b.v-a.v; });
