@@ -187,6 +187,8 @@ def preparar(dfs, regras):
         for c in ('razao', 'cidade', 'tipo_cliente', 'grupo_cliente', 'pessoa'):
             if c in tra:
                 v[c] = v[c].fillna(cod_v.map(texto(tra[c])))
+    # tipo do cliente: só existem seguradora e cliente; sem tipo na venda e no cadastro, é cliente (regra do Leandro)
+    v['tipo_cliente'] = v['tipo_cliente'].fillna('CLIENTES')
     # CEP do cliente: o da venda; sem ele, o do cadastro (aba transacionadores)
     v['cep'] = cep_texto(v['cep']) if 'cep' in v else None
     if tra is not None and 'cep' in tra:
@@ -644,7 +646,7 @@ def gravar_infobi(conn, dfs, regras, loja_info_atual, arq):
         # clientes
         cid = ids_chave(cur, 'bi_cliente', 'codcli', cli.index)
         c = pd.DataFrame({'id': cli.index.map(cid), 'codcli': cli.index, 'razao': cli['razao'],
-                          'tipo_cliente': cli['tipo_cliente'].fillna('N/D').map(dims['tipo_cliente']).astype('int64'),
+                          'tipo_cliente': cli['tipo_cliente'].fillna('CLIENTES').map(dims['tipo_cliente']).astype('int64'),
                           'cidade': cli['cidade'].fillna('N/D').map(dims['cidade']).astype('int64')})
         if usar_zona:
             c['zona'] = cli['zona'].map(dims['zona']).astype('Int64')
