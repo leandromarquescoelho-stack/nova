@@ -8325,7 +8325,9 @@ var RL_MED = {
   fat:{t:'Faturamento', u:'money'}, qtd:{t:'Peças', u:'un'}, lb:{t:'Lucro bruto', u:'money'}, margem:{t:'Margem %', u:'pct'},
   custo:{t:'Custo', u:'money'}, preco:{t:'Preço médio por peça', u:'money'},
   nfs:{t:'Notas fiscais', u:'un', cont:true}, clientes:{t:'Clientes', u:'un', cont:true}, produtos:{t:'Produtos distintos', u:'un', cont:true},
-  ticket:{t:'Ticket médio por nota', u:'money', cont:true}
+  ticket:{t:'Ticket médio por nota', u:'money', cont:true},
+  pnotas:{t:'% das notas', u:'pct', cont:true, cesta:true, d:'Em quantas de cada 100 notas o item aparece'},
+  cesta:{t:'Valor médio da nota com o item', u:'money', cont:true, cesta:true, d:'Valor médio da nota inteira quando o item está nela'}
 };
 /* agregação da medida: cada combinação vira uma medida "virtual" (ex.: fat~nota) com nome e unidade próprios,
    assim gráfico, tabela, CSV e modelos salvos tratam igual às outras. Soma é a medida base. */
@@ -8358,7 +8360,8 @@ var RL_MODELOS = [
   {nome:'20 maiores clientes', cfg:{x:'cliente', s:null, y:['fat'], tipo:'barh', lim:20}},
   {nome:'Canais mês a mês', cfg:{x:'mes', s:'canal', y:['fat'], tipo:'pilha', lim:20}},
   {nome:'Dia da semana por loja', cfg:{x:'dow', s:'loja', y:['fat'], tipo:'col', lim:20}},
-  {nome:'Marcas: faturamento e margem', cfg:{x:'marca', s:null, y:['fat','margem'], tipo:'col', lim:15}}
+  {nome:'Marcas: faturamento e margem', cfg:{x:'marca', s:null, y:['fat','margem'], tipo:'col', lim:15}},
+  {nome:'Produtos chamariz (presença nas notas × valor da nota)', cfg:{x:'produto', s:null, y:['pnotas','cesta','fat'], tipo:'disp', limD:100}}
 ];
 var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, limD:50, log:false, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
 try{ RL.tabela = localStorage.getItem('nc_rel_det')==='1'; }catch(e){}
@@ -8384,7 +8387,8 @@ function rlSoma(rows){
   var o = {ft:0, qt:0, lt:0, nn:null, nc:null, np:null, n:0};
   rows.forEach(function(r){ if(!r) return; o.ft += +r[2]||0; o.qt += +r[3]||0; o.lt += +r[4]||0; o.n++;
     if(r[5]!=null){ o.nn = (o.nn||0) + (+r[5]); o.nc = (o.nc||0) + (+r[6]); o.np = (o.np||0) + (+r[7]); }
-    if(r[8]!=null) o.nd = (o.nd||0) + (+r[8]); });
+    if(r[8]!=null) o.nd = (o.nd||0) + (+r[8]);
+    if(r[9]!=null){ o.den = (o.den||0) + (+r[9]); o.cs = (o.cs||0) + (+r[10]||0); } });
   o.unico = o.n===1; return o;
 }
 function rlVal(o, m){
@@ -8398,6 +8402,8 @@ function rlVal(o, m){
     case 'margem': return f>0 ? l/f*100 : null; case 'preco': return o.qt>0 ? f/o.qt : null;
     case 'nfs': return o.nn; case 'clientes': return o.nc; case 'produtos': return o.np;
     case 'ticket': return o.nn>0 ? f/o.nn : null;
+    case 'pnotas': return o.den>0 && o.nn!=null ? o.nn/o.den*100 : null;
+    case 'cesta': return o.nn>0 && o.cs!=null ? c2(o.cs)/o.nn : null;
   }
   return null;
 }
@@ -8569,6 +8575,8 @@ function renderRelatorio(){
   var cont = RL.y.some(function(m){ return RL_MED[m].cont; });
   var cfg = {x:RL.x, s:RL.s, lim:RL.tipo==='disp' ? RL.limD : RL.lim, slim:8}; if(rlDow().length) cfg.dow = rlDow();
   if(RL.fil && (RL.x==='cliente' || RL.s==='cliente')) cfg.filiais = true;
+  if(RL.y.some(function(m){ return RL_MED[rlBase(m)].cesta; })) cfg.cesta = true;
+  if(['nfs','pnotas','cesta'].indexOf(rlBase(RL.y[0]||''))>=0) cfg.rank = 'nn';   // "maiores" = os que estão em mais notas
   var base = JSON.stringify([rlFiltros(), per, cfg]);
   if(RL.chave===base && RL.d && (RL.d.cont || !cont)){ desenharRelatorio(); return; }
   if(RL.x==='dia' || RL.s==='dia'){
@@ -8592,7 +8600,7 @@ function renderRelatorio(){
 
 // ---- painel de campos (arrastáveis) e zonas de soltar
 function rlChip(k, tipo, zona){
-  var nome = zona==='y' ? RL_MED[rlBase(k)].t : rlCampoNome(k), extra = tipo==='m' && RL_MED[k].cont ? ' title="Contagem distinta: consulta um pouco mais pesada"' : '';
+  var nome = zona==='y' ? RL_MED[rlBase(k)].t : rlCampoNome(k), extra = tipo==='m' && RL_MED[k].d ? ' title="'+RL_MED[k].d+'. Consulta mais pesada"' : (tipo==='m' && RL_MED[k].cont ? ' title="Contagem distinta: consulta um pouco mais pesada"' : '');
   return '<span class="rl-chip rl-'+tipo+(zona ? ' na-zona' : '')+'" draggable="true" data-rl-k="'+k+'" data-rl-t="'+tipo+'"'+(zona ? ' data-rl-de="'+zona+'"' : '')+extra+' role="button" tabindex="0">' +
     '<span class="rl-chip-ic">'+(tipo==='m' ? '#' : (rlEhTempo(k) ? '&#128197;' : 'Aa'))+'</span><span class="rl-chip-n">'+nome+'</span>' +
     (zona==='y' && RL_AG_DE[rlBase(k)] ? '<select class="rl-ag" data-rl-ag="'+k+'" title="Como agregar: soma (ou contagem), média por nota, cliente, produto ou dia com venda, ou % do total" aria-label="Agregação de '+escapeHtml(RL_MED[rlBase(k)].t)+'"><option value="">'+(RL_MED[rlBase(k)].cont ? 'Contagem' : 'Soma')+'</option>' +
@@ -8702,7 +8710,7 @@ function rlMontarDados(){
       var nome = d.s ? rlRot(d.s, ks==='∅' ? null : ks, ns) + (RL.y.length>1 ? ' · '+RL_MED[m].t : '') : RL_MED[m].t;
       var cor = ks==='∅' && d.s ? 'var(--cat-c)' : RL_CORES[(ci++) % RL_CORES.length];
       series.push({id:m+'|'+ks, m:m, ks:ks, nome:nome, cor:cor, u:RL_MED[m].u,
-        v: xs.map(function(kx){ var r = cel[kx+'|'+ks]; return r ? rlVal(rlSoma([r]), m) : ((RL_MED[m].u==='pct' && RL_MED[m].ag!=='pct') || m==='preco' || m==='ticket' || (RL_MED[m].ag && RL_MED[m].ag!=='pct') ? null : 0); })});
+        v: xs.map(function(kx){ var r = cel[kx+'|'+ks]; return r ? rlVal(rlSoma([r]), m) : ((RL_MED[m].u==='pct' && RL_MED[m].ag!=='pct') || m==='preco' || m==='ticket' || m==='cesta' || (RL_MED[m].ag && RL_MED[m].ag!=='pct') ? null : 0); })});
     });
   });
   // % do total: cada valor dividido pela soma da série (inclui "Outros", mesmo escondido, para fechar 100%)
@@ -8836,7 +8844,7 @@ function rlDispersao(D, W){
   });
   out += '</svg>';
   var leg = D.ss.length>1 ? '<div class="rl-leg">'+D.ss.map(function(ks){ var s = por(mx, ks); return s ? '<span class="rl-leg-i"><i style="background:'+s.cor+'"></i>'+escapeHtml(s.nome.replace(/ · .*$/, ''))+'</span>' : ''; }).join('')+'</div>' : '';
-  return out + leg + '<p class="note-muted" style="margin:6px 0 0; font-size:11.5px;">'+pts.length+' pontos · linhas tracejadas = médias'+(mz ? ' · tamanho = '+escapeHtml(RL_MED[mz].t) : '')+(lgx || lgy ? ' · escala log'+(lgx && lgy ? '' : lgx ? ' no eixo horizontal' : ' no eixo vertical')+(fora ? ' ('+fora+' fora por valor zero ou negativo)' : '') : '')+(D.xs.length >= 50 && RL.x && !rlEhTempo(RL.x) ? ' · os '+D.xs.length+' maiores em faturamento' : '')+' · passe o mouse num ponto para ver os valores</p>';
+  return out + leg + '<p class="note-muted" style="margin:6px 0 0; font-size:11.5px;">'+pts.length+' pontos · linhas tracejadas = médias'+(mz ? ' · tamanho = '+escapeHtml(RL_MED[mz].t) : '')+(lgx || lgy ? ' · escala log'+(lgx && lgy ? '' : lgx ? ' no eixo horizontal' : ' no eixo vertical')+(fora ? ' ('+fora+' fora por valor zero ou negativo)' : '') : '')+(D.xs.length >= 50 && RL.x && !rlEhTempo(RL.x) ? ' · os '+D.xs.length+' maiores em '+(['nfs','pnotas','cesta'].indexOf(rlBase(RL.y[0]))>=0 ? 'número de notas' : 'faturamento') : '')+' · passe o mouse num ponto para ver os valores</p>';
 }
 var RL_COR_LINHA = ['#ec8455', '#e0177a', '#8b5cf6', '#f5b700'];
 function rlCartesiano(D, vis, W){
@@ -8949,7 +8957,7 @@ function rlRosca(D, W){
   var m = RL.y[0];
   if(RL_MED[m].ag==='pct') m = rlBase(m);   // a rosca já mostra o % de cada parte
   if(RL_MED[m].ag) return '<div class="rl-vazio"><span>A rosca mostra partes de um total, e médias não somam. Use a medida em Soma ou % do total.</span></div>';
-  if(RL_MED[m].u==='pct' || m==='preco' || m==='ticket') return '<div class="rl-vazio"><span>A rosca mostra partes de um total. Use uma medida que soma, como Faturamento, Peças ou Lucro bruto.</span></div>';
+  if(RL_MED[m].u==='pct' || m==='preco' || m==='ticket' || m==='cesta') return '<div class="rl-vazio"><span>A rosca mostra partes de um total. Use uma medida que soma, como Faturamento, Peças ou Lucro bruto.</span></div>';
   var fat = D.xs.map(function(kx, i){ return {i:i, v: rlVal(rlSoma(D.porX[kx]), m)||0}; }).filter(function(p){ return p.v>0; });
   if(!rlEhTempo(RL.d.x) && RL.ord==='valor') fat.sort(function(a, b){ return (D.xs[a.i]==='∅') - (D.xs[b.i]==='∅') || b.v-a.v; });
   var tot = fat.reduce(function(a, p){ return a+p.v; }, 0); if(!tot) return '<div class="rl-vazio"><span>Sem valores positivos para mostrar.</span></div>';
