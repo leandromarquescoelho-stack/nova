@@ -197,6 +197,7 @@ body.rl-cheia-on{ overflow:hidden; }
 .rl-leg{ display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:8px; }
 .rl-leg button{ display:inline-flex; align-items:center; gap:6px; border:0; background:none; color:var(--text-2); font:inherit; font-size:11.5px; cursor:pointer; padding:2px 0; }
 .rl-leg button i{ width:10px; height:10px; border-radius:3px; flex:none; }
+.rl-leg .rl-leg-i{ display:inline-flex; align-items:center; gap:6px; color:var(--text-2); font-size:11.5px; padding:2px 0; } .rl-leg .rl-leg-i i{ width:10px; height:10px; border-radius:50%; flex:none; }
 .rl-leg button[aria-pressed="false"]{ opacity:.4; text-decoration:line-through; }
 .rl-leg small{ color:var(--text-muted); font-size:10.5px; }
 .rl-rosca{ display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
@@ -8336,6 +8337,7 @@ var RL_TIPOS = [
   {k:'linha', t:'Linhas', i:'<path d="M2 12l4-5 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8"/>'},
   {k:'area', t:'Área', i:'<path d="M2 13V11l4-5 3 3 5-6v10z" opacity=".75"/>'},
   {k:'rosca', t:'Rosca', i:'<path d="M8 2a6 6 0 1 0 6 6h-3a3 3 0 1 1-3-3z"/><path d="M9 1v4a3 3 0 0 1 2 2h4a7 7 0 0 0-6-6z" opacity=".6"/>'},
+  {k:'disp', t:'Dispersão', i:'<circle cx="4" cy="11" r="1.6"/><circle cx="7" cy="7" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="12.5" cy="4" r="1.6"/><path d="M2 2v12h12" fill="none" stroke="currentColor" stroke-width="1.2"/>'},
   {k:'tabela', t:'Tabela', i:'<path d="M2 3h12v10H2zM3 6h10M3 9h10M7 4v8" fill="none" stroke="currentColor" stroke-width="1.3"/>'}
 ];
 var RL_CORES = ['#22d3ee','#f59e0b','#a78bfa','#34d399','#f472b6','#60a5fa','#f87171','#facc15','#2dd4bf','#c084fc'];
@@ -8717,7 +8719,8 @@ function desenharRelatorio(){
       vis = vis.map(function(s){ return Object.assign({}, s, {v:s.v.slice(0, -1)}); });
     }
     RL.Dv = RL.tipo==='rosca' ? D : Dg;
-    html += (RL.tipo==='rosca' ? rlRosca(D, w) : (RL.tipo==='barh' ? rlBarras(Dg, vis, w) : rlCartesiano(Dg, vis, w))) + (RL.tipo==='rosca' ? '' : leg);
+    if(RL.tipo==='disp') html += rlDispersao(Dg, w);
+    else html += (RL.tipo==='rosca' ? rlRosca(D, w) : (RL.tipo==='barh' ? rlBarras(Dg, vis, w) : rlCartesiano(Dg, vis, w))) + (RL.tipo==='rosca' ? '' : leg);
   }
   if(RL.tipo==='tabela') html += rlTabela(D);
   else html += '<details class="rl-det"'+(RL.tabela ? ' open' : '')+'><summary><span class="rl-det-ic">&#9656;</span>Detalhes <small>valores em tabela</small></summary>'+rlTabela(D)+'</details>';
@@ -8739,6 +8742,55 @@ function rlAltura(nLeg, W){
   var top = g.getBoundingClientRect().top + (cheia ? w.scrollTop : window.scrollY);
   var leg = nLeg > 1 ? Math.ceil(nLeg*150/W)*22 + 8 : 0;
   return Math.max(180, Math.min(cheia ? 900 : 560, Math.floor(window.innerHeight - top - leg - 40 - 16)));
+}
+/* dispersão: cada item do eixo X vira um ponto; 1ª medida no eixo horizontal, 2ª no vertical, 3ª (opcional) no tamanho.
+   As linhas tracejadas são as médias: dividem os itens em quatro grupos (ex.: muito faturamento e margem baixa). */
+function rlDispersao(D, W){
+  if(RL.y.length < 2) return '<div class="rl-vazio"><b>A dispersão compara duas medidas</b><span>Coloque duas medidas no eixo Y: a 1ª vai no eixo horizontal e a 2ª no vertical. Uma 3ª medida, se houver, vira o tamanho do ponto. Ex.: Cliente no eixo X com Faturamento e Margem %.</span></div>';
+  var mx = RL.y[0], my = RL.y[1], mz = RL.y[2], ux = RL_MED[mx].u, uy = RL_MED[my].u;
+  var por = function(m, ks){ return D.series.filter(function(s){ return s.m===m && s.ks===ks; })[0]; };
+  var pts = [];
+  D.ss.forEach(function(ks, si){
+    var sx = por(mx, ks), sy = por(my, ks), sz = mz ? por(mz, ks) : null; if(!sx || !sy) return;
+    D.xs.forEach(function(kx, i){ var vx = sx.v[i], vy = sy.v[i]; if(vx==null || vy==null || (vx===0 && vy===0)) return;
+      pts.push({x:vx, y:vy, z:sz ? sz.v[i] : null, rot:D.rot[i], ks:ks, cor: D.ss.length>1 ? sx.cor : RL_CORES[0], serie: D.ss.length>1 ? sx.nome.replace(/ · .*$/, '') : ''}); });
+  });
+  if(!pts.length) return '<div class="rl-vazio"><span>Sem pontos para mostrar.</span></div>';
+  var mob = W < 560, H = rlAltura(1, W) || (mob ? 300 : 380), pl = 62, pr = 18, pt = 14, pb = 42, iw = W-pl-pr, ih = H-pt-pb;
+  var ex = rlEscala(Math.max.apply(null, pts.map(function(p){ return p.x; })), Math.min.apply(null, pts.map(function(p){ return p.x; })));
+  var ey = rlEscala(Math.max.apply(null, pts.map(function(p){ return p.y; })), Math.min.apply(null, pts.map(function(p){ return p.y; })));
+  var X = function(v){ return pl + (v-ex.lo)/(ex.hi-ex.lo||1)*iw; }, Y = function(v){ return pt + ih - (v-ey.lo)/(ey.hi-ey.lo||1)*ih; };
+  var zmax = mz ? Math.max.apply(null, pts.map(function(p){ return Math.abs(p.z||0); })) || 1 : 1;
+  var raio = function(p){ return mz ? 3 + 13*Math.sqrt(Math.abs(p.z||0)/zmax) : (pts.length > 60 ? 3.2 : 4.5); };
+  var out = '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" role="img" aria-label="Dispersão">';
+  ey.ticks.forEach(function(t){ out += '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(t).toFixed(1)+'" y2="'+Y(t).toFixed(1)+'" stroke="var(--border)" stroke-width="1"/><text x="'+(pl-6)+'" y="'+(Y(t)+3).toFixed(1)+'" text-anchor="end" class="rl-ax">'+rlFmt(t, uy, true)+'</text>'; });
+  ex.ticks.forEach(function(t){ out += '<line y1="'+pt+'" y2="'+(pt+ih)+'" x1="'+X(t).toFixed(1)+'" x2="'+X(t).toFixed(1)+'" stroke="var(--border)" stroke-width="1" opacity=".5"/><text x="'+X(t).toFixed(1)+'" y="'+(pt+ih+14)+'" text-anchor="middle" class="rl-ax">'+rlFmt(t, ux, true)+'</text>'; });
+  var mdx = pts.reduce(function(a, p){ return a+p.x; }, 0)/pts.length, mdy = pts.reduce(function(a, p){ return a+p.y; }, 0)/pts.length;
+  out += '<line x1="'+X(mdx).toFixed(1)+'" x2="'+X(mdx).toFixed(1)+'" y1="'+pt+'" y2="'+(pt+ih)+'" stroke="var(--text-muted)" stroke-dasharray="4 4" opacity=".7"/>' +
+         '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(mdy).toFixed(1)+'" y2="'+Y(mdy).toFixed(1)+'" stroke="var(--text-muted)" stroke-dasharray="4 4" opacity=".7"/>' +
+         '<text x="'+(W-pr-2)+'" y="'+(Y(mdy)-4).toFixed(1)+'" text-anchor="end" class="rl-ax">média '+rlFmt(mdy, uy, true)+'</text>' +
+         '<text x="'+(X(mdx)+4).toFixed(1)+'" y="'+(pt+10)+'" class="rl-ax">média '+rlFmt(mdx, ux, true)+'</text>';
+  out += '<text x="'+(pl+iw/2)+'" y="'+(H-4)+'" text-anchor="middle" class="rl-ax-x">'+escapeHtml(RL_MED[mx].t)+' &#8594;</text>' +
+         '<text transform="translate(12 '+(pt+ih/2)+') rotate(-90)" text-anchor="middle" class="rl-ax-y">'+escapeHtml(RL_MED[my].t)+' &#8594;</text>';
+  // pontos maiores atrás; nomes nos que mais se destacam (ou em todos com "Rótulos")
+  var ord = pts.slice().sort(function(a, b){ return raio(b)-raio(a); });
+  var destaque = pts.slice().sort(function(a, b){ return (b.x/(ex.hi||1) + b.y/(ey.hi||1)) - (a.x/(ex.hi||1) + a.y/(ey.hi||1)); }).slice(0, mob ? 5 : 10);
+  ord.forEach(function(p){
+    var t = p.rot+(p.serie ? ' · '+p.serie : '')+'\n'+RL_MED[mx].t+': '+rlFmt(p.x, ux)+'\n'+RL_MED[my].t+': '+rlFmt(p.y, uy)+(mz ? '\n'+RL_MED[mz].t+': '+rlFmt(p.z, RL_MED[mz].u) : '');
+    out += '<circle cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="'+raio(p).toFixed(1)+'" fill="'+p.cor+'" fill-opacity=".55" stroke="'+p.cor+'" stroke-width="1.2"><title>'+escapeHtml(t)+'</title></circle>';
+  });
+  var caixas = [];   // nomes que se sobrepõem a outro já escrito ficam de fora (o valor continua no ponto)
+  (RL.rot ? pts : destaque).forEach(function(p){
+    var nm = String(p.rot); if(nm.length > 22) nm = nm.slice(0, 21)+'…';
+    var bx = X(p.x)+raio(p)+3, by = Y(p.y)-6, bw = nm.length*6.1, bh = 12;
+    if(bx+bw > W) bx = X(p.x)-raio(p)-3-bw;
+    if(caixas.some(function(c){ return bx < c[0]+c[2] && bx+bw > c[0] && by < c[1]+c[3] && by+bh > c[1]; })) return;
+    caixas.push([bx, by, bw, bh]);
+    out += '<text x="'+bx.toFixed(1)+'" y="'+(Y(p.y)+3).toFixed(1)+'" class="rl-val" style="font-weight:600">'+escapeHtml(nm)+'</text>';
+  });
+  out += '</svg>';
+  var leg = D.ss.length>1 ? '<div class="rl-leg">'+D.ss.map(function(ks){ var s = por(mx, ks); return s ? '<span class="rl-leg-i"><i style="background:'+s.cor+'"></i>'+escapeHtml(s.nome.replace(/ · .*$/, ''))+'</span>' : ''; }).join('')+'</div>' : '';
+  return out + leg + '<p class="note-muted" style="margin:6px 0 0; font-size:11.5px;">'+pts.length+' pontos · linhas tracejadas = médias'+(mz ? ' · tamanho = '+escapeHtml(RL_MED[mz].t) : '')+' · passe o mouse num ponto para ver os valores</p>';
 }
 var RL_COR_LINHA = ['#ec8455', '#e0177a', '#8b5cf6', '#f5b700'];
 function rlCartesiano(D, vis, W){
