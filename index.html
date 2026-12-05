@@ -8360,7 +8360,7 @@ var RL_MODELOS = [
   {nome:'Dia da semana por loja', cfg:{x:'dow', s:'loja', y:['fat'], tipo:'col', lim:20}},
   {nome:'Marcas: faturamento e margem', cfg:{x:'marca', s:null, y:['fat','margem'], tipo:'col', lim:15}}
 ];
-var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, limD:200, log:false, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
+var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, limD:50, log:false, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
 try{ RL.tabela = localStorage.getItem('nc_rel_det')==='1'; }catch(e){}
 try{ var rlIni = JSON.parse(localStorage.getItem('nc_rel_atual') || 'null'); if(rlIni && rlIni.x) rlAplicarCfg(rlIni, true); }catch(e){}
 function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, limD:RL.limD, log:RL.log, ord:RL.ord, outros:RL.outros, rot:RL.rot, fil:RL.fil, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp)}; }
@@ -8369,7 +8369,7 @@ function rlAplicarCfg(c, semDesenhar){
   RL.x = ok(c.x) ? c.x : null; RL.s = ok(c.s) && c.s!==RL.x ? c.s : null;
   RL.y = (Array.isArray(c.y) ? c.y : []).filter(function(m){ return RL_MED[m]; }).slice(0, 3);
   RL.tipo = RL_TIPOS.some(function(t){ return t.k===c.tipo; }) ? c.tipo : 'col';
-  RL.lim = [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.limD = [50,100,200,300].indexOf(+c.limD)>=0 ? +c.limD : 200; RL.log = !!c.log; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.rot = !!c.rot; RL.fil = !!c.fil; RL.oculto = {};
+  RL.lim = [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.limD = [20,30,50,100,200,300].indexOf(+c.limD)>=0 ? +c.limD : 50; RL.log = !!c.log; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.rot = !!c.rot; RL.fil = !!c.fil; RL.oculto = {};
   if(c.f && typeof c.f==='object'){ RL.f = {}; RL.fl = {}; Object.keys(c.f).forEach(function(k){ if((RL_DIM[k] || k==='dow') && Array.isArray(c.f[k])){ RL.f[k] = c.f[k].map(String); RL.fl[k] = (c.fl && c.fl[k]) || {}; } }); }
   if(c.pp && /^(30d|mes|mesant|3m|6m|12m|ano|topo|custom)$/.test(c.pp.k)) RL.pp = Object.assign({}, c.pp);
   if(!semDesenhar) renderRelatorio();
@@ -8621,7 +8621,7 @@ function rlMontarConfig(){
     return '<button type="button" data-rl-tipo="'+t.k+'" aria-pressed="'+(RL.tipo===t.k)+'" title="'+t.t+'" aria-label="'+t.t+'"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">'+t.i+'</svg><span>'+t.t+'</span></button>'; }).join('');
   var catX = RL.x && !rlEhTempo(RL.x);
   document.getElementById('rlOpc').innerHTML =
-    (catX && RL.tipo==='disp' ? '<select data-rl-limd class="rl-sel" title="Quantos itens viram pontos (os maiores em faturamento)" aria-label="Quantos pontos">'+[50,100,200,300].map(function(n){ return '<option value="'+n+'"'+(RL.limD===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select>' +
+    (catX && RL.tipo==='disp' ? '<select data-rl-limd class="rl-sel" title="Quantos itens viram pontos (os maiores em faturamento)" aria-label="Quantos pontos">'+[20,30,50,100,200,300].map(function(n){ return '<option value="'+n+'"'+(RL.limD===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select>' +
             '<label class="rl-tg" title="Escala logarítmica (não vale para percentuais): separa os itens pequenos quando poucos são muito maiores que o resto"><input type="checkbox" data-rl-log'+(RL.log?' checked':'')+'> Escala log</label>' : '') +
     (catX && RL.tipo!=='disp' ? '<select data-rl-lim class="rl-sel" title="Quantos itens mostrar" aria-label="Quantos itens mostrar">'+[10,15,20,30,50].map(function(n){ return '<option value="'+n+'"'+(RL.lim===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select>' +
             '<select data-rl-ord class="rl-sel" title="Ordem do eixo" aria-label="Ordem do eixo"><option value="valor"'+(RL.ord==='valor'?' selected':'')+'>Por valor</option><option value="nome"'+(RL.ord==='nome'?' selected':'')+'>Por nome</option></select>' +
