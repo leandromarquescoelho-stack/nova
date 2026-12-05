@@ -47,7 +47,7 @@ ABAS_METAS = ('lojas', 'meta_lojas', 'meta_vendas_vendedores', 'meta_lb_vendedor
 # cliente e o nome do vendedor saíram da aba vendas)
 COLS_OPCIONAIS = {'razao', 'cidade', 'tipo_cliente', 'nome_vendedor', 'equipe', 'codigo_loja', 'subcategoria',
                   'prazo', 'grupo_cliente', 'pessoa', 'funcao', 'grupo_peca', 'aplicacao', 'curva_gm', 'cep',
-                  'custo_u', 'clsf', 'origem', 'mva', 'ipi', 'preco_tab'}
+                  'custo_u', 'clsf', 'origem', 'mva', 'ipi', 'preco_tab', 'cnpj', 'desde'}
 # CEP do cliente (zonas da capital): entra pela aba vendas ou transacionadores mesmo sem estar no mapa do banco
 # aba his (histórico mensal resumido): colunas fixas
 HIS_COLS = ['comp', 'canal', 'loja', 'emitente', 'origem', 'custo', 'fat', 'lb']
@@ -135,6 +135,11 @@ def ler_abas(nome, buf, spec):
         # aba lojas: código GM da loja (CSV de compra da reposição), quando o arquivo tem
         if papel == 'lojas' and 'code_gm' not in colunas and 'CODE_GM' in reais:
             colunas['code_gm'] = 'CODE_GM'
+        # aba transacionadores: CNPJ e data de cadastro (DESDE), mesmo sem estar no mapa do banco
+        if papel == 'transacionadores':
+            for k, col in (('cnpj', 'CNPJ'), ('desde', 'DESDE')):
+                if k not in colunas and col in reais:
+                    colunas[k] = col
         if papel in ('vendas', 'transacionadores') and 'cep' not in colunas:
             achada = next((c for c in CEP_NOMES if c in reais), None)
             if achada:
@@ -299,6 +304,44 @@ def preparar(dfs, regras):
         cc = pd.DataFrame({'codcli': sku_texto(t['cod']), 'cep': cep_texto(t['cep']).map(cep8)}).dropna()
         cli.attrs['cep_cadastro'] = cc.drop_duplicates('codcli')
     return v, e, prod, cli
+
+
+def cadastro_clientes(dfs):
+    """Aba transacionadores -> codcli, cnpj (só 14 dígitos; CPF não é guardado), desde (data de cadastro), razão.
+    None quando o arquivo não traz CNPJ nem DESDE."""
+    t = dfs.get('transacionadores')
+    if t is None or not ({'cnpj', 'desde'} & set(t.columns)):
+        return None
+    out = pd.DataFrame({'codcli': sku_texto(t['cod'])})
+    if 'cnpj' in t:
+        c = sku_texto(t['cnpj']).fillna('').str.replace(r'\D', '', regex=True)
+        if t['cnpj'].dtype.kind in 'if':   # número: o Excel come os zeros à esquerda
+            c = c.where(~c.str.len().between(12, 13), c.str.zfill(14))
+        out['cnpj'] = c.where((c.str.len() == 14) & (c != '0' * 14))
+    else:
+        out['cnpj'] = None
+    if 'desde' in t:
+        d = datas(t['desde'])
+        ok = (d >= pd.Timestamp('1950-01-01')) & (d <= pd.Timestamp(date.today()) + pd.Timedelta(days=1))
+        out['desde'] = d.where(ok).dt.date
+    else:
+        out['desde'] = None
+    out['razao'] = texto(t['razao']) if 'razao' in t else None
+    return out.dropna(subset=['codcli']).drop_duplicates('codcli', keep='last')
+
+
+def gravar_cadastro(cur, cad):
+    """Acrescenta e atualiza o cadastro (bi_cadastro); nunca apaga, para guardar a carga histórica com mais clientes."""
+    cur.execute('create temp table _cad (codcli text, cnpj text, desde date, razao text) on commit drop')
+    copiar_tab(cur, '_cad', cad[['codcli', 'cnpj', 'desde', 'razao']])
+    cur.execute("""insert into public.bi_cadastro as b (codcli, cnpj, desde, razao)
+                   select codcli, cnpj, desde, razao from _cad
+                   on conflict (codcli) do update set cnpj = coalesce(excluded.cnpj, b.cnpj), desde = coalesce(excluded.desde, b.desde),
+                                                      razao = coalesce(excluded.razao, b.razao)
+                   where (b.cnpj, b.desde, b.razao) is distinct from
+                         (coalesce(excluded.cnpj, b.cnpj), coalesce(excluded.desde, b.desde), coalesce(excluded.razao, b.razao))""")
+    log(f"cadastro: {len(cad)} transacionadores no arquivo ({int(cad['cnpj'].notna().sum())} com CNPJ, "
+        f"{int(cad['desde'].notna().sum())} com data de cadastro); {cur.rowcount} novos ou alterados")
 
 
 def equipes_vendedores(dfs):
@@ -632,6 +675,15 @@ def gravar_infobi(conn, dfs, regras, loja_info_atual, arq):
             cur.execute("""update public.bi_cliente b set cep = t.cep from _cc t
                            where b.codcli = t.codcli and b.cep is distinct from t.cep and b.cep is null""")
             log(f'CEP do cadastro: {cur.rowcount} clientes sem venda no arquivo receberam CEP')
+
+        # cadastro dos clientes (CNPJ e data de cadastro), quando o banco já tem a tabela e o arquivo trouxe as colunas
+        cad = cadastro_clientes(dfs)
+        if cad is not None:
+            cur.execute("select to_regclass('public.bi_cadastro') is not null")
+            if cur.fetchone()[0]:
+                gravar_cadastro(cur, cad)
+            else:
+                log('cadastro: o banco ainda não tem a tabela bi_cadastro; CNPJ e DESDE ficam para a próxima carga')
 
         # vendas do período do arquivo
         out = pd.DataFrame({'dia': v['data'].dt.date, 'mes': (v['data'].dt.year - 2000) * 100 + v['data'].dt.month})
