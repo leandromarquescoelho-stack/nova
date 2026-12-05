@@ -17799,7 +17799,9 @@ function sbAlerta(){
     try{ localStorage.setItem('nc_sb_alerta', hoje); }catch(e){}
     var pct = r.db_bytes/r.limite_bytes*100, F = r.falhas_cron || [], m = [];
     if(pct >= 70) m.push('o banco está com '+Math.round(pct)+'% do limite do plano Free ('+sbMb(r.db_bytes)+' de '+sbMb(r.limite_bytes)+')');
-    if(F.length) m.push(F.map(function(f){ return 'a agenda "'+escapeHtml(f.job)+'" falhou '+f.n+(f.n>1 ? ' vezes' : ' vez'); }).join(', ')+' nos últimos 7 dias');
+    // "job startup timeout" isolado não avisa (a rodada seguinte cobre); avisa falha de verdade ou 3 seguidas
+    var G = F.map(function(f){ return {job:f.job, real:(+f.n||0) - (+f.inicio||0), seg:+f.seguidas||0}; }).filter(function(f){ return f.real>0 || f.seg>=3; });
+    if(G.length) m.push(G.map(function(f){ return 'a agenda "'+escapeHtml(f.job)+'" '+(f.real>0 ? 'falhou '+f.real+(f.real>1 ? ' vezes' : ' vez')+' nos últimos 7 dias' : 'não conseguiu iniciar nas últimas '+f.seg+' rodadas'); }).join(', '));
     if(!m.length) return;
     var el = document.createElement('div'); el.className = 'sb-aviso'; el.setAttribute('role', 'status');
     el.innerHTML = '<span>Atenção: '+m.join('; ')+'.</span><button type="button" class="btn-sm" data-sbv>Ver saúde do banco</button><button type="button" class="sb-x" aria-label="Fechar aviso">×</button>';
