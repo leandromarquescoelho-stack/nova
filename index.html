@@ -137,13 +137,13 @@ button.rl-fchip{ border:1px solid var(--border-strong); background:var(--surface
 .rl-chip:active{ cursor:grabbing; }
 .rl-chip-ic{ font-size:9px; font-weight:800; color:var(--text-muted); font-family:'JetBrains Mono',monospace; min-width:14px; text-align:center; }
 .rl-chip.rl-m .rl-chip-ic{ color:#34d399; } .rl-chip.rl-d .rl-chip-ic{ color:var(--accent); }
-.rl-chip-n{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rl-chip-n{ min-width:32px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .rl-chip.usado{ background:rgba(34,211,238,.12); border-color:rgba(34,211,238,.5); }
 .rl-chip.na-zona{ background:var(--surface-3); padding-right:4px; }
 .rl-chip.fantasma{ opacity:.4; }
 .rl-chip-x{ border:0; background:none; color:var(--text-muted); font-size:15px; line-height:1; cursor:pointer; padding:0 4px; border-radius:5px; }
 .rl-chip-x:hover{ color:#ef4444; }
-.rl-zonas{ display:grid; grid-template-columns:1fr 1fr 1.3fr 1.6fr; gap:8px; }
+.rl-zonas{ display:grid; grid-template-columns:.9fr .9fr 1.8fr 1.4fr; gap:8px; }
 @media (max-width:1280px){ .rl-zonas{ grid-template-columns:1fr 1fr; } }
 .rl-zona{ display:flex; align-items:center; gap:8px; border:1px dashed var(--border-strong); border-radius:8px; padding:4px 8px; min-height:36px; transition:border-color .12s, background .12s; min-width:0; }
 .rl-zt{ font-size:9.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); white-space:nowrap; flex:none; }
@@ -153,6 +153,8 @@ button.rl-fchip{ border:1px solid var(--border-strong); background:var(--surface
 .rl-zona.rl-sobre{ border-style:solid; border-color:var(--accent); background:rgba(34,211,238,.12)!important; }
 .rl-campos-box.rl-sobre{ box-shadow:0 0 0 2px #ef4444 inset; }
 .rl-barra{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+.rl-ag{ margin-left:2px; flex:0 0 auto; max-width:88px; height:20px; padding:0 2px; border:1px solid var(--border); border-radius:5px; background:var(--surface-2); color:var(--text-muted); font:inherit; font-size:10.5px; font-weight:600; cursor:pointer; }
+.rl-ag:hover, .rl-ag:focus{ color:var(--text); border-color:var(--accent); outline:none; }
 .rl-tipos{ display:flex; gap:1px; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:2px; }
 .rl-tipos button{ display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 7px; border:0; border-radius:6px; background:none; color:var(--text-muted); font:inherit; font-size:11.5px; font-weight:700; cursor:pointer; }
 .rl-tipos button span{ display:none; } .rl-tipos button[aria-pressed="true"] span{ display:inline; }
@@ -8325,6 +8327,16 @@ var RL_MED = {
   nfs:{t:'Notas fiscais', u:'un', cont:true}, clientes:{t:'Clientes', u:'un', cont:true}, produtos:{t:'Produtos distintos', u:'un', cont:true},
   ticket:{t:'Ticket médio por nota', u:'money', cont:true}
 };
+/* agregação da medida: cada combinação vira uma medida "virtual" (ex.: fat~nota) com nome e unidade próprios,
+   assim gráfico, tabela, CSV e modelos salvos tratam igual às outras. Soma é a medida base. */
+var RL_AG = {nota:'média por nota', cliente:'média por cliente', produto:'média por produto', dia:'média por dia com venda', pct:'% do total'};
+var RL_AG_CURTO = {nota:'Média/nota', cliente:'Média/cliente', produto:'Média/produto', dia:'Média/dia', pct:'% do total'};
+var RL_AG_DE = {fat:['nota','cliente','produto','dia','pct'], qtd:['nota','cliente','produto','dia','pct'], lb:['nota','cliente','produto','dia','pct'],
+  custo:['nota','cliente','produto','dia','pct'], nfs:['dia','pct'], clientes:['dia'], produtos:['dia']};
+Object.keys(RL_AG_DE).forEach(function(b){ RL_AG_DE[b].forEach(function(a){
+  RL_MED[b+'~'+a] = {t:RL_MED[b].t+' · '+RL_AG[a], u: a==='pct' ? 'pct' : RL_MED[b].u, cont: a!=='pct' || !!RL_MED[b].cont, base:b, ag:a};
+}); });
+function rlBase(m){ return (RL_MED[m] && RL_MED[m].base) || m; }
 var RL_TEMPO = {mes:'Mês', dia:'Dia', semana:'Semana', ano:'Ano', dow:'Dia da semana'};
 var RL_DIM = {loja:'Loja', canal:'Canal', vendedor:'Vendedor', equipe:'Equipe', marca:'Marca', categoria:'Categoria', subcategoria:'Subcategoria', linha:'Linha',
   montadora:'Montadora', grupo_peca:'Grupo de peça', aplicacao:'Aplicação', curva_gm:'Curva GM', produto:'Produto', cliente:'Cliente',
@@ -8371,10 +8383,15 @@ function rlEhTempo(k){ return !!RL_TEMPO[k]; }
 function rlSoma(rows){
   var o = {ft:0, qt:0, lt:0, nn:null, nc:null, np:null, n:0};
   rows.forEach(function(r){ if(!r) return; o.ft += +r[2]||0; o.qt += +r[3]||0; o.lt += +r[4]||0; o.n++;
-    if(r[5]!=null){ o.nn = (o.nn||0) + (+r[5]); o.nc = (o.nc||0) + (+r[6]); o.np = (o.np||0) + (+r[7]); } });
+    if(r[5]!=null){ o.nn = (o.nn||0) + (+r[5]); o.nc = (o.nc||0) + (+r[6]); o.np = (o.np||0) + (+r[7]); }
+    if(r[8]!=null) o.nd = (o.nd||0) + (+r[8]); });
   o.unico = o.n===1; return o;
 }
 function rlVal(o, m){
+  var mv = RL_MED[m];
+  if(mv && mv.base){ var bv = rlVal(o, mv.base); if(bv==null) return null;
+    var dv = mv.ag==='nota' ? o.nn : mv.ag==='cliente' ? o.nc : mv.ag==='produto' ? o.np : mv.ag==='dia' ? o.nd : 1;   // pct: a divisão pelo total é feita na série
+    return dv>0 ? bv/dv : null; }
   var f = c2(o.ft), l = c2(o.lt);
   switch(m){
     case 'fat': return f; case 'qtd': return o.qt; case 'lb': return l; case 'custo': return f-l;
@@ -8575,16 +8592,18 @@ function renderRelatorio(){
 
 // ---- painel de campos (arrastáveis) e zonas de soltar
 function rlChip(k, tipo, zona){
-  var nome = rlCampoNome(k), extra = tipo==='m' && RL_MED[k].cont ? ' title="Contagem distinta: consulta um pouco mais pesada"' : '';
+  var nome = zona==='y' ? RL_MED[rlBase(k)].t : rlCampoNome(k), extra = tipo==='m' && RL_MED[k].cont ? ' title="Contagem distinta: consulta um pouco mais pesada"' : '';
   return '<span class="rl-chip rl-'+tipo+(zona ? ' na-zona' : '')+'" draggable="true" data-rl-k="'+k+'" data-rl-t="'+tipo+'"'+(zona ? ' data-rl-de="'+zona+'"' : '')+extra+' role="button" tabindex="0">' +
     '<span class="rl-chip-ic">'+(tipo==='m' ? '#' : (rlEhTempo(k) ? '&#128197;' : 'Aa'))+'</span><span class="rl-chip-n">'+nome+'</span>' +
+    (zona==='y' && RL_AG_DE[rlBase(k)] ? '<select class="rl-ag" data-rl-ag="'+k+'" title="Como agregar: soma (ou contagem), média por nota, cliente, produto ou dia com venda, ou % do total" aria-label="Agregação de '+escapeHtml(RL_MED[rlBase(k)].t)+'"><option value="">'+(RL_MED[rlBase(k)].cont ? 'Contagem' : 'Soma')+'</option>' +
+      RL_AG_DE[rlBase(k)].map(function(a){ return '<option value="'+a+'"'+(RL_MED[k].ag===a?' selected':'')+' title="'+RL_AG[a]+'">'+RL_AG_CURTO[a]+'</option>'; }).join('')+'</select>' : '') +
     (zona ? '<button type="button" class="rl-chip-x" data-rl-tira="'+zona+'" data-rl-k="'+k+'" aria-label="Tirar '+nome+'">&times;</button>' : '') + '</span>';
 }
 function rlMontarCampos(){
   var el = document.getElementById('rlCampos'); if(!el) return;
-  var q = RL.busca.trim().toLowerCase(), usa = {}; RL.y.forEach(function(m){ usa[m] = 1; }); if(RL.x) usa[RL.x] = 1; if(RL.s) usa[RL.s] = 1;
+  var q = RL.busca.trim().toLowerCase(), usa = {}; RL.y.forEach(function(m){ usa[m] = 1; usa[rlBase(m)] = 1; }); if(RL.x) usa[RL.x] = 1; if(RL.s) usa[RL.s] = 1;
   function lista(obj, tipo){
-    return Object.keys(obj).filter(function(k){ return !q || rlCampoNome(k).toLowerCase().indexOf(q)>=0; })
+    return Object.keys(obj).filter(function(k){ return !(obj[k] && obj[k].base) && (!q || rlCampoNome(k).toLowerCase().indexOf(q)>=0); })
       .map(function(k){ return rlChip(k, tipo).replace('class="rl-chip', 'class="rl-chip'+(usa[k] ? ' usado' : '')); }).join('');
   }
   var m = lista(RL_MED, 'm'), t = lista(RL_TEMPO, 'd'), d = lista(RL_DIM, 'd');
@@ -8683,8 +8702,12 @@ function rlMontarDados(){
       var nome = d.s ? rlRot(d.s, ks==='∅' ? null : ks, ns) + (RL.y.length>1 ? ' · '+RL_MED[m].t : '') : RL_MED[m].t;
       var cor = ks==='∅' && d.s ? 'var(--cat-c)' : RL_CORES[(ci++) % RL_CORES.length];
       series.push({id:m+'|'+ks, m:m, ks:ks, nome:nome, cor:cor, u:RL_MED[m].u,
-        v: xs.map(function(kx){ var r = cel[kx+'|'+ks]; return r ? rlVal(rlSoma([r]), m) : (RL_MED[m].u==='pct' || m==='preco' || m==='ticket' ? null : 0); })});
+        v: xs.map(function(kx){ var r = cel[kx+'|'+ks]; return r ? rlVal(rlSoma([r]), m) : ((RL_MED[m].u==='pct' && RL_MED[m].ag!=='pct') || m==='preco' || m==='ticket' || (RL_MED[m].ag && RL_MED[m].ag!=='pct') ? null : 0); })});
     });
+  });
+  // % do total: cada valor dividido pela soma da série (inclui "Outros", mesmo escondido, para fechar 100%)
+  series.forEach(function(s){ if(RL_MED[s.m].ag!=='pct') return; var t = s.v.reduce(function(a, v){ return a + (v||0); }, 0);
+    s.v = s.v.map(function(v){ return v==null ? null : (t ? v/t*100 : null); });
   });
   // eixo: a unidade da 1ª medida fica à esquerda; outra unidade vai para a direita (no gráfico de colunas vira linha)
   var u0 = RL_MED[RL.y[0]].u;
@@ -8941,15 +8964,17 @@ function rlRosca(D, W){
   out += '<text x="'+cx+'" y="'+(cy-4)+'" text-anchor="middle" class="rl-ax">'+RL_MED[m].t+'</text><text x="'+cx+'" y="'+(cy+14)+'" text-anchor="middle" class="rl-tot">'+rlFmt(tot, RL_MED[m].u, true)+'</text>';
   return '<div class="rl-rosca"><svg viewBox="0 0 '+(2*R+20)+' '+(2*R+20)+'" width="'+(2*R+20)+'" height="'+(2*R+20)+'" role="img" aria-label="'+escapeHtml(document.getElementById('rlTit').textContent)+'">'+out+'</svg><div class="rl-rleg">'+leg+'</div></div>';
 }
+function rlValSerie(D, c, i){ var s = D.series.filter(function(x){ return x.m===c.m && x.ks===c.ks; })[0]; return s ? s.v[i] : null; }
 // tabela: linhas = eixo X; colunas = medidas (× legenda). Total soma o que soma; razões saem das somas; contagens distintas não somam
 function rlTabela(D){
   var d = RL.d, cols = [];
   RL.y.forEach(function(m){ D.ss.forEach(function(ks){ cols.push({m:m, ks:ks, t: d.s ? rlRot(d.s, ks==='∅' ? null : ks, (d.nomes||{}).s) + (RL.y.length>1 ? ' · '+RL_MED[m].t : '') : RL_MED[m].t}); }); });
   var linhas = D.xs.map(function(kx, i){
-    return '<tr><td>'+escapeHtml(D.rot[i])+'</td>'+cols.map(function(c){ var r = D.cel[kx+'|'+c.ks]; return '<td class="num">'+(r ? rlFmt(rlVal(rlSoma([r]), c.m), RL_MED[c.m].u) : '–')+'</td>'; }).join('')+'</tr>';
+    return '<tr><td>'+escapeHtml(D.rot[i])+'</td>'+cols.map(function(c){ var r = D.cel[kx+'|'+c.ks]; return '<td class="num">'+(r ? rlFmt(rlValSerie(D, c, i), RL_MED[c.m].u) : '–')+'</td>'; }).join('')+'</tr>';
   }).join('');
   var tot = cols.map(function(c){
-    if(RL_MED[c.m].cont) return '<td class="num" title="Contagem distinta não soma entre linhas">–</td>';
+    if(RL_MED[c.m].ag==='pct') return '<td class="num">100,0%</td>';
+    if(RL_MED[c.m].cont) return '<td class="num" title="'+(RL_MED[c.m].ag ? 'Média calculada por linha; não soma entre linhas' : 'Contagem distinta não soma entre linhas')+'">–</td>';
     var rows = []; D.xs.forEach(function(kx){ var r = D.cel[kx+'|'+c.ks]; if(r) rows.push(r); });
     return '<td class="num">'+rlFmt(rlVal(rlSoma(rows), c.m), RL_MED[c.m].u)+'</td>';
   }).join('');
@@ -8982,7 +9007,7 @@ function rlCsv(){
   var q = function(s){ s = String(s==null ? '' : s); return /[";\n]/.test(s) ? '"'+s.replace(/"/g, '""')+'"' : s; };
   var num = function(v){ return v==null ? '' : String(Math.round(v*100)/100).replace('.', ','); };
   var linhas = [[rlCampoNome(d.x)].concat(cols.map(function(c){ return c.t; })).map(q).join(';')];
-  D.xs.forEach(function(kx, i){ linhas.push([q(D.rot[i])].concat(cols.map(function(c){ var r = D.cel[kx+'|'+c.ks]; return r ? num(rlVal(rlSoma([r]), c.m)) : ''; })).join(';')); });
+  D.xs.forEach(function(kx, i){ linhas.push([q(D.rot[i])].concat(cols.map(function(c){ var r = D.cel[kx+'|'+c.ks]; return r ? num(rlValSerie(D, c, i)) : ''; })).join(';')); });
   var blob = new Blob(['﻿'+linhas.join('\r\n')], {type:'text/csv;charset=utf-8'}), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'relatorio-'+(RL.x||'')+(RL.s ? '-'+RL.s : '')+'.csv'; document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -9045,6 +9070,8 @@ function rlCsv(){
     var t = e.target;
     if(t.hasAttribute('data-rl-lim')){ RL.lim = +t.value; renderRelatorio(); }
     else if(t.hasAttribute('data-rl-limd')){ RL.limD = +t.value; renderRelatorio(); }
+    else if(t.hasAttribute('data-rl-ag')){ var de = t.getAttribute('data-rl-ag'), nv = rlBase(de)+(t.value ? '~'+t.value : ''), ix = RL.y.indexOf(de);
+      if(ix>=0){ if(RL.y.indexOf(nv)>=0 && nv!==de) RL.y.splice(ix, 1); else RL.y[ix] = nv; } RL.salvo = null; RL.oculto = {}; renderRelatorio(); }
     else if(t.hasAttribute('data-rl-log')){ RL.log = t.checked; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-ord')){ RL.ord = t.value; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-fadd')){ var fk2 = t.value; if(!fk2) return; rlSoltar(fk2, 'd', 'f'); }
@@ -9099,12 +9126,12 @@ function rlAuxAbrir(xi, ks, m, ev){
   var nome = D.rot[xi] + (d.s && ks!=null ? ' · '+rlRot(d.s, ks==='∅' ? null : ks, (d.nomes||{}).s) : '');
   var serie = D.series.filter(function(s){ return s.ks===(ks==null ? '∅' : ks) && s.m===m; })[0] || D.series.filter(function(s){ return s.m===m; })[0];
   var val = serie ? serie.v[xi] : null;
-  if(ks==null && d.s){ var rows = D.porX[kx] || []; val = rlVal(rlSoma(rows), m); }
+  if(ks==null && d.s){ var rows = D.porX[kx] || []; val = RL_MED[m].ag==='pct' ? null : rlVal(rlSoma(rows), m); }
   var A = {nome:nome, val:val, m:m, f:f, per:per, ok:okX && okS, fixos:[d.x].concat(d.s && ks!=null ? [d.s] : []),
            motivo: !okX || !okS ? ((kx==='∅' || ks==='∅') ? '"Outros" junta vários itens e não pode ser aberto. Aumente os "maiores" para vê-lo separado.' : 'Este item não pode ser aberto.') : ''};
   A.alvo = {x:d.x, kx:kx, s:d.s, ks:ks};
   RL.auxA = A;
-  if(!RL.aux.m || !RL_MED[RL.aux.m]) RL.aux.m = m; else RL.aux.m = m;
+  RL.aux.m = RL_MED[m].ag==='pct' ? rlBase(m) : m;
   rlAuxEscolheDim(A);
   rlAuxCartao(ev);
 }
@@ -9129,7 +9156,7 @@ function rlAuxCorpo(A, fixo){
       (A.ok && A.alvo.x && (!rlEhTempo(A.alvo.x) || A.alvo.x==='dow') || (A.ok && A.alvo.s && A.alvo.ks!=null && (!rlEhTempo(A.alvo.s) || A.alvo.s==='dow')) ? '<button type="button" class="rl-mini" data-rl-axfiltra title="Aplica este item nos filtros do relatório">Filtrar por isto</button>' : '') +
       '<button type="button" class="rl-chip-x rl-ax-x" data-rl-axfecha="'+(fixo?'fixo':'pop')+'" aria-label="Fechar">&times;</button></div></div>' +
     (A.ok ? '<div class="rl-ax-lin"><span class="rl-ax-l">Abrir por</span><div class="rl-ax-ops">'+chips+mais+'</div></div>' +
-      '<div class="rl-ax-lin"><select class="rl-sel" data-rl-axm aria-label="Medida">'+Object.keys(RL_MED).map(function(k){ return '<option value="'+k+'"'+(RL.aux.m===k?' selected':'')+'>'+RL_MED[k].t+'</option>'; }).join('')+'</select>' +
+      '<div class="rl-ax-lin"><select class="rl-sel" data-rl-axm aria-label="Medida">'+Object.keys(RL_MED).filter(function(k){ return !RL_MED[k].base || (k===RL.aux.m); }).map(function(k){ return '<option value="'+k+'"'+(RL.aux.m===k?' selected':'')+'>'+RL_MED[k].t+'</option>'; }).join('')+'</select>' +
       '<div class="rl-tipos rl-ax-tipos">'+tipos+'</div>' +
       (rlEhTempo(RL.aux.dim) ? '' : '<select class="rl-sel" data-rl-axlim aria-label="Quantos itens">'+[5,10,15,20].map(function(n){ return '<option value="'+n+'"'+(RL.aux.lim===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select>') + '</div>' +
       '<div class="rl-ax-graf"><div class="rl-ax-msg status-txt">Preparando…</div></div>'
