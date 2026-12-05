@@ -17526,7 +17526,8 @@ async function renderUsersAdmin(){
 /* ---------- links das planilhas (tabela bi_fonte; RLS: só perfil BI) ---------- */
 // um só arquivo (infobi) com as abas de vendas, vendedores, estoque, catálogo e marcas
 var FONTE_PAPEIS = [
-  {papel:'infobi', rotulo:'Arquivo infobi<div style="font-weight:400; font-size:11px; color:var(--text-muted);">vendas, vendedores, estoque, catálogo e marcas</div>', obrig:true}
+  {papel:'infobi', rotulo:'Arquivo infobi<div style="font-weight:400; font-size:11px; color:var(--text-muted);">vendas, vendedores, estoque, catálogo e marcas</div>', obrig:true},
+  {papel:'cadastro', rotulo:'Cadastro de clientes (opcional)<div style="font-weight:400; font-size:11px; color:var(--text-muted);">só a aba transacionadores (CNPJ e DESDE), por exemplo um histórico com mais clientes</div>'}
 ];
 function abreviarLink(link){
   if(!link) return '';
