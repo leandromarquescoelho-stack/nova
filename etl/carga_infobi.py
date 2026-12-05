@@ -679,11 +679,13 @@ def gravar_infobi(conn, dfs, regras, loja_info_atual, arq):
         # cadastro dos clientes (CNPJ e data de cadastro), quando o banco já tem a tabela e o arquivo trouxe as colunas
         cad = cadastro_clientes(dfs)
         if cad is not None:
-            cur.execute("select to_regclass('public.bi_cadastro') is not null")
+            # sem a tabela ou sem permissão do usuário da carga: segue sem o cadastro (a carga do dia não pode parar)
+            cur.execute("""select to_regclass('public.bi_cadastro') is not null
+                             and has_table_privilege('public.bi_cadastro', 'SELECT, INSERT, UPDATE')""")
             if cur.fetchone()[0]:
                 gravar_cadastro(cur, cad)
             else:
-                log('cadastro: o banco ainda não tem a tabela bi_cadastro; CNPJ e DESDE ficam para a próxima carga')
+                log('cadastro: o banco ainda não tem a tabela bi_cadastro ou a permissão da carga; CNPJ e DESDE ficam para a próxima carga')
 
         # vendas do período do arquivo
         out = pd.DataFrame({'dia': v['data'].dt.date, 'mes': (v['data'].dt.year - 2000) * 100 + v['data'].dt.month})

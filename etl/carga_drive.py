@@ -842,9 +842,10 @@ def carga_cadastro(conn, db_url, fonte, arq, spec, forcar):
             raise ValueError('arquivo de cadastro sem as colunas CNPJ e DESDE')
         with conn.transaction():
             cur = conn.cursor()
-            cur.execute("select to_regclass('public.bi_cadastro') is not null")
+            cur.execute("""select to_regclass('public.bi_cadastro') is not null
+                             and has_table_privilege('public.bi_cadastro', 'SELECT, INSERT, UPDATE')""")
             if not cur.fetchone()[0]:
-                log('cadastro: o banco ainda não tem a tabela bi_cadastro')
+                log('cadastro: o banco ainda não tem a tabela bi_cadastro ou a permissão da carga')
                 return
             gravar_cadastro(cur, cad)
             cur.execute('delete from public.bi_cache')
