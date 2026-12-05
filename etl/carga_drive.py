@@ -726,7 +726,7 @@ def main():
         cur.execute("select papel, link from public.bi_fonte where ativo and coalesce(link, '') <> ''")
         links = dict(cur.fetchall())
         if 'infobi' in mapa:  # arquivo único: os links antigos (vendas/estoque) não são mais baixados
-            links = {k: x for k, x in links.items() if k == 'infobi'}
+            links = {k: x for k, x in links.items() if k in ('infobi', 'cadastro')}
     if a.pasta_local:
         fonte = FonteLocal(a.pasta_local)
     elif links:
@@ -807,10 +807,64 @@ def main():
         sys.exit(1)
 
 
+def carga_cadastro(conn, db_url, fonte, arq, spec, forcar):
+    """Grava só o cadastro (aba transacionadores: código, razão, CNPJ, DESDE) de um arquivo à parte, por exemplo um
+    histórico com mais clientes. Não mexe em vendas, estoque nem metas. Falha aqui não impede a carga do dia."""
+    from carga_infobi import cadastro_clientes, gravar_cadastro
+    if not forcar and ja_carregado(conn.cursor(), arq):
+        log('cadastro: arquivo sem alteração desde a última leitura')
+        return
+    try:
+        nome, buf = fonte.baixar(arq)
+        engine = 'pyxlsb' if nome.lower().endswith('.xlsb') else None
+        if nome.lower().endswith('.csv'):
+            df = pd.read_csv(buf, dtype=str, sep=None, engine='python')
+        else:
+            abas = {normaliza(x): x for x in pd.ExcelFile(buf, engine=engine).sheet_names}
+            buf.seek(0)
+            aba = abas.get('TRANSACIONADORES')
+            if aba is None:
+                raise ValueError('arquivo de cadastro sem a aba transacionadores')
+            df = pd.read_excel(buf, sheet_name=aba, engine=engine)
+        cols = (spec.get('abas', {}).get('transacionadores', {}) or {}).get('colunas', {})
+        reais = {normaliza(c): c for c in df.columns}
+        mapa = {}
+        for k, alternativas in (('cod', [cols.get('cod'), 'TRACOD', 'CODCLI', 'CODIGO']), ('razao', [cols.get('razao'), 'RAZAO']),
+                                ('cnpj', [cols.get('cnpj'), 'CNPJ']), ('desde', [cols.get('desde'), 'DESDE'])):
+            achada = next((reais[normaliza(c)] for c in alternativas if c and normaliza(c) in reais), None)
+            if achada is not None:
+                mapa[achada] = k
+        if 'cod' not in mapa.values():
+            raise ValueError('arquivo de cadastro sem a coluna do código do cliente')
+        df = df[list(mapa)].rename(columns=mapa)
+        cad = cadastro_clientes({'transacionadores': df})
+        if cad is None:
+            raise ValueError('arquivo de cadastro sem as colunas CNPJ e DESDE')
+        with conn.transaction():
+            cur = conn.cursor()
+            cur.execute("select to_regclass('public.bi_cadastro') is not null")
+            if not cur.fetchone()[0]:
+                log('cadastro: o banco ainda não tem a tabela bi_cadastro')
+                return
+            gravar_cadastro(cur, cad)
+            cur.execute('delete from public.bi_cache')
+            cur.execute("""insert into public.bi_carga_controle (arquivo_id, arquivo_nome, modificado_em, md5, status, linhas, concluido_em)
+                           values (%s, %s, %s, %s, 'ok', %s, now())""", (arq['id'], arq['nome'], arq['modificado'], arq['md5'], len(cad)))
+        log('cadastro: concluído')
+    except Exception as ex:  # noqa: BLE001
+        registrar_erro(db_url, {'cadastro': arq}, f'cadastro: {type(ex).__name__}: {ex}')
+        log(f'cadastro: falha ({type(ex).__name__}); a carga do dia segue')
+
+
 def main_infobi(a, conn, db_url, fonte, arquivos, mapa, loja_info):
     from carga_infobi import gravar_infobi, ler_abas, preparar, regras_infobi
     spec = mapa['infobi']
     # o arquivo foi renomeado de infobi para data-bi: aceita os dois nomes (e o do mapa) e fica com o mais recente
+    # arquivo de cadastro (só a aba transacionadores, com CNPJ e DESDE): link "cadastro" ou arquivo com "cadastro" no nome
+    cad_arq = next((x for x in arquivos if x['id'] == 'link:cadastro'), None) or escolher(arquivos, 'cadastro')
+    if cad_arq is not None and conn is not None and not a.simular:
+        carga_cadastro(conn, db_url, fonte, cad_arq, spec, a.forcar)
+    arquivos = [x for x in arquivos if x is not cad_arq]
     cand = [x for x in (escolher(arquivos, n) for n in dict.fromkeys([spec.get('arquivo', 'infobi'), 'data-bi', 'infobi'])) if x]
     arq = max(cand, key=lambda x: x['modificado']) if cand else None
     if arq is None:
