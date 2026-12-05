@@ -8361,7 +8361,11 @@ var RL_MODELOS = [
   {nome:'Canais mês a mês', cfg:{x:'mes', s:'canal', y:['fat'], tipo:'pilha', lim:20}},
   {nome:'Dia da semana por loja', cfg:{x:'dow', s:'loja', y:['fat'], tipo:'col', lim:20}},
   {nome:'Marcas: faturamento e margem', cfg:{x:'marca', s:null, y:['fat','margem'], tipo:'col', lim:15}},
-  {nome:'Produtos chamariz (presença nas notas × valor da nota)', cfg:{x:'produto', s:null, y:['pnotas','cesta','fat'], tipo:'disp', limD:100}}
+  {nome:'Produtos chamariz (presença nas notas × valor da nota)', cfg:{x:'produto', s:null, y:['pnotas','cesta','fat'], tipo:'disp', limD:100}},
+  {nome:'Crescer: vendedores, notas × ticket (onde vender mais por nota)', cfg:{x:'vendedor', s:null, y:['nfs','ticket','fat'], tipo:'disp', limD:50}},
+  {nome:'Crescer: cidades, clientes × compra por cliente (penetração)', cfg:{x:'cidade', s:null, y:['clientes','fat~cliente','fat'], tipo:'disp', limD:100}},
+  {nome:'Crescer: mix de categorias por canal (% do canal)', cfg:{x:'categoria', s:'canal', y:['fat~pct'], tipo:'col', lim:15}},
+  {nome:'Crescer: marcas, faturamento × margem (o que empurrar)', cfg:{x:'marca', s:null, y:['fat','margem','clientes'], tipo:'disp', limD:100, log:true}}
 ];
 var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, limD:50, log:false, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
 try{ RL.tabela = localStorage.getItem('nc_rel_det')==='1'; }catch(e){}
@@ -8410,7 +8414,7 @@ function rlVal(o, m){
 function rlFmt(v, u, curto){
   if(v==null || isNaN(v)) return '–';
   if(u==='pct') return (Math.abs(v)<0.05 ? 0 : v).toFixed(1).replace('.',',')+'%';
-  if(u==='money') return curto ? (Math.abs(v)>=999500 && Math.abs(v)<1e6 ? '1 mi' : fmtCurto(v).replace('R$ ','')) : (Math.abs(v)<100 ? fmtMoney2(v) : fmtMoney(v));
+  if(u==='money') return curto ? (Math.abs(v)<1e4 ? Math.round(v).toLocaleString('pt-BR') : Math.abs(v)>=999500 && Math.abs(v)<1e6 ? '1 mi' : fmtCurto(v).replace('R$ ','')) : (Math.abs(v)<100 ? fmtMoney2(v) : fmtMoney(v));
   if(curto && Math.abs(v)>=1e6) return (v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi';
   if(curto && Math.abs(v)>=1e4) return (v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mil';
   return fmtUn(v);
