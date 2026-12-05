@@ -8348,16 +8348,16 @@ var RL_MODELOS = [
   {nome:'Dia da semana por loja', cfg:{x:'dow', s:'loja', y:['fat'], tipo:'col', lim:20}},
   {nome:'Marcas: faturamento e margem', cfg:{x:'marca', s:null, y:['fat','margem'], tipo:'col', lim:15}}
 ];
-var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
+var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, limD:200, log:false, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
 try{ RL.tabela = localStorage.getItem('nc_rel_det')==='1'; }catch(e){}
 try{ var rlIni = JSON.parse(localStorage.getItem('nc_rel_atual') || 'null'); if(rlIni && rlIni.x) rlAplicarCfg(rlIni, true); }catch(e){}
-function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, ord:RL.ord, outros:RL.outros, rot:RL.rot, fil:RL.fil, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp)}; }
+function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, limD:RL.limD, log:RL.log, ord:RL.ord, outros:RL.outros, rot:RL.rot, fil:RL.fil, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp)}; }
 function rlAplicarCfg(c, semDesenhar){
   var ok = function(k){ return !!(RL_TEMPO[k] || RL_DIM[k]); };
   RL.x = ok(c.x) ? c.x : null; RL.s = ok(c.s) && c.s!==RL.x ? c.s : null;
   RL.y = (Array.isArray(c.y) ? c.y : []).filter(function(m){ return RL_MED[m]; }).slice(0, 3);
   RL.tipo = RL_TIPOS.some(function(t){ return t.k===c.tipo; }) ? c.tipo : 'col';
-  RL.lim = [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.rot = !!c.rot; RL.fil = !!c.fil; RL.oculto = {};
+  RL.lim = [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.limD = [50,100,200,300].indexOf(+c.limD)>=0 ? +c.limD : 200; RL.log = !!c.log; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.rot = !!c.rot; RL.fil = !!c.fil; RL.oculto = {};
   if(c.f && typeof c.f==='object'){ RL.f = {}; RL.fl = {}; Object.keys(c.f).forEach(function(k){ if((RL_DIM[k] || k==='dow') && Array.isArray(c.f[k])){ RL.f[k] = c.f[k].map(String); RL.fl[k] = (c.fl && c.fl[k]) || {}; } }); }
   if(c.pp && /^(30d|mes|mesant|3m|6m|12m|ano|topo|custom)$/.test(c.pp.k)) RL.pp = Object.assign({}, c.pp);
   if(!semDesenhar) renderRelatorio();
@@ -8550,7 +8550,7 @@ function renderRelatorio(){
   if(!RL.x || !RL.y.length){ RL.d = null; desenharRelatorio(); return; }
   var per = rlPeriodo();
   var cont = RL.y.some(function(m){ return RL_MED[m].cont; });
-  var cfg = {x:RL.x, s:RL.s, lim:RL.lim, slim:8}; if(rlDow().length) cfg.dow = rlDow();
+  var cfg = {x:RL.x, s:RL.s, lim:RL.tipo==='disp' ? RL.limD : RL.lim, slim:8}; if(rlDow().length) cfg.dow = rlDow();
   if(RL.fil && (RL.x==='cliente' || RL.s==='cliente')) cfg.filiais = true;
   var base = JSON.stringify([rlFiltros(), per, cfg]);
   if(RL.chave===base && RL.d && (RL.d.cont || !cont)){ desenharRelatorio(); return; }
@@ -8602,7 +8602,9 @@ function rlMontarConfig(){
     return '<button type="button" data-rl-tipo="'+t.k+'" aria-pressed="'+(RL.tipo===t.k)+'" title="'+t.t+'" aria-label="'+t.t+'"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">'+t.i+'</svg><span>'+t.t+'</span></button>'; }).join('');
   var catX = RL.x && !rlEhTempo(RL.x);
   document.getElementById('rlOpc').innerHTML =
-    (catX ? '<select data-rl-lim class="rl-sel" title="Quantos itens mostrar" aria-label="Quantos itens mostrar">'+[10,15,20,30,50].map(function(n){ return '<option value="'+n+'"'+(RL.lim===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select>' +
+    (catX && RL.tipo==='disp' ? '<select data-rl-limd class="rl-sel" title="Quantos itens viram pontos (os maiores em faturamento)" aria-label="Quantos pontos">'+[50,100,200,300].map(function(n){ return '<option value="'+n+'"'+(RL.limD===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select>' +
+            '<label class="rl-tg" title="Escala logarítmica (não vale para percentuais): separa os itens pequenos quando poucos são muito maiores que o resto"><input type="checkbox" data-rl-log'+(RL.log?' checked':'')+'> Escala log</label>' : '') +
+    (catX && RL.tipo!=='disp' ? '<select data-rl-lim class="rl-sel" title="Quantos itens mostrar" aria-label="Quantos itens mostrar">'+[10,15,20,30,50].map(function(n){ return '<option value="'+n+'"'+(RL.lim===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select>' +
             '<select data-rl-ord class="rl-sel" title="Ordem do eixo" aria-label="Ordem do eixo"><option value="valor"'+(RL.ord==='valor'?' selected':'')+'>Por valor</option><option value="nome"'+(RL.ord==='nome'?' selected':'')+'>Por nome</option></select>' +
             '<label class="rl-tg" title="Soma de todos os itens fora dos maiores. Na rosca entra sempre, para fechar 100%"><input type="checkbox" data-rl-outros'+(RL.outros?' checked':'')+'> Outros</label>' : '') +
     '<label class="rl-tg" title="Mostra o valor em cada coluna, barra ou ponto"><input type="checkbox" data-rl-rot'+(RL.rot?' checked':'')+'> Rótulos</label>' +
@@ -8714,7 +8716,7 @@ function desenharRelatorio(){
     var leg = D.series.length>1 ? '<div class="rl-leg">'+D.series.map(function(s){ return '<button type="button" data-rl-oc="'+s.id+'" aria-pressed="'+(!RL.oculto[s.id])+'"><i style="background:'+s.cor+'"></i>'+escapeHtml(s.nome)+(s.dir && RL.tipo!=='rosca' ? ' <small>(eixo à direita)</small>' : '')+'</button>'; }).join('')+'</div>' : '';
     var w = Math.max(320, box.clientWidth || 900);
     var Dg = D;
-    if(!RL.outros && RL.tipo!=='rosca' && D.xs.length>1 && D.xs[D.xs.length-1]==='∅'){ // "Outros" costuma ser enorme e achata o resto
+    if((!RL.outros || RL.tipo==='disp') && RL.tipo!=='rosca' && D.xs.length>1 && D.xs[D.xs.length-1]==='∅'){ // "Outros" costuma ser enorme e achata o resto
       Dg = Object.assign({}, D, {xs:D.xs.slice(0, -1), rot:D.rot.slice(0, -1)});
       vis = vis.map(function(s){ return Object.assign({}, s, {v:s.v.slice(0, -1)}); });
     }
@@ -8743,6 +8745,25 @@ function rlAltura(nLeg, W){
   var leg = nLeg > 1 ? Math.ceil(nLeg*150/W)*22 + 8 : 0;
   return Math.max(180, Math.min(cheia ? 900 : 560, Math.floor(window.innerHeight - top - leg - 40 - 16)));
 }
+/* escala da dispersão: acompanha a faixa dos dados (não força o zero, senão os pontos se espremem num canto).
+   f(v) devolve a posição de 0 a 1. Com log, marcas em 1, 2 e 5 de cada potência de 10. */
+function rlEscalaDisp(vals, log){
+  var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+  if(log){
+    var a = Math.log10(mn), b = Math.log10(mx); if(!(b > a)){ a -= 0.5; b += 0.5; }
+    var pad = (b-a)*0.05; a -= pad; b += pad;
+    var ticks = [], dec = b-a, mult = dec > 4 ? [1] : dec > 2 ? [1, 3] : [1, 2, 5];
+    for(var e = Math.floor(a); e <= Math.ceil(b); e++) mult.forEach(function(m){ var t = m*Math.pow(10, e), lt = Math.log10(t); if(lt >= a && lt <= b) ticks.push(t); });
+    return {ticks:ticks, f:function(v){ return (Math.log10(Math.max(v, 1e-12))-a)/(b-a); }};
+  }
+  if(!(mx > mn)){ var d0 = Math.abs(mx)*0.1 || 1; mn -= d0; mx += d0; }
+  var p2 = (mx-mn)*0.06, lo0 = mn-p2, hi0 = mx+p2;
+  if(mn >= 0 && lo0 < 0) lo0 = 0;   // não inventa faixa negativa
+  var bruto = (hi0-lo0)/5, p = Math.pow(10, Math.floor(Math.log10(bruto))), q = bruto/p, passo = (q<=1 ? 1 : q<=2 ? 2 : q<=2.5 ? 2.5 : q<=5 ? 5 : 10)*p;
+  var lo = Math.floor(lo0/passo)*passo, hi = Math.ceil(hi0/passo)*passo, tk = [];
+  for(var t = lo; t <= hi+passo/2; t += passo) tk.push(+t.toPrecision(12));
+  return {ticks:tk, f:function(v){ return (v-lo)/(hi-lo); }};
+}
 /* dispersão: cada item do eixo X vira um ponto; 1ª medida no eixo horizontal, 2ª no vertical, 3ª (opcional) no tamanho.
    As linhas tracejadas são as médias: dividem os itens em quatro grupos (ex.: muito faturamento e margem baixa). */
 function rlDispersao(D, W){
@@ -8755,11 +8776,13 @@ function rlDispersao(D, W){
     D.xs.forEach(function(kx, i){ var vx = sx.v[i], vy = sy.v[i]; if(vx==null || vy==null || (vx===0 && vy===0)) return;
       pts.push({x:vx, y:vy, z:sz ? sz.v[i] : null, rot:D.rot[i], ks:ks, cor: D.ss.length>1 ? sx.cor : RL_CORES[0], serie: D.ss.length>1 ? sx.nome.replace(/ · .*$/, '') : ''}); });
   });
-  if(!pts.length) return '<div class="rl-vazio"><span>Sem pontos para mostrar.</span></div>';
+  var fora = 0;
+  var lgx = RL.log && ux!=='pct', lgy = RL.log && uy!=='pct';   // percentual fica linear (a faixa já é curta)
+  if(lgx || lgy){ var n0 = pts.length; pts = pts.filter(function(p){ return (!lgx || p.x>0) && (!lgy || p.y>0); }); fora = n0-pts.length; }
+  if(!pts.length) return '<div class="rl-vazio"><span>Sem pontos para mostrar'+(fora ? ' (na escala log só entram valores acima de zero)' : '')+'.</span></div>';
   var mob = W < 560, H = rlAltura(1, W) || (mob ? 300 : 380), pl = 62, pr = 18, pt = 14, pb = 42, iw = W-pl-pr, ih = H-pt-pb;
-  var ex = rlEscala(Math.max.apply(null, pts.map(function(p){ return p.x; })), Math.min.apply(null, pts.map(function(p){ return p.x; })));
-  var ey = rlEscala(Math.max.apply(null, pts.map(function(p){ return p.y; })), Math.min.apply(null, pts.map(function(p){ return p.y; })));
-  var X = function(v){ return pl + (v-ex.lo)/(ex.hi-ex.lo||1)*iw; }, Y = function(v){ return pt + ih - (v-ey.lo)/(ey.hi-ey.lo||1)*ih; };
+  var ex = rlEscalaDisp(pts.map(function(p){ return p.x; }), lgx), ey = rlEscalaDisp(pts.map(function(p){ return p.y; }), lgy);
+  var X = function(v){ return pl + ex.f(v)*iw; }, Y = function(v){ return pt + ih - ey.f(v)*ih; };
   var zmax = mz ? Math.max.apply(null, pts.map(function(p){ return Math.abs(p.z||0); })) || 1 : 1;
   var raio = function(p){ return mz ? 3 + 13*Math.sqrt(Math.abs(p.z||0)/zmax) : (pts.length > 60 ? 3.2 : 4.5); };
   var out = '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" role="img" aria-label="Dispersão">';
@@ -8774,7 +8797,7 @@ function rlDispersao(D, W){
          '<text transform="translate(12 '+(pt+ih/2)+') rotate(-90)" text-anchor="middle" class="rl-ax-y">'+escapeHtml(RL_MED[my].t)+' &#8594;</text>';
   // pontos maiores atrás; nomes nos que mais se destacam (ou em todos com "Rótulos")
   var ord = pts.slice().sort(function(a, b){ return raio(b)-raio(a); });
-  var destaque = pts.slice().sort(function(a, b){ return (b.x/(ex.hi||1) + b.y/(ey.hi||1)) - (a.x/(ex.hi||1) + a.y/(ey.hi||1)); }).slice(0, mob ? 5 : 10);
+  var destaque = pts.slice().sort(function(a, b){ return (ex.f(b.x) + ey.f(b.y)) - (ex.f(a.x) + ey.f(a.y)); }).slice(0, mob ? 5 : 10);
   ord.forEach(function(p){
     var t = p.rot+(p.serie ? ' · '+p.serie : '')+'\n'+RL_MED[mx].t+': '+rlFmt(p.x, ux)+'\n'+RL_MED[my].t+': '+rlFmt(p.y, uy)+(mz ? '\n'+RL_MED[mz].t+': '+rlFmt(p.z, RL_MED[mz].u) : '');
     out += '<circle cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="'+raio(p).toFixed(1)+'" fill="'+p.cor+'" fill-opacity=".55" stroke="'+p.cor+'" stroke-width="1.2"><title>'+escapeHtml(t)+'</title></circle>';
@@ -8790,7 +8813,7 @@ function rlDispersao(D, W){
   });
   out += '</svg>';
   var leg = D.ss.length>1 ? '<div class="rl-leg">'+D.ss.map(function(ks){ var s = por(mx, ks); return s ? '<span class="rl-leg-i"><i style="background:'+s.cor+'"></i>'+escapeHtml(s.nome.replace(/ · .*$/, ''))+'</span>' : ''; }).join('')+'</div>' : '';
-  return out + leg + '<p class="note-muted" style="margin:6px 0 0; font-size:11.5px;">'+pts.length+' pontos · linhas tracejadas = médias'+(mz ? ' · tamanho = '+escapeHtml(RL_MED[mz].t) : '')+' · passe o mouse num ponto para ver os valores</p>';
+  return out + leg + '<p class="note-muted" style="margin:6px 0 0; font-size:11.5px;">'+pts.length+' pontos · linhas tracejadas = médias'+(mz ? ' · tamanho = '+escapeHtml(RL_MED[mz].t) : '')+(lgx || lgy ? ' · escala log'+(lgx && lgy ? '' : lgx ? ' no eixo horizontal' : ' no eixo vertical')+(fora ? ' ('+fora+' fora por valor zero ou negativo)' : '') : '')+(D.xs.length >= 50 && RL.x && !rlEhTempo(RL.x) ? ' · os '+D.xs.length+' maiores em faturamento' : '')+' · passe o mouse num ponto para ver os valores</p>';
 }
 var RL_COR_LINHA = ['#ec8455', '#e0177a', '#8b5cf6', '#f5b700'];
 function rlCartesiano(D, vis, W){
@@ -8997,7 +9020,7 @@ function rlCsv(){
     if(b.hasAttribute('data-rl-ftira')){ var fk = b.getAttribute('data-rl-ftira'), tinha = RL.f[fk] && RL.f[fk].length; delete RL.f[fk]; delete RL.fl[fk]; RL.salvo = null; rlPopFecha(); if(tinha) renderRelatorio(); else { rlZonaFiltros(); rlGuarda(); } return; }
     if(b.hasAttribute('data-rl-tira')){ rlTirar(b.getAttribute('data-rl-tira'), b.getAttribute('data-rl-k')); return; }
     if(b.classList.contains('rl-chip') && !b.hasAttribute('data-rl-de')){ rlAdicionar(b.getAttribute('data-rl-k'), b.getAttribute('data-rl-t')); return; }
-    if(b.hasAttribute('data-rl-tipo')){ RL.tipo = b.getAttribute('data-rl-tipo'); RL.salvo = null; rlGuarda(); rlMontarConfig(); desenharRelatorio(); return; }
+    if(b.hasAttribute('data-rl-tipo')){ var era = RL.tipo; RL.tipo = b.getAttribute('data-rl-tipo'); RL.salvo = null; rlGuarda(); if((era==='disp') !== (RL.tipo==='disp') && RL.x && !rlEhTempo(RL.x)){ renderRelatorio(); return; } rlMontarConfig(); desenharRelatorio(); return; }
     if(b.hasAttribute('data-rl-oc')){ var id = b.getAttribute('data-rl-oc'); if(RL.oculto[id]) delete RL.oculto[id]; else RL.oculto[id] = 1; desenharRelatorio(); return; }
     if(b.hasAttribute('data-rl-troca')){ RL.salvo = null; var t = RL.x; RL.x = RL.s; RL.s = t; RL.oculto = {}; renderRelatorio(); return; }
     if(b.id==='rlApagar'){ var l = rlSalvos(), i = +String(RL.salvo||'').slice(2), nm = (l[i]||{}).nome; if(!nm) return; l.splice(i, 1);
@@ -9021,6 +9044,8 @@ function rlCsv(){
   pn.addEventListener('change', function(e){
     var t = e.target;
     if(t.hasAttribute('data-rl-lim')){ RL.lim = +t.value; renderRelatorio(); }
+    else if(t.hasAttribute('data-rl-limd')){ RL.limD = +t.value; renderRelatorio(); }
+    else if(t.hasAttribute('data-rl-log')){ RL.log = t.checked; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-ord')){ RL.ord = t.value; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-fadd')){ var fk2 = t.value; if(!fk2) return; rlSoltar(fk2, 'd', 'f'); }
     else if(t.hasAttribute('data-rl-rot')){ RL.rot = t.checked; rlGuarda(); desenharRelatorio(); }
