@@ -8952,7 +8952,7 @@ function rlCartesiano(D, vis, W){
   return '<div class="rl-svg"><svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" role="img" aria-label="'+escapeHtml(document.getElementById('rlTit').textContent)+'">'+out+'</svg></div>';
 }
 function rlBarras(D, vis, W){
-  var n = D.xs.length, mob = W < 560, pl = mob ? 110 : 190, pr = 70, pt = 6, row = Math.max(18, Math.min(30, 12 + 8*vis.length));
+  var n = D.xs.length, mob = W < 560, pl = mob ? 110 : 190, pr = vis.some(function(s){ return s.dir; }) ? (mob ? 105 : 130) : 70, pt = 6, row = Math.max(18, Math.min(30, 12 + 8*vis.length));
   var cabe = rlAltura(D.series.length, W); if(cabe) row = Math.max(13, Math.min(row, Math.floor((cabe-12)/Math.max(1, n))));
   var esq = vis.filter(function(s){ return !s.dir; }), dir = vis.filter(function(s){ return s.dir; });
   var pilha = !!RL.s && esq.length>1, H = pt + n*row + 6, iw = W-pl-pr;
@@ -9167,6 +9167,9 @@ function rlAuxAbrir(xi, ks, m, ev){
   rlAuxEscolheDim(A);
   rlAuxCartao(ev);
 }
+// estoque só se abre por loja e por campos de produto
+var RL_EST_DIMS = ['loja','produto','categoria','subcategoria','marca','montadora','linha','classificacao','grupo_peca','aplicacao','curva_gm'];
+function rlAuxOps(A, m){ return A.opcoes.filter(function(k){ return !(RL_MED[m] && RL_MED[m].est) || RL_EST_DIMS.indexOf(k)>=0; }); }
 function rlAuxEscolheDim(A){
   var usados = {}; A.fixos.forEach(function(k){ usados[k] = 1; });
   Object.keys(A.f).forEach(function(k){ if(A.f[k].length===1) usados[k] = 1; });
@@ -9176,12 +9179,14 @@ function rlAuxEscolheDim(A){
     if(k==='dia' && dias > 400) return false; if((k==='mes' || k==='semana') && dias < 7) return false; if(k==='ano' && dias < 300) return false;
     return true;
   });
-  if(!RL.aux.dim || A.opcoes.indexOf(RL.aux.dim)<0) RL.aux.dim = A.opcoes[0];
+  var ok0 = rlAuxOps(A, RL.aux.m || A.m);
+  if(!RL.aux.dim || ok0.indexOf(RL.aux.dim)<0) RL.aux.dim = ok0[0];
 }
 function rlAuxCorpo(A, fixo){
-  var M = RL_MED[RL.aux.m];
-  var chips = A.opcoes.slice(0, 9).map(function(k){ return '<button type="button" class="rl-ax-op" data-rl-axd="'+k+'" aria-pressed="'+(RL.aux.dim===k)+'">'+rlCampoNome(k)+'</button>'; }).join('');
-  var mais = A.opcoes.length > 9 ? '<select class="rl-sel rl-ax-mais" data-rl-axdsel aria-label="Mais campos"><option value="">Mais…</option>'+A.opcoes.slice(9).map(function(k){ return '<option value="'+k+'"'+(RL.aux.dim===k?' selected':'')+'>'+rlCampoNome(k)+'</option>'; }).join('')+'</select>' : '';
+  var M = RL_MED[RL.aux.m], ops = rlAuxOps(A, RL.aux.m);
+  if(ops.indexOf(RL.aux.dim)<0) RL.aux.dim = ops[0];
+  var chips = ops.slice(0, 9).map(function(k){ return '<button type="button" class="rl-ax-op" data-rl-axd="'+k+'" aria-pressed="'+(RL.aux.dim===k)+'">'+rlCampoNome(k)+'</button>'; }).join('');
+  var mais = ops.length > 9 ? '<select class="rl-sel rl-ax-mais" data-rl-axdsel aria-label="Mais campos"><option value="">Mais…</option>'+ops.slice(9).map(function(k){ return '<option value="'+k+'"'+(RL.aux.dim===k?' selected':'')+'>'+rlCampoNome(k)+'</option>'; }).join('')+'</select>' : '';
   var tipos = [['barh','Barras'],['col','Colunas'],['rosca','Rosca']].map(function(t){ return '<button type="button" data-rl-axt="'+t[0]+'" aria-pressed="'+(RL.aux.tipo===t[0])+'">'+t[1]+'</button>'; }).join('');
   return '<div class="rl-ax-cab"><div><div class="rl-ax-nome">'+escapeHtml(A.nome)+'</div><div class="rl-ax-val">'+rlFmt(A.val, RL_MED[A.m].u)+' <span>'+RL_MED[A.m].t+'</span></div></div>' +
       '<div class="rl-ax-bts">'+(fixo ? '' : '<button type="button" class="rl-mini" data-rl-axfixa title="Deixar este gráfico fixo abaixo do gráfico principal">Fixar abaixo</button>') +
@@ -9225,12 +9230,16 @@ function rlAuxDesenhaFixo(){
 }
 function rlAuxCarregar(el, A, cfgAux){
   if(!el) return; var X = cfgAux || RL.aux;
-  var cont = !!RL_MED[X.m].cont, dim = X.dim;
+  var cont = !!RL_MED[X.m].cont, B = RL_MED[rlBase(X.m)];
+  if(B.est && RL_EST_DIMS.indexOf(X.dim)<0){ var okd = rlAuxOps(A, X.m); X.dim = okd[0]; }
+  var dim = X.dim;
   if(!dim){ el.innerHTML = '<div class="rl-ax-msg">Nada mais para abrir com esta combinação.</div>'; return; }
   if(dim==='dia' && (new Date(A.per.fim) - new Date(A.per.ini))/864e5 > 400){ el.innerHTML = '<div class="rl-ax-msg">Período longo demais para dias.</div>'; return; }
   var meu = el._req = (el._req||0) + 1;
   var fq = Object.assign({}, A.f), dq = fq.__dow || rlDow(); delete fq.__dow;
   var cq = {x:dim, s:null, lim:X.lim, slim:2, cont:cont}; if(dq.length) cq.dow = dq;
+  if(B.cesta){ cq.cesta = true; cq.rank = 'nn'; }
+  if(B.est){ cq.estoque = true; cq.rank = 'est'; }
   rpcMemo('bi_relatorio', {f:fq, per:{ini:A.per.ini, fim:A.per.fim}, cfg:cq}).then(function(d){
     if(el._req!==meu || !el.isConnected) return;
     el.innerHTML = rlAuxSvg(d, X, A.per);
@@ -9242,10 +9251,10 @@ function rlAuxSvg(d, X, per){
   var xs = rlEhTempo(d.x) ? rlChavesTempo(d.x, per, tem).map(String) : Object.keys(cel).filter(function(k){ return k!=='∅'; }).sort(function(a, b){ return (rlVal(rlSoma([cel[b]]), m)||0) - (rlVal(rlSoma([cel[a]]), m)||0); });
   if(!rlEhTempo(d.x) && cel['∅'] && X.tipo==='rosca') xs.push('∅');
   var pts = xs.map(function(k){ return {k:k, r:rlRot(d.x, k==='∅' ? null : k, nm), v: cel[k] ? rlVal(rlSoma([cel[k]]), m) : 0}; });
-  if(!pts.length || !pts.some(function(p){ return p.v; })) return '<div class="rl-ax-msg">Sem vendas para abrir.</div>';
+  if(!pts.length || !pts.some(function(p){ return p.v; })) return '<div class="rl-ax-msg">'+(RL_MED[m].est && d.est===false ? 'Estoque só se abre por loja ou por campos de produto.' : 'Sem dados para abrir.')+'</div>';
   var W = 456, out = '';
   if(X.tipo==='rosca'){
-    if(u==='pct' || m==='preco' || m==='ticket') return '<div class="rl-ax-msg">A rosca precisa de uma medida que soma (faturamento, peças, lucro…).</div>';
+    if(u==='pct' || m==='preco' || m==='ticket' || m==='cesta' || m==='cob' || RL_MED[m].ag && RL_MED[m].ag!=='pct') return '<div class="rl-ax-msg">A rosca precisa de uma medida que soma (faturamento, peças, lucro…).</div>';
     var ps = pts.filter(function(p){ return p.v > 0; }), tot = ps.reduce(function(a, p){ return a+p.v; }, 0), R = 70, r = 42, cx = 80, cy = 80, a0 = -Math.PI/2, leg = '';
     ps.forEach(function(p, j){ var a1 = a0 + p.v/tot*Math.PI*2, big = a1-a0 > Math.PI ? 1 : 0, cor = p.k==='∅' ? 'var(--cat-c)' : RL_CORES[j % RL_CORES.length];
       var P = function(a, rr){ return (cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1); };
