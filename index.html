@@ -3526,6 +3526,13 @@ body.cx-on{overflow:hidden;}
         <div id="vendCliBody"></div>
       </div>
 
+      <div class="panel" style="margin-bottom:14px;" id="vendMixPanel">
+        <div class="panel-head">
+          <div><h2>Mix do vendedor &times; demais vendedores</h2><div class="psub">Cada ponto é um tipo de cliente ou de produto &middot; participação no faturamento do vendedor (vertical) e dos demais (horizontal) &middot; tamanho = faturamento total do tipo &middot; período e filtros aplicados</div></div>
+        </div>
+        <div id="vendMixBody"></div>
+      </div>
+
       <div class="panel" style="margin-bottom:14px;" id="vendMapaPanel">
         <div class="panel-head">
           <div><h2>Mapa de atuação</h2><div class="psub" id="vendMapaSub">Onde o vendedor selecionado faturou no período, com os filtros aplicados &middot; tamanho = faturamento, cor = margem &middot; clique num município para ver os bairros</div></div>
@@ -7667,6 +7674,7 @@ function renderVendConsult(){
   if(sel.value!==state.vendConsultSel) sel.value = state.vendConsultSel;
   renderVendFunil();
   renderVendNovos();
+  renderVendMix();
   renderVendMapa();
 
   var pr = periodRange(state.globalPeriod);
@@ -9395,6 +9403,114 @@ document.addEventListener('click', function(ev){
   if(b.hasAttribute('data-nv-abre')) NV.aberto = !NV.aberto; else NV.todos = !NV.todos; desenharNovos(document.getElementById('vendNovosBody'), DIMI.vendedor[state.vendConsultSel]);
 });
 
+/* ---- mix do vendedor × demais: tipo de cliente (grupo de cliente) e tipo de produto (categoria), via bi_relatorio ----
+   duas consultas por dimensão: o recorte inteiro (igual para todos os vendedores, fica em cache) e o do vendedor; demais = recorte − vendedor */
+var VMX = {chave:null, d:null, req:0};
+var VMX_DIMS = [['grupo_cliente', 'Tipo de cliente', 'tipos de cliente'], ['categoria', 'Tipo de produto (categoria)', 'categorias']];
+function renderVendMix(){
+  var box = document.getElementById('vendMixBody'); if(!box) return;
+  var vid = DIMI.vendedor ? DIMI.vendedor[state.vendConsultSel] : undefined;
+  if(vid===undefined){ box.innerHTML = '<p class="note-muted">Selecione um vendedor acima.</p>'; return; }
+  var fv = JSON.parse(JSON.stringify(PAINEL_F || painelFiltros(null))); delete fv.vendedor;
+  var per = {ini: painelPeriodo().ini, fim: painelPeriodo().fim};
+  // o recorte de comparação usa só os vendedores pessoas (os mesmos do comparativo), sem "sem vendedor" e afins
+  if(!VC || !VC.d || VC.pend){ box.innerHTML = '<p class="note-muted status-txt">Carregando o mix de clientes e produtos…</p>'; return; }
+  var pes = ((VC.d.v)||[]).filter(function(r){ return r[0]!==null && r[0]>=0 && isPessoa(dimNome('vendedor', r[0])) && c2(r[1])>0.5; }).map(function(r){ return +r[0]; }).sort(function(a, b){ return a-b; });
+  if(pes.indexOf(vid)<0) pes.push(vid);
+  fv.vendedor = pes;
+  var f = JSON.parse(JSON.stringify(fv)); f.vendedor = [vid];
+  var chave = JSON.stringify([fv, f, per]);
+  if(VMX.chave===chave && VMX.d){ desenharVendMix(box); return; }
+  var meu = ++VMX.req;
+  box.innerHTML = '<p class="note-muted status-txt">Carregando o mix de clientes e produtos…</p>';
+  var pedidos = [];
+  VMX_DIMS.forEach(function(dm){
+    pedidos.push(rpcMemo('bi_relatorio', {f:fv, per:per, cfg:{x:dm[0], lim:25, slim:2}}));
+    pedidos.push(rpcMemo('bi_relatorio', {f:f, per:per, cfg:{x:dm[0], lim:60, slim:2}}));
+  });
+  Promise.all(pedidos).then(function(rs){
+    if(meu!==VMX.req) return;
+    VMX.d = VMX_DIMS.map(function(dm, i){ return {dim:dm, tot:rs[2*i]||{}, eu:rs[2*i+1]||{}}; });
+    VMX.chave = chave; VMX.nome = state.vendConsultSel;
+    if(state.currentView==='vendedores') desenharVendMix(box);
+  }).catch(function(e){
+    if(meu!==VMX.req) return;
+    VMX.chave = null;
+    var falta = /bi_relatorio|schema cache|does not exist|Could not find/i.test(String(e && (e.message||e)));
+    box.innerHTML = '<p class="note-muted">'+(falta ? 'O mix precisa da consulta de relatórios no banco (falta rodar o SQL da aba Relatórios).' : 'Não foi possível carregar o mix de clientes e produtos. Tente de novo.')+'</p>';
+  });
+}
+function vmxPct(v){ return v.toFixed(1).replace('.', ',')+'%'; }
+function vmxBloco(it){
+  var dim = it.dim, tot = it.tot, eu = it.eu, nx = Object.assign({}, (tot.nomes||{}).x, (eu.nomes||{}).x);
+  var T = {}, E = {}, tAll = 0, eAll = 0, lE = 0;
+  (tot.dados||[]).forEach(function(r){ var v = c2(r[2]); tAll += v; if(r[0]!==null) T[r[0]] = (T[r[0]]||0) + v; });
+  (eu.dados||[]).forEach(function(r){ var v = c2(r[2]); eAll += v; if(r[0]!==null) E[r[0]] = (E[r[0]]||0) + v; });
+  var dAll = tAll - eAll, nome = VMX.nome || '';
+  var cab = '<div class="vr-head"><h3 class="dh">'+dim[1]+'</h3></div>';
+  if(eAll<=0.5) return '<div>'+cab+'<p class="note-muted">'+escapeHtml(nome)+' não tem vendas no período com os filtros aplicados.</p></div>';
+  if(dAll<=0.5) return '<div>'+cab+'<p class="note-muted">Sem outros vendedores neste recorte para comparar.</p></div>';
+  var pts = Object.keys(T).map(function(k){
+    var e = E[k]||0, d = Math.max(0, T[k]-e);
+    return {k:k, nome:(nx[k] || ('Sem '+dim[1].toLowerCase())), tot:T[k], eu:e, me:e/eAll*100, dem:d/dAll*100};
+  }).filter(function(p){ return p.tot>0.5; }).sort(function(a, b){ return b.tot-a.tot; }).slice(0, 18);
+  if(!pts.length) return '<div>'+cab+'<p class="note-muted">Sem dados suficientes no recorte.</p></div>';
+  // mesma escala nos dois eixos: acima da diagonal o vendedor vende proporcionalmente mais que os demais, abaixo, menos
+  var W = 420, H = 300, pad = 46, mx = Math.max.apply(null, pts.map(function(p){ return Math.max(p.me, p.dem); }).concat([1]))*1.1;
+  // um tipo muito dominante espreme os demais no canto: aí os dois eixos vão em raiz quadrada (a diagonal continua reta)
+  var raiz = mx>30, tf = raiz ? Math.sqrt : function(v){ return v; }, tmx = tf(mx);
+  function xp(v){ return pad + tf(Math.max(0, v))/tmx*(W-2*pad); } function yp(v){ return H-pad - tf(Math.max(0, v))/tmx*(H-2*pad); }
+  var marcas = raiz ? [1, 2, 5, 10, 20, 40, 60, 80].filter(function(g){ return g<mx && (g>1 || mx<50); }) : [];
+  if(!raiz){ var esc = mx>16 ? 5 : (mx>6 ? 2 : 1); for(var g0=esc; g0<mx; g0+=esc) marcas.push(g0); }
+  var tMax = pts[0].tot, out = '';
+  marcas.forEach(function(g){
+    out += '<line x1="'+xp(g)+'" y1="'+pad+'" x2="'+xp(g)+'" y2="'+(H-pad)+'" stroke="rgba(var(--ink),.06)"/><line x1="'+pad+'" y1="'+yp(g)+'" x2="'+(W-pad)+'" y2="'+yp(g)+'" stroke="rgba(var(--ink),.06)"/>' +
+      '<text x="'+xp(g)+'" y="'+(H-pad+11)+'" text-anchor="middle" font-size="8" fill="var(--text-muted)" font-family="Manrope,sans-serif">'+g+'%</text>' +
+      '<text x="'+(pad-4)+'" y="'+(yp(g)+3)+'" text-anchor="end" font-size="8" fill="var(--text-muted)" font-family="Manrope,sans-serif">'+g+'%</text>';
+  });
+  out += '<line x1="'+pad+'" y1="'+(H-pad)+'" x2="'+(W-pad)+'" y2="'+(H-pad)+'" stroke="rgba(var(--ink),.18)"/><line x1="'+pad+'" y1="'+pad+'" x2="'+pad+'" y2="'+(H-pad)+'" stroke="rgba(var(--ink),.18)"/>' +
+    '<line x1="'+xp(0)+'" y1="'+yp(0)+'" x2="'+xp(mx)+'" y2="'+yp(mx)+'" stroke="rgba(var(--ink),.3)" stroke-dasharray="4,3"/>' +
+    '<text x="'+(xp(mx)-2)+'" y="'+(yp(mx)+12)+'" text-anchor="end" font-size="8.5" font-style="italic" fill="var(--text-muted)" font-family="Manrope,sans-serif">mesmo mix</text>';
+  function cor(p){ var df = p.me-p.dem; return df>=1.5 ? 'var(--accent)' : (df<=-1.5 ? 'var(--critical)' : 'var(--text-muted)'); }
+  function raio(p){ return 3.5 + Math.sqrt(p.tot/tMax)*9; }
+  pts.slice().reverse().forEach(function(p){
+    out += '<circle cx="'+xp(p.dem).toFixed(1)+'" cy="'+yp(p.me).toFixed(1)+'" r="'+raio(p).toFixed(1)+'" fill="'+cor(p)+'" fill-opacity=".55" stroke="'+cor(p)+'" stroke-width="1">' +
+      '<title>'+escapeHtml(p.nome)+' · '+escapeHtml(nome)+': '+vmxPct(p.me)+' ('+fmtMoney(p.eu)+') · demais: '+vmxPct(p.dem)+' · total do tipo: '+fmtMoney(p.tot)+'</title></circle>';
+  });
+  // nomes: dos maiores para os menores, só os que não encostam em outro nome ou ponto
+  var postos = pts.map(function(p){ var x = xp(p.dem), y = yp(p.me), r = raio(p)*.7; return [x-r, y-r, x+r, y+r]; });
+  pts.forEach(function(p){
+    var nm = p.nome.length>16 ? p.nome.slice(0, 15)+'…' : p.nome, lw = nm.length*4.1+2, cx = xp(p.dem), cy = yp(p.me), d = raio(p)+3;
+    var opc = [[cx+d, cy+3, 'start'], [cx-d, cy+3, 'end'], [cx-lw/2, cy-d, 'start'], [cx-lw/2, cy+d+7, 'start']];
+    for(var k=0; k<opc.length; k++){
+      var o = opc[k], x0 = o[2]==='end' ? o[0]-lw : o[0], b = [x0, o[1]-7, x0+lw, o[1]+1];
+      if(b[0]<pad+2 || b[2]>W-2 || b[1]<2 || b[3]>H-pad-2) continue;
+      if(postos.some(function(q){ return b[0]<q[2] && b[2]>q[0] && b[1]<q[3] && b[3]>q[1]; })) continue;
+      postos.push(b);
+      out += '<text x="'+o[0].toFixed(1)+'" y="'+o[1].toFixed(1)+'" text-anchor="'+o[2]+'" font-size="7.5" fill="var(--text-2)" font-family="Manrope,sans-serif" pointer-events="none">'+escapeHtml(nm)+'</text>';
+      break;
+    }
+  });
+  out += '<text x="'+(W-pad)+'" y="'+(H-pad+24)+'" text-anchor="end" font-size="9" font-weight="600" fill="var(--text-2)" font-family="Manrope,sans-serif">% no faturamento dos demais →</text>' +
+    '<text x="'+pad+'" y="'+(pad-10)+'" font-size="9" font-weight="600" fill="var(--text-2)" font-family="Manrope,sans-serif">↑ % no faturamento de '+escapeHtml(nomeCurtoVend(nome))+'</text>';
+  var svg = '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+dim[1]+': mix do vendedor contra os demais" style="overflow:visible">'+out+'</svg>';
+  // leitura: maiores lacunas (com o valor se tivesse o mix dos demais) e pontos fortes
+  var lac = pts.filter(function(p){ return p.dem-p.me>=1; }).sort(function(a, b){ return (b.dem-b.me)-(a.dem-a.me); }).slice(0, 3);
+  var forte = pts.filter(function(p){ return p.me-p.dem>=1; }).sort(function(a, b){ return (b.me-b.dem)-(a.me-a.dem); }).slice(0, 2);
+  var txt = '';
+  if(lac.length) txt += '<p style="font-size:11.5px; color:var(--text-2); margin-top:6px; line-height:1.6;"><b>Maiores lacunas:</b> '+lac.map(function(p){
+    return escapeHtml(p.nome)+' ('+vmxPct(p.me)+' dele contra '+vmxPct(p.dem)+' dos demais; no mix dos demais seriam '+fmtMoney(eAll*(p.dem-p.me)/100)+' a mais)'; }).join('; ')+'.</p>';
+  if(forte.length) txt += '<p style="font-size:11.5px; color:var(--text-2); line-height:1.6;"><b>Pontos fortes:</b> '+forte.map(function(p){
+    return escapeHtml(p.nome)+' ('+vmxPct(p.me)+' contra '+vmxPct(p.dem)+')'; }).join('; ')+'.</p>';
+  if(!lac.length && !forte.length) txt += '<p style="font-size:11.5px; color:var(--text-2); margin-top:6px; line-height:1.6;">O mix de '+dim[2]+' do vendedor está praticamente igual ao dos demais.</p>';
+  var fora = Object.keys(T).length > pts.length ? ' Mostra os '+pts.length+' maiores '+dim[2]+' do recorte.' : '';
+  return '<div>'+cab+'<div class="chart-wrap" style="display:flex; justify-content:center;">'+svg+'</div>'+txt+
+    '<p style="font-size:11px; color:var(--text-muted); margin-top:4px; line-height:1.6;">Abaixo da diagonal (vermelho), o tipo pesa menos nas vendas dele do que nas dos demais: é onde ele tem espaço para crescer. Acima (azul), é ponto forte.'+(raiz ? ' Eixos em escala de raiz, para separar os tipos pequenos.' : '')+fora+'</p></div>';
+}
+function desenharVendMix(box){
+  box.innerHTML = '<div class="grid-2" style="margin-bottom:0;">'+VMX.d.map(vmxBloco).join('')+'</div>';
+}
+
 /* ---- aviso "Preparando o relatório" da aba Vendedores: só enquanto o topo (painel e lista de vendedores) carrega.
    Funil, mapa e clientes novos mostram o próprio "Carregando…" no lugar e não travam a tela. ---- */
 var VEND_ESPERA = 0;
@@ -9559,6 +9675,7 @@ function salvarConsultoriaPdf(){
     '.pdf-plano .vp-plano{break-inside:avoid;} .pdf-plano table.data-table.vp-tbl{min-width:0;} .pdf-plano .vp-melhorar td{background:rgba(224,72,63,.06)!important;} .pdf-plano .vp-vend{color:var(--text);cursor:default;}' +
     // dispersão: os dois gráficos lado a lado e com altura limitada, para caber numa folha (sem página com uma linha só)
     '.pdf-disp .grid-2{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:22px!important;} .pdf-disp .chart-wrap svg{max-height:300px;width:100%;} .pdf-disp .grid-2>div{break-inside:avoid;page-break-inside:avoid;} .pdf-disp p{font-size:10px!important;line-height:1.45!important;}' +
+    '.pdf-mix .chart-wrap svg{max-height:430px;} .pdf-mix p{font-size:11px!important;}' +
     '#rdInfo,.vend-pdf{display:none!important;} tr.vend-row,.vend-pt,.rd-lbl{cursor:default;}' +
     '.pdf-cab{display:flex;justify-content:space-between;gap:24px;align-items:center;padding-bottom:10px;margin-bottom:10px;border-bottom:2px solid var(--accent);}' +
     // logo discreto no canto superior direito de todas as páginas (posição fixa se repete em cada folha impressa)
@@ -9578,7 +9695,7 @@ function salvarConsultoriaPdf(){
     '.pdf-marca{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700;}' +
     '.pdf-meta{font-size:11px;color:var(--text-2);line-height:1.6;}' +
     '@media print{.pdf-dica{display:none;}} .pdf-dica{font-size:12px;color:var(--text-muted);margin-bottom:10px;}';
-  // versão impressa: as mesmas seções e a mesma ordem da aba (consultoria, funil, clientes novos, ranking, dispersão, análises e, por último, o plano de melhoria)
+  // versão impressa: as mesmas seções e a mesma ordem da aba (consultoria, funil, clientes novos, ranking, dispersão, mix de clientes e produtos, análises e, por último, o plano de melhoria)
   function copia(id){ var el = document.getElementById(id), d = document.createElement('div'); d.innerHTML = el ? el.innerHTML : ''; return d; }
   function limpa(d){ Array.prototype.forEach.call(d.querySelectorAll('.vr-todos,.vr-sw-l,.fun-limpar,.nv-mais,.nv-abre,[data-fun-tira],#rdInfo,.fun-tog,.fun-seg button[aria-pressed="false"]'), function(x){ x.remove(); });
     // radares de marca/categoria/produto: abre espaço nas laterais para os nomes longos não serem cortados
@@ -9615,6 +9732,7 @@ function salvarConsultoriaPdf(){
   var cNovos = limpa(copia('vendNovosBody'));
   var cRank = top10(limpa(copia('vendRankBody')));
   var cCli = top10(limpa(copia('vendCliBody')));
+  var cMix = limpa(copia('vendMixBody')); Array.prototype.forEach.call(cMix.querySelectorAll('.status-txt'), function(x){ x.remove(); });
   var cIns = limpa(copia('vendInsBody'));
   printCss += '.fun-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;} .fun-lista{max-height:none!important;overflow:visible!important;}' +
     '.fun-row{grid-template-columns:minmax(0,1fr) 92px!important;cursor:default;} .fun-col{break-inside:avoid;} .fun-serie{break-inside:avoid;} .fun-col-g{cursor:default;}' +
@@ -9629,6 +9747,7 @@ function salvarConsultoriaPdf(){
     painel('Clientes novos trazidos pelo vendedor', cNovos) +
     painel('Ranking e comparação com o grupo', cRank) +
     painel('Dispersão de Faturamento', cCli, 'pdf-sec pdf-disp') +
+    painel('Mix do vendedor × demais vendedores: tipo de cliente e tipo de produto', cMix, 'pdf-sec pdf-disp pdf-mix') +
     painel('Análises não óbvias', cIns, 'pdf-sec') +
     painel('Plano de melhoria vs. média dos pares', cPlano, 'pdf-sec pdf-plano') +
     '</body></html>';
