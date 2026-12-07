@@ -2078,6 +2078,8 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pr-cab{display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; margin-bottom:12px;}
 .pr-cab b{font-family:'JetBrains Mono',monospace; font-size:16px;}
 .pr-cards{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px;}
+.pr-orc-cards{grid-template-columns:repeat(5, minmax(0, 1fr));} @media (max-width:900px){ .pr-orc-cards{grid-template-columns:repeat(2, minmax(0, 1fr));} }
+#prTbl.pr-orc-tbl{width:100%; min-width:0;}
 .pr-card{position:relative; border:1px solid var(--border); border-radius:12px; padding:12px 14px; background:var(--surface-2);}
 .pr-copy{position:absolute; top:8px; right:8px; width:26px; height:26px; display:flex; align-items:center; justify-content:center; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--text-muted); cursor:pointer; opacity:.75;}
 .pr-copy:hover{opacity:1; color:var(--accent); border-color:var(--accent);}
@@ -5270,20 +5272,22 @@ function prModoTela(){
   hd.querySelector('h2').textContent = o ? 'Consulta de preço' : 'Simulador de preço de venda';
   hd.querySelector('.psub').textContent = o ? 'Digite o código (3 caracteres ou mais) ou parte do nome (4 ou mais), escolha a loja e informe o preço, a margem ou o desconto sobre a tabela.' : 'Escolha o produto e o custo; informe o preço final para ver a margem, ou a margem para ver o preço. A margem desconta ICMS, PIS e COFINS da classificação fiscal do item.';
   var vs = document.getElementById('viewSub'); if(vs && state.currentView==='precos') vs.textContent = o ? 'Consulta de preço de tabela e saldo por loja' : 'Simulador de preço de venda: margem pelo preço ou preço pela margem, por loja';
-  document.getElementById('prLojaSub').textContent = o ? 'Saldo e preço de tabela de cada loja na última carga do estoque' : 'Preço e margem com o custo de cada loja, e a média de vendas dos últimos 6 meses por emitente (com os filtros do painel)';
+  document.getElementById('prLojaSub').textContent = o ? 'Saldo de cada loja na última carga do estoque (o preço de tabela só aparece aqui quando muda entre as lojas)' : 'Preço e margem com o custo de cada loja, e a média de vendas dos últimos 6 meses por emitente (com os filtros do painel)';
 }
 function prOrcamento(){
   var res = document.getElementById('prRes'), tbl = document.getElementById('prTbl'), x = PR.info || {}, L = PR.est.lojas;
+  tbl.classList.add('pr-orc-tbl'); if(tbl.parentNode) tbl.parentNode.style.maxWidth = '520px';
   var filt = [].concat(state.emitente||[], state.regiao||[]);
   var nomes = Object.keys(L).filter(function(n){ return !filt.length || filt.indexOf(n)!==-1; }).sort(function(a, b){ return (L[b].est||0) - (L[a].est||0) || a.localeCompare(b, 'pt-BR'); });
   var tabs = nomes.map(function(n){ return L[n].t; }).filter(function(t){ return t > 0; }), sal = nomes.reduce(function(s, n){ return s + Math.max(0, L[n].est||0); }, 0);
   var comSaldo = nomes.filter(function(n){ return L[n].est > 0; }).length;
   var tMin = tabs.length ? Math.min.apply(null, tabs) : null, tMax = tabs.length ? Math.max.apply(null, tabs) : null;
   var h = '<div class="pr-cab"><b>'+escapeHtml(x.pn||'')+'</b><span>'+escapeHtml(prNome(x))+'</span></div>' +
-    '<div class="pr-cards">' +
-      '<div class="pr-card dest"><div class="l">Preço de tabela</div><div class="v">'+(tMax ? ccMoney(tMax) : '—')+'</div><div class="s">'+(!tMax ? 'sem preço de tabela na última carga' : (tMin < tMax ? 'varia entre as lojas: de '+ccMoney(tMin)+' a '+ccMoney(tMax) : 'igual em todas as lojas com preço'))+'</div></div>' +
+    '<div class="pr-cards pr-orc-cards">' +
+      '<div class="pr-card"><div class="l">Preço de tabela</div><div class="v">'+(tMax ? ccMoney(tMax) : '—')+'</div><div class="s">'+(!tMax ? 'sem preço de tabela na última carga' : (tMin < tMax ? 'varia entre as lojas: de '+ccMoney(tMin)+' a '+ccMoney(tMax) : 'igual em todas as lojas com preço'))+'</div></div>' +
+      '<div id="prOrcRes" style="display:contents"></div>' +
       '<div class="pr-card"><div class="l">Saldo total</div><div class="v">'+prFmt(sal, 0)+'</div><div class="s">'+comSaldo+' de '+nomes.length+' loja'+(nomes.length===1?'':'s')+' com saldo</div></div>' +
-    '</div><div class="pr-cards" id="prOrcRes" style="margin-top:10px;"></div>';
+    '</div>';
   res.innerHTML = h;
   // loja do orçamento: mantém a escolhida se o produto existir nela; senão, a de maior saldo
   var sel = document.getElementById('prOrcLoja');
@@ -5293,8 +5297,10 @@ function prOrcamento(){
   if(PR.orcPid!==PR.pid){ PR.orcPid = PR.pid; PR.orcVal = null; }
   prOrcPadrao();
   prOrcMargem();
-  tbl.innerHTML = nomes.length ? '<thead><tr><th>Loja</th><th class="num">Saldo</th><th class="num">Preço tabela</th></tr></thead><tbody>' +
-    nomes.map(function(n){ var l = L[n]; return '<tr><td>'+escapeHtml(n)+'</td><td class="num"'+(l.est > 0 ? '' : ' style="color:var(--text-muted)"')+'>'+prFmt(l.est||0, 0)+'</td><td class="num">'+(l.t ? ccMoney(l.t) : '—')+'</td></tr>'; }).join('') + '</tbody>'
+  // preço de tabela por loja só aparece na tabela quando muda de uma loja para outra (igual em todas, já está no card)
+  var varia = tMin!=null && tMin < tMax;
+  tbl.innerHTML = nomes.length ? '<thead><tr><th>Loja</th><th class="num">Saldo</th>'+(varia ? '<th class="num">Preço tabela</th>' : '')+'</tr></thead><tbody>' +
+    nomes.map(function(n){ var l = L[n]; return '<tr><td>'+escapeHtml(n)+'</td><td class="num"'+(l.est > 0 ? '' : ' style="color:var(--text-muted)"')+'>'+prFmt(l.est||0, 0)+'</td>'+(varia ? '<td class="num">'+(l.t ? ccMoney(l.t) : '—')+'</td>' : '')+'</tr>'; }).join('') + '</tbody>'
     : '<tbody><tr><td class="note-muted" style="padding:14px;">Produto sem saldo nem preço nas lojas do seu acesso.</td></tr></tbody>';
   document.getElementById('prNota').textContent = 'Preços e saldos da última carga do estoque.';
 }
@@ -5319,8 +5325,8 @@ function prOrcMargem(digitando){
     var corM = m==null ? '' : (m < 0 ? 'var(--critical)' : (m < 10 ? 'var(--warning, #d9a400)' : 'var(--good)'));
     var mot = aviso || (d.motivo==='custo' ? 'sem custo deste produto em '+loja : d.motivo==='clsf' ? 'produto sem classificação fiscal' : d.motivo==='tabela' ? 'sem preço de tabela em '+loja : d.motivo==='inviavel' ? 'margem impossível com os impostos do produto' : '');
     box.innerHTML = card('Preço de venda', p==null ? '—' : ccMoney(p), p!=null ? 'em '+escapeHtml(loja||'') : mot, modo==='preco') +
-      card('Margem', m==null ? '—' : prPct(m), m!=null ? '(preço − impostos − custo) ÷ preço' : mot, modo==='margem', corM) +
-      card('Desconto sobre a tabela', ds==null ? '—' : prPct(ds), d.tabela!=null ? 'tabela '+ccMoney(+d.tabela)+(ds!=null && ds < 0 ? ' · acima da tabela' : '') : (p!=null ? 'sem preço de tabela nesta loja' : mot), modo==='desc', ds!=null && ds < 0 ? 'var(--good)' : '');
+      card('Margem', m==null ? '—' : prPct(m), m!=null ? 'depois de impostos e custo' : mot, modo==='margem', corM) +
+      card('Desconto s/ tabela', ds==null ? '—' : prPct(ds), d.tabela!=null ? (ds!=null && ds < 0 ? 'acima da tabela' : 'sobre '+ccMoney(+d.tabela)) : (p!=null ? 'sem preço de tabela nesta loja' : mot), modo==='desc', ds!=null && ds < 0 ? 'var(--good)' : '');
     prCopiaLigar(box);
   }
   if(!loja){ mostra(null, 'escolha a loja'); return; }
