@@ -3925,6 +3925,42 @@ body.cx-on{overflow:hidden;}
       </section>
 
       <section class="view-panel" data-view-panel="fontes" style="display:none;">
+      <div class="panel" style="margin-bottom:14px;" id="sbPanel">
+        <div class="panel-head">
+          <div><h2>Saúde do banco</h2><div class="psub">Indicadores que o próprio banco informa, lidos só quando esta tela está aberta (a cada 5 minutos). Egress e Disk IO Budget oficiais ficam no painel do Supabase.</div></div>
+          <div class="ra-acts" style="margin:0;"><button type="button" class="btn-sm" id="sbAtu">Atualizar</button><a class="btn-sm" id="sbLink" target="_blank" rel="noopener">Abrir Supabase</a></div>
+        </div>
+        <div id="sbBox" class="sb-box"><span class="note-muted">Carregando…</span></div>
+      </div>
+      <div class="panel" style="margin-bottom:14px;" id="atuPanel">
+        <div class="panel-head">
+          <div><h2>Tempos de atualização</h2><div class="psub">Geral: de quanto em quanto tempo o banco procura planilha nova e as guias do site conferem se chegou carga nova. Dashboard: de quanto em quanto tempo o painel confere. Sem planilha nova, nada é recarregado. O banco só procura planilha nova no horário abaixo (domingo, nunca); fora dele, use Procurar planilha agora.</div></div>
+        </div>
+        <div class="atu-g">
+          <label>Atualização geral<select id="atuGeral"><option value="5">a cada 5 minutos</option><option value="10">a cada 10 minutos</option><option value="15">a cada 15 minutos</option><option value="20">a cada 20 minutos</option><option value="30">a cada 30 minutos</option><option value="60">a cada 1 hora</option><option value="120">a cada 2 horas</option><option value="180">a cada 3 horas</option><option value="240">a cada 4 horas</option><option value="300">a cada 5 horas</option></select></label>
+          <label>Atualização do Dashboard<select id="atuDash"><option value="1">a cada 1 minuto</option><option value="2">a cada 2 minutos</option><option value="3">a cada 3 minutos</option><option value="5">a cada 5 minutos</option><option value="10">a cada 10 minutos</option><option value="30">a cada 30 minutos</option><option value="45">a cada 45 minutos</option><option value="60">a cada 1 hora</option><option value="120">a cada 2 horas</option><option value="180">a cada 3 horas</option><option value="240">a cada 4 horas</option><option value="300">a cada 5 horas</option></select></label>
+        </div>
+        <div class="atu-g">
+          <label>Segunda a sexta, das<select id="atuSemIni" data-atuh="0"></select></label>
+          <label>às<select id="atuSemFim" data-atuh="1"></select></label>
+          <label>Sábado, das<select id="atuSabIni" data-atuh="0"><option value="">sem carga</option></select></label>
+          <label>às<select id="atuSabFim" data-atuh="1"></select></label>
+        </div>
+        <div class="ra-acts"><button type="button" class="tbtn" id="atuSalvar">Salvar</button><button type="button" class="btn-sm" id="atuAgora" title="Procura planilha nova no Drive agora, mesmo fora do horário. Só carrega se a planilha mudou.">Procurar planilha agora</button><span id="atuMsg" class="ra-msg"></span></div>
+      </div>
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <div><h2>Links das planilhas</h2><div class="psub">Link "Qualquer pessoa com o link · Pode exibir" do OneDrive. A carga confere a cada 30 minutos e só recarrega quando o arquivo muda.</div></div>
+        </div>
+        <div id="fontesWrap" class="table-scroll"></div>
+        <div class="psub" style="margin-top:10px;">Por segurança o link salvo aparece abreviado. Para trocar, cole o novo link e salve. Para atualizar os dados, substitua o arquivo no OneDrive mantendo o mesmo nome; assim o link continua valendo.</div>
+      </div>
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <div><h2>Últimas cargas</h2><div class="psub">Histórico do processo de carga</div></div>
+        </div>
+        <div id="cargasWrap" class="table-scroll"></div>
+      </div>
       <div class="panel" style="margin-bottom:14px;" id="raPanel">
         <div class="panel-head">
           <div><h2>Envio automático por e-mail</h2><div class="psub">Resumo de Vendas Hoje por e-mail: destinatários, filtros do painel, dias da semana e horários (hora de Brasília). Feriados nacionais, de SP e da capital podem ser pulados.</div></div>
@@ -3951,30 +3987,14 @@ body.cx-on{overflow:hidden;}
         <div id="raLista"></div>
         <div class="psub" style="margin-top:10px;">O e-mail sai com os números do último dia com vendas, no acesso de quem criou o agendamento. Sem domínio próprio verificado no Resend, só o e-mail dono da conta Resend recebe.</div>
       </div>
-      <div class="panel" style="margin-bottom:14px;" id="atuPanel">
+      <div class="panel" style="margin-bottom:14px;" id="tkPanel">
         <div class="panel-head">
-          <div><h2>Tempos de atualização</h2><div class="psub">Geral: de quanto em quanto tempo o banco procura planilha nova e as guias do site conferem se chegou carga nova. Dashboard: de quanto em quanto tempo o painel confere. Sem planilha nova, nada é recarregado. O banco só procura planilha nova no horário abaixo (domingo, nunca); fora dele, use Procurar planilha agora.</div></div>
+          <div><h2>Ticker do Dashboard</h2><div class="psub">Escolha o que passa na faixa de destaques do Dashboard (Visual 1 e 2). Vale para todos os usuários, cada um no seu acesso.</div></div>
         </div>
-        <div class="atu-g">
-          <label>Atualização geral<select id="atuGeral"><option value="5">a cada 5 minutos</option><option value="10">a cada 10 minutos</option><option value="15">a cada 15 minutos</option><option value="20">a cada 20 minutos</option><option value="30">a cada 30 minutos</option><option value="60">a cada 1 hora</option><option value="120">a cada 2 horas</option><option value="180">a cada 3 horas</option><option value="240">a cada 4 horas</option><option value="300">a cada 5 horas</option></select></label>
-          <label>Atualização do Dashboard<select id="atuDash"><option value="1">a cada 1 minuto</option><option value="2">a cada 2 minutos</option><option value="3">a cada 3 minutos</option><option value="5">a cada 5 minutos</option><option value="10">a cada 10 minutos</option><option value="30">a cada 30 minutos</option><option value="45">a cada 45 minutos</option><option value="60">a cada 1 hora</option><option value="120">a cada 2 horas</option><option value="180">a cada 3 horas</option><option value="240">a cada 4 horas</option><option value="300">a cada 5 horas</option></select></label>
-        </div>
-        <div class="atu-g">
-          <label>Segunda a sexta, das<select id="atuSemIni" data-atuh="0"></select></label>
-          <label>às<select id="atuSemFim" data-atuh="1"></select></label>
-          <label>Sábado, das<select id="atuSabIni" data-atuh="0"><option value="">sem carga</option></select></label>
-          <label>às<select id="atuSabFim" data-atuh="1"></select></label>
-        </div>
-        <div class="ra-acts"><button type="button" class="tbtn" id="atuSalvar">Salvar</button><button type="button" class="btn-sm" id="atuAgora" title="Procura planilha nova no Drive agora, mesmo fora do horário. Só carrega se a planilha mudou.">Procurar planilha agora</button><span id="atuMsg" class="ra-msg"></span></div>
+        <div id="tkOpcoes" class="tk-op"></div>
+        <div class="ra-acts"><button type="button" class="tbtn" id="tkSalvar">Salvar</button><button type="button" class="btn-sm" id="tkTodos">Marcar todos</button><span id="tkMsg" class="ra-msg"></span></div>
       </div>
-      <div class="panel" style="margin-bottom:14px;" id="sbPanel">
-        <div class="panel-head">
-          <div><h2>Saúde do banco</h2><div class="psub">Indicadores que o próprio banco informa, lidos só quando esta tela está aberta (a cada 5 minutos). Egress e Disk IO Budget oficiais ficam no painel do Supabase.</div></div>
-          <div class="ra-acts" style="margin:0;"><button type="button" class="btn-sm" id="sbAtu">Atualizar</button><a class="btn-sm" id="sbLink" target="_blank" rel="noopener">Abrir Supabase</a></div>
-        </div>
-        <div id="sbBox" class="sb-box"><span class="note-muted">Carregando…</span></div>
-      </div>
-      <div class="panel" style="margin-bottom:14px;" id="bf2fPanel">
+      <div class="panel" id="bf2fPanel">
         <div class="panel-head">
           <div><h2>Fotos dos prêmios no BF2</h2><div class="psub">Fotos intercaladas entre os quadros do Visual BF2, uma depois de cada top 10 e das metas. Só o perfil BI inclui e exclui. Sem foto cadastrada, entra o logo como teste. Depois do evento, exclua as fotos para liberar espaço.</div></div>
         </div>
@@ -3985,26 +4005,6 @@ body.cx-on{overflow:hidden;}
         </div>
         <div class="ra-acts"><button type="button" class="tbtn" id="bf2fSalvar">Salvar</button><input type="text" id="bf2fLeg" maxlength="120" placeholder="Legenda (ex.: Prêmio 1 · Jogo de ferramentas)" style="min-width:240px;"><button type="button" class="btn-sm" id="bf2fAdd">+ Adicionar fotos</button><button type="button" class="btn-sm" id="bf2fGrade" title="Junta as fotos lado a lado, 3 ou 4 por quadro, numa imagem só. As TVs mostram sem precisar recarregar.">Lado a lado (3 a 4 por quadro)</button><button type="button" class="btn-sm" id="bf2fDelTodas" title="Exclui todas as fotos e quadros do banco. Pede confirmação.">Excluir todas</button><input type="file" id="bf2fArq" accept="image/*" multiple hidden><span id="bf2fMsg" class="ra-msg"></span></div>
         <div id="bf2fLista" class="bf2f-l"></div>
-      </div>
-      <div class="panel" style="margin-bottom:14px;" id="tkPanel">
-        <div class="panel-head">
-          <div><h2>Ticker do Dashboard</h2><div class="psub">Escolha o que passa na faixa de destaques do Dashboard (Visual 1 e 2). Vale para todos os usuários, cada um no seu acesso.</div></div>
-        </div>
-        <div id="tkOpcoes" class="tk-op"></div>
-        <div class="ra-acts"><button type="button" class="tbtn" id="tkSalvar">Salvar</button><button type="button" class="btn-sm" id="tkTodos">Marcar todos</button><span id="tkMsg" class="ra-msg"></span></div>
-      </div>
-      <div class="panel" style="margin-bottom:14px;">
-        <div class="panel-head">
-          <div><h2>Links das planilhas</h2><div class="psub">Link "Qualquer pessoa com o link · Pode exibir" do OneDrive. A carga confere a cada 30 minutos e só recarrega quando o arquivo muda.</div></div>
-        </div>
-        <div id="fontesWrap" class="table-scroll"></div>
-        <div class="psub" style="margin-top:10px;">Por segurança o link salvo aparece abreviado. Para trocar, cole o novo link e salve. Para atualizar os dados, substitua o arquivo no OneDrive mantendo o mesmo nome; assim o link continua valendo.</div>
-      </div>
-      <div class="panel">
-        <div class="panel-head">
-          <div><h2>Últimas cargas</h2><div class="psub">Histórico do processo de carga</div></div>
-        </div>
-        <div id="cargasWrap" class="table-scroll"></div>
       </div>
       </section>
 
