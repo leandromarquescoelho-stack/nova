@@ -12369,15 +12369,51 @@ function baixarPlanilha(X, nome, aba, cab, dados, larg){
     lk.href = url; lk.download = nome+'.csv'; document.body.appendChild(lk); lk.click(); lk.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
   }
 }
+// região do cliente/empresa nas planilhas: zona da capital (pelo CEP) ou região metropolitana/administrativa de SP; fora delas, vazio
+var REGIOES_SP = {
+  'ABC': 'SANTO ANDRE|SAO BERNARDO DO CAMPO|SAO CAETANO DO SUL|DIADEMA|MAUA|RIBEIRAO PIRES|RIO GRANDE DA SERRA',
+  'Grande SP Norte': 'GUARULHOS|ARUJA|SANTA ISABEL|MAIRIPORA|CAIEIRAS|FRANCO DA ROCHA|FRANCISCO MORATO|CAJAMAR',
+  'Alto Tietê': 'MOGI DAS CRUZES|SUZANO|POA|ITAQUAQUECETUBA|FERRAZ DE VASCONCELOS|BIRITIBA MIRIM|SALESOPOLIS|GUARAREMA',
+  'Grande SP Oeste': 'OSASCO|CARAPICUIBA|BARUERI|SANTANA DE PARNAIBA|PIRAPORA DO BOM JESUS|JANDIRA|ITAPEVI|COTIA|VARGEM GRANDE PAULISTA|EMBU DAS ARTES|EMBU|TABOAO DA SERRA|ITAPECERICA DA SERRA|EMBU GUACU|SAO LOURENCO DA SERRA|JUQUITIBA',
+  'Vale do Paraíba': 'SAO JOSE DOS CAMPOS|JACAREI|TAUBATE|PINDAMONHANGABA|CACAPAVA|GUARATINGUETA|LORENA|CRUZEIRO|APARECIDA|CAMPOS DO JORDAO|SANTA BRANCA|IGARATA|PARAIBUNA|JAMBEIRO|TREMEMBE|CACHOEIRA PAULISTA|CANAS|POTIM|ROSEIRA|PIQUETE|QUELUZ|LAVRINHAS|SILVEIRAS|AREIAS|SAO JOSE DO BARREIRO|BANANAL|ARAPEI|CUNHA|LAGOINHA|SAO LUIZ DO PARAITINGA|NATIVIDADE DA SERRA|REDENCAO DA SERRA|SANTO ANTONIO DO PINHAL|SAO BENTO DO SAPUCAI|MONTEIRO LOBATO',
+  'Litoral Norte': 'CARAGUATATUBA|UBATUBA|SAO SEBASTIAO|ILHABELA',
+  'Baixada Santista': 'SANTOS|SAO VICENTE|GUARUJA|PRAIA GRANDE|CUBATAO|BERTIOGA|MONGAGUA|ITANHAEM|PERUIBE',
+  'Região de Campinas': 'CAMPINAS|SUMARE|HORTOLANDIA|VALINHOS|VINHEDO|PAULINIA|INDAIATUBA|AMERICANA|SANTA BARBARA D OESTE|SANTA BARBARA DOESTE|NOVA ODESSA|MONTE MOR|JAGUARIUNA|ITATIBA|COSMOPOLIS|ARTUR NOGUEIRA|PEDREIRA|HOLAMBRA|SANTO ANTONIO DE POSSE|ENGENHEIRO COELHO|MORUNGABA',
+  'Região de Jundiaí': 'JUNDIAI|VARZEA PAULISTA|CAMPO LIMPO PAULISTA|LOUVEIRA|ITUPEVA|JARINU|CABREUVA',
+  'Região de Sorocaba': 'SOROCABA|VOTORANTIM|ITU|SALTO|MAIRINQUE|ALUMINIO|ARACOIABA DA SERRA|IPERO|PORTO FELIZ|BOITUVA|SAO ROQUE|PIEDADE|SALTO DE PIRAPORA|ARACARIGUAMA'
+};
+var REG_IDX = null;
+function regChave(n){ return vxSemAcento(n).replace(/^STA[ .]+/, 'SANTA ').replace(/\(.*$/, '').replace(/[^A-Z]+/g, ''); }
+// zona da capital pelo CEP (mesmas faixas da carga): '04571-010' -> 'Sul'
+function zonaCepSP(cep){
+  var d = String(cep||'').replace(/\D/g, ''); if(d.length===7) d = '0'+d; if(d.length!==8) return null;
+  var n = +d.slice(0,5), Z = [[1000,1599,'Centro'],[2000,2999,'Norte'],[3000,3999,'Leste'],[8000,8499,'Leste'],[4000,4999,'Sul'],[5000,5899,'Oeste']];
+  for(var i=0;i<Z.length;i++) if(n>=Z[i][0] && n<=Z[i][1]) return Z[i][2];
+  return null;
+}
+// uf + município (como vier: 'SP - SAO BERNARDO DO CAMPO' ou 'São Bernardo do Campo') e zona, se houver
+function regiaoDe(uf, mun, zona){
+  if(uf!=='SP') return '';
+  var k = regChave(mun);
+  if(k==='SAOPAULO') return zona ? (zona==='Centro' ? 'Centro SP' : 'Zona '+zona+' SP') : 'Capital SP';
+  if(!REG_IDX){ REG_IDX = {}; Object.keys(REGIOES_SP).forEach(function(r){ REGIOES_SP[r].split('|').forEach(function(c){ REG_IDX[regChave(c)] = r; }); }); }
+  if(REG_IDX[k]) return REG_IDX[k];
+  if(k.length>=12) for(var c in REG_IDX) if(c.indexOf(k)===0) return REG_IDX[c];   // nome cortado no cadastro
+  return '';
+}
+function regiaoCidadeDim(nomeDim, zona){ var s = String(nomeDim||''), m = s.match(/^([A-Z]{2})\s*-\s*(.*)$/); return m ? regiaoDe(m[1], m[2], zona) : ''; }
 function exportarDisponiveis(){
   var bt = document.getElementById('cliExport'); bt.disabled = true;
   toast('Preparando a planilha de clientes disponíveis…');
   var a = cliArgs({disp:true, ordem:'f12', limite:50000}); delete a.o.termo;
-  Promise.all([rpcMemo('bi_clientes', a), carregarXlsx().catch(function(){ return null; })]).then(function(r){
-    var dl = ((r[0]||{}).linhas||[]).map(cliLinhaObj), X = r[1];
-    var cab = ['Código','Razão social','Cidade','Tipo de cliente','Grupo','Pessoa','Último responsável','Equipe','Faturamento 12 meses','Média mensal','Margem %','Última compra','Dias sem compra','Dias com compra (12m)'];
-    var dados = dl.map(function(c){ return [c.cod, c.razao, c.cidade, c.tipo, c.grupo, c.pessoa, c.resp, c.equipe, Math.round(c.f12*100)/100, Math.round(c.med*100)/100, c.mg, cliData(c.ult), c.dias, c.ncomp]; });
-    baixarPlanilha(X, 'clientes_disponiveis_'+isoDia(DAYS[N_DAYS-1]), 'Disponíveis', cab, dados, [10,42,22,18,18,16,26,14,16,14,10,14,14,14]);
+  // zona da capital de cada cliente (banco sem a função: a região sai só pela cidade)
+  var zP = rpcMemo('bi_cliente_zonas', {}).catch(function(){ return []; });
+  Promise.all([rpcMemo('bi_clientes', a), carregarXlsx().catch(function(){ return null; }), zP]).then(function(r){
+    var dl = ((r[0]||{}).linhas||[]).map(cliLinhaObj), X = r[1], zon = {};
+    (r[2]||[]).forEach(function(z){ zon[z[0]] = dimNome('zona', z[1]); });
+    var cab = ['Código','Razão social','Cidade','Região','Tipo de cliente','Grupo','Pessoa','Último responsável','Equipe','Faturamento 12 meses','Média mensal','Margem %','Última compra','Dias sem compra','Dias com compra (12m)'];
+    var dados = dl.map(function(c){ var z = zon[c.id]; return [c.cod, c.razao, c.cidade, regiaoCidadeDim(c.cidade, z && z!=='N/D' ? z : null), c.tipo, c.grupo, c.pessoa, c.resp, c.equipe, Math.round(c.f12*100)/100, Math.round(c.med*100)/100, c.mg, cliData(c.ult), c.dias, c.ncomp]; });
+    baixarPlanilha(X, 'clientes_disponiveis_'+isoDia(DAYS[N_DAYS-1]), 'Disponíveis', cab, dados, [10,42,22,18,18,18,16,26,14,16,14,10,14,14,14]);
     toast(fmtUn(dl.length)+' clientes exportados.');
   }).catch(function(){ toast('Não foi possível exportar agora. Tente de novo.'); })
     .then(function(){ bt.disabled = false; });
@@ -15753,16 +15789,16 @@ function vxProspectar(bt){
         var cep = e[8] ? String(e[8]).replace(/^(\d{5})(\d{3})$/, '$1-$2') : '';
         var end = [e[6], e[7], nomeMun+' - '+pr.uf, cep].filter(Boolean).join(', ');
         return [ramo, cn2[1], e[4] ? 'Secundária' : 'Principal', cnpj, rz, fa, PORTE_RF[e[11]]||'', e[12] ? 'Matriz' : 'Filial',
-          ini ? fmtDiaBR(ini) : '', anos, e[6]||'', e[7]||'', cep, nomeMun, e[9]||'', e[10]||'',
+          ini ? fmtDiaBR(ini) : '', anos, e[6]||'', e[7]||'', cep, nomeMun, regiaoDe(pr.uf, nomeMun, zonaCepSP(e[8])), e[9]||'', e[10]||'',
           situ, quem, ult, f12,
           'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(end)];
       });
       var ORD_SITU = {'Não encontrado na base':0, 'Cadastrado, sem compra':1, 'Possível cliente (nome parecido)':2, 'Filial de cliente (mesma raiz de CNPJ)':3, 'Cliente (mesmo CNPJ)':4};
-      linhas.sort(function(a, b){ return (ORD_SITU[a[16]]-ORD_SITU[b[16]]) || String(a[0]).localeCompare(String(b[0]), 'pt-BR') || String(a[4]).localeCompare(String(b[4]), 'pt-BR'); });
+      linhas.sort(function(a, b){ return (ORD_SITU[a[17]]-ORD_SITU[b[17]]) || String(a[0]).localeCompare(String(b[0]), 'pt-BR') || String(a[4]).localeCompare(String(b[4]), 'pt-BR'); });
       var cab = ['Ramo','Atividade (CNAE)','Atividade é','CNPJ','Razão social','Nome fantasia','Porte','Matriz/filial','Início de atividade','Anos de empresa',
-        'Endereço','Bairro','CEP','Município','Telefone','E-mail','Na nossa base?','Cliente na base (código · razão social)','Última compra','Faturamento 12 meses','Ver no Google Maps'];
+        'Endereço','Bairro','CEP','Município','Região','Telefone','E-mail','Na nossa base?','Cliente na base (código · razão social)','Última compra','Faturamento 12 meses','Ver no Google Maps'];
       var nome = 'prospeccao_'+vxSemAcento(nomeMun).replace(/[^A-Z0-9]+/g, '_').toLowerCase()+'_'+pr.uf.toLowerCase()+'_receita_'+res.ref;
-      baixarPlanilha(X, nome, 'Prospecção', cab, linhas, [20,36,12,20,40,28,14,10,12,10,40,22,11,18,28,30,20,42,13,16,40]);
+      baixarPlanilha(X, nome, 'Prospecção', cab, linhas, [20,36,12,20,40,28,14,10,12,10,40,22,11,18,18,28,30,20,42,13,16,40]);
       var resumo = Object.keys(cont).sort(function(a, b){ return cont[b]-cont[a]; }).slice(0,3).map(function(k){ return fmtUn(cont[k])+' '+k.toLowerCase(); }).join(', ');
       toast(fmtUn(linhas.length)+' empresas ativas em '+nomeMun+' (Receita, '+res.ref+'): '+resumo+'. '+fmtUn(linhas.length-nCli)+' não aparecem na nossa base' +
         (cad ? ' (pelo CNPJ: '+fmtUn(nCnpj)+' já são clientes, '+fmtUn(nFil)+' são filiais de clientes, '+fmtUn(nCad)+' cadastrados sem compra).' : '.'));
@@ -15799,18 +15835,18 @@ function vxProspectarOSM(bt){
       if(pn.length>=4) for(var i=0;i<idx.length;i++){ var cn = idx[i].n; if(cn===pn || (pn.length>=6 && cn.indexOf(pn)>=0) || (cn.length>=6 && pn.indexOf(cn)>=0)){ achou = idx[i].c; break; } }
       if(achou) nCli++;
       var end = [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(', ');
-      linhas.push([tipo, nome, t.operator||'', end, t['addr:suburb']||t['addr:neighbourhood']||'', t['addr:postcode']||'', t['addr:city']||nomeMun,
+      linhas.push([tipo, nome, t.operator||'', end, t['addr:suburb']||t['addr:neighbourhood']||'', t['addr:postcode']||'', t['addr:city']||nomeMun, regiaoDe(pr.uf, nomeMun, zonaCepSP(t['addr:postcode'])),
         t.phone||t['contact:phone']||'', t['contact:whatsapp']||t['contact:mobile']||t.mobile||'', t.website||t['contact:website']||t['contact:instagram']||t['contact:facebook']||'', t.email||t['contact:email']||'', t.opening_hours||'',
         achou ? 'Possível cliente' : 'Não encontrado na base', achou ? achou.cod+' · '+achou.razao : '', achou ? cliData(achou.ult) : '', achou && achou.f12 ? Math.round(achou.f12*100)/100 : null,
         lat ? Math.round(lat*1e6)/1e6 : null, lon ? Math.round(lon*1e6)/1e6 : null, lat ? 'https://www.google.com/maps/search/?api=1&query='+lat+','+lon : '']);
     });
     if(!linhas.length){ toast('Nenhuma empresa do ramo encontrada no mapa para '+nomeMun+'.'); return; }
     var ord = {'Autopeças':0, 'Oficina mecânica':1, 'Funilaria e pintura':2};
-    linhas.sort(function(a, b){ return (a[12]===b[12] ? 0 : a[12]==='Possível cliente' ? 1 : -1) || ord[a[0]]-ord[b[0]] || String(a[1]).localeCompare(String(b[1]), 'pt-BR'); });
-    var cab = ['Ramo','Nome','Responsável/rede','Endereço','Bairro','CEP','Cidade','Telefone','WhatsApp/celular','Site/rede social','E-mail','Horário',
+    linhas.sort(function(a, b){ return (a[13]===b[13] ? 0 : a[13]==='Possível cliente' ? 1 : -1) || ord[a[0]]-ord[b[0]] || String(a[1]).localeCompare(String(b[1]), 'pt-BR'); });
+    var cab = ['Ramo','Nome','Responsável/rede','Endereço','Bairro','CEP','Cidade','Região','Telefone','WhatsApp/celular','Site/rede social','E-mail','Horário',
       'Na nossa base?','Cliente parecido (código · razão social)','Última compra','Faturamento 12 meses','Latitude','Longitude','Ver no Google Maps'];
     var nome = 'prospeccao_'+vxSemAcento(nomeMun).replace(/[^A-Z0-9]+/g, '_').toLowerCase()+'_'+pr.uf.toLowerCase();
-    baixarPlanilha(X, nome, 'Prospecção', cab, linhas, [18,36,20,36,20,11,18,17,17,30,26,22,20,42,13,16,11,11,40]);
+    baixarPlanilha(X, nome, 'Prospecção', cab, linhas, [18,36,20,36,20,11,18,18,17,17,30,26,22,20,42,13,16,11,11,40]);
     toast(fmtUn(linhas.length)+' empresas em '+nomeMun+': '+cont['Autopeças']+' autopeças, '+cont['Oficina mecânica']+' oficinas e '+cont['Funilaria e pintura']+' funilarias. '+fmtUn(linhas.length-nCli)+' não aparecem na nossa base.');
   }).catch(function(){ toast('O OpenStreetMap não respondeu agora. Tente de novo em alguns instantes.'); })
     .then(function(){ bt.disabled = false; bt.textContent = txt0; });
