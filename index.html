@@ -1726,6 +1726,10 @@ table.data-table td.prodcell{color:var(--text); font-weight:600;}
 .u-toolbar{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
 .u-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:12px; }
 @media (max-width:720px){ .u-grid{ grid-template-columns:1fr; } }
+.u-grp-h{ grid-column:1/-1; display:flex; align-items:center; gap:8px; font-family:Sora,sans-serif; font-size:14px; font-weight:600; color:var(--text); padding:10px 2px 2px; border-bottom:1px solid var(--border); margin-top:6px; }
+.u-grp-h:first-child{ margin-top:0; padding-top:0; }
+.u-grp-h i{ width:10px; height:10px; border-radius:50%; flex:none; }
+.u-grp-h span{ font-family:Manrope,sans-serif; font-size:12px; font-weight:500; color:var(--text-muted); }
 .u-card{ background:var(--surface-2); border:1px solid var(--border); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
 .u-card.pend{ border-color:rgba(250,178,25,.45); }
 .u-card.off{ opacity:.72; }
@@ -17717,7 +17721,14 @@ function renderUsersList(){
     var o = {pend:0, ok:1, off:2}; var d = o[statusUser(a).c]-o[statusUser(b).c];
     return d || String(a.full_name||a.email).localeCompare(String(b.full_name||b.email));
   });
-  wrap.innerHTML = lista.length ? lista.map(userResumo).join('') : '<p class="note-muted">Nenhum usuário encontrado.</p>';
+  // blocos por nível de acesso (BI, Diretoria, Gerência, Vendedor e o que mais houver), cada um com o total
+  var ordemR = ['bi','diretoria','gerencia','vendedor'], grupos = {};
+  lista.forEach(function(p){ var r = p.role || ''; (grupos[r] = grupos[r] || []).push(p); });
+  var roles = ordemR.filter(function(r){ return grupos[r]; }).concat(Object.keys(grupos).filter(function(r){ return ordemR.indexOf(r)<0; }).sort());
+  wrap.innerHTML = lista.length ? roles.map(function(r){
+    var g = grupos[r], np = g.filter(function(p){ return statusUser(p).c==='pend'; }).length;
+    return '<div class="u-grp-h"><i style="background:'+(ROLE_COR[r]||ROLE_COR.vendedor)+'"></i>'+escapeHtml(ROLE_LABEL[r]||r||'Sem nível')+'<span>'+g.length+(g.length>1?' usuários':' usuário')+(np ? ' · '+np+' sem acesso' : '')+'</span></div>' + g.map(userResumo).join('');
+  }).join('') : '<p class="note-muted">Nenhum usuário encontrado.</p>';
   Array.prototype.forEach.call(wrap.querySelectorAll('.u-mini'), function(card){
     var abrir = function(){ abrirUserPop(card.getAttribute('data-id')); };
     card.addEventListener('click', abrir);
