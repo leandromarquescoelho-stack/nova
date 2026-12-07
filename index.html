@@ -3682,7 +3682,7 @@ body.cx-on{overflow:hidden;}
             <label id="prCustoManL" hidden>Custo (R$)<input type="text" inputmode="decimal" id="prCustoMan" placeholder="0,00" autocomplete="off"></label>
             <label>Impostos<select class="fsel" id="prImp"><option value="auto">Do produto</option></select></label>
             <span class="pr-aliq" id="prAliq" hidden><label>ICMS %<input type="text" inputmode="decimal" data-aliq="icms" autocomplete="off"></label><label>PIS %<input type="text" inputmode="decimal" data-aliq="pis" autocomplete="off"></label><label>COFINS %<input type="text" inputmode="decimal" data-aliq="cofins" autocomplete="off"></label></span>
-            <div class="pr-modo" id="prModo" role="tablist"><button type="button" class="on" data-m="preco" role="tab" aria-selected="true">Informar preço</button><button type="button" data-m="margem" role="tab" aria-selected="false">Informar margem</button></div>
+            <div class="pr-modo" id="prModo" role="tablist"><button type="button" class="on" data-m="preco" role="tab" aria-selected="true">Informar preço</button><button type="button" data-m="margem" role="tab" aria-selected="false">Informar margem</button><button type="button" data-m="desc" role="tab" aria-selected="false">Desconto s/ tabela</button></div>
             <label id="prValLbl">Preço final (R$)<input type="text" inputmode="decimal" id="prVal" placeholder="0,00" autocomplete="off"></label>
             <label id="prOrcLojaL" hidden>Loja<select class="fsel" id="prOrcLoja"></select></label>
             <div class="pr-modo" id="prOrcModo" role="tablist" hidden><button type="button" class="on" data-om="preco" role="tab" aria-selected="true">Informar preço</button><button type="button" data-om="margem" role="tab" aria-selected="false">Informar margem</button><button type="button" data-om="desc" role="tab" aria-selected="false">Desconto s/ tabela</button></div>
@@ -4978,6 +4978,8 @@ function prCarga(){
   return PR.ded || 0;
 }
 function prMargem(c, p){ if(!(c > 0) || !(p > 0)) return null; var m = (p - p*prCarga() - c)/p; return Math.trunc(m*10000)/100; }
+// desconto sobre a tabela: preço = tabela × (1 − desconto), em centavos
+function prPrecoDesc(tab){ return tab > 0 && PR.val!=null ? Math.round(tab*(1 - PR.val/100)*100)/100 : null; }
 function prPreco(c, m){ if(!(c > 0) || m==null) return null; var d = 1 - prCarga() - m/100; if(d <= 0.0001) return null; return Math.ceil(c/d*100 - 1e-6)/100; }
 function prCustoEscolhido(){
   if(PR.custo==='manual') return PR.custoMan > 0 ? {v:PR.custoMan, de:'custo informado na simulação', man:true} : null;
@@ -5084,7 +5086,7 @@ function renderPrecos(){
     });
     var val = document.getElementById('prVal');
     val.addEventListener('input', function(){ PR.val = prLerValor(); prCalcular(true); });
-    val.addEventListener('change', function(){ if(PR.val!=null) val.value = prFmt(PR.val, PR.modo==='margem' ? 1 : 2); });
+    val.addEventListener('change', function(){ if(PR.val!=null) val.value = prFmt(PR.val, PR.modo==='preco' ? 2 : 1); });
   }
   if(PR.pid){ prVendas(); } else if(!document.getElementById('prPn').value) document.getElementById('prPn').focus();
 }
@@ -5169,8 +5171,9 @@ function prFoto(pn){
 function prPadrao(){
   var t = PR.vendas ? PR.vendas.tot : null, c = PR.est ? prCustoEscolhido() : null, v = null;
   if(PR.modo==='preco') v = t && t.q > 0 ? Math.round(t.f/t.q*100)/100 : (c ? prPreco(c.v, 30) : null);
+  else if(PR.modo==='desc') v = 0;
   else v = t && t.f > 0 && t.lb != null ? Math.round(t.lb/t.f*1000)/10 : 30;
-  PR.val = v; document.getElementById('prVal').value = v==null ? '' : prFmt(v, PR.modo==='margem' ? 1 : 2);
+  PR.val = v; document.getElementById('prVal').value = v==null ? '' : prFmt(v, PR.modo==='preco' ? 2 : 1);
 }
 function prVendas(){
   if(!PR.pid || PR.orc) return;
@@ -5196,7 +5199,7 @@ function prVendas(){
 }
 function prCalcular(digitando){
   var res = document.getElementById('prRes'), tbl = document.getElementById('prTbl');
-  document.getElementById('prValLbl').firstChild.nodeValue = PR.modo==='preco' ? 'Preço final (R$)' : 'Margem desejada (%)';
+  document.getElementById('prValLbl').firstChild.nodeValue = PR.modo==='preco' ? 'Preço final (R$)' : (PR.modo==='desc' ? 'Desconto s/ tabela (%)' : 'Margem desejada (%)');
   document.getElementById('prVal').placeholder = PR.modo==='preco' ? '0,00' : '0,0';
   if(!PR.pid){ tbl.innerHTML = ''; return; }
   if(!PR.est){ return; }
@@ -5209,6 +5212,7 @@ function prCalcular(digitando){
   } else {
     var preco, mg;
     if(PR.modo==='preco'){ preco = PR.val; mg = prMargem(c.v, preco); }
+    else if(PR.modo==='desc'){ preco = prPrecoDesc(PR.est.tab); mg = prMargem(c.v, preco); }
     else { mg = PR.val; preco = prPreco(c.v, mg); }
     var lucro = preco ? preco - preco*carga - c.v : null;
     var corM = mg==null ? '' : (mg < 0 ? 'color:var(--critical)' : (mg < 10 ? 'color:var(--warning, #d9a400)' : 'color:var(--good)'));
@@ -5217,8 +5221,8 @@ function prCalcular(digitando){
       '<div class="pr-card"><div class="l">Custo usado</div><div class="v">'+ccMoney(c.v)+'</div><div class="s">'+escapeHtml(c.de)+'</div></div>'+
       (PR.est.tab ? '<div class="pr-card"><div class="l">Preço de tabela</div><div class="v">'+ccMoney(PR.est.tab)+'</div><div class="s">margem na tabela '+prPct(prMargem(c.v, PR.est.tab))+(preco ? ' · simulado '+(preco >= PR.est.tab ? '+' : '')+prPct((preco/PR.est.tab-1)*100)+' vs. tabela' : '')+'</div></div>' : '')+
       '<div class="pr-card"><div class="l">Impostos no preço</div><div class="v">'+prPct(carga*100)+'</div><div class="s">'+(preco ? ccMoney(preco*carga)+' · ' : '')+impTxt+'</div></div>'+
-      '<div class="pr-card'+(PR.modo==='margem'?' dest':'')+'"><div class="l">Preço de venda</div><div class="v">'+(inviavel ? '—' : ccMoney(preco))+'</div><div class="s">'+(inviavel ? 'Margem impossível com esses impostos' : (preco && c.v ? 'markup '+prFmt(preco/c.v, 2)+'x sobre o custo' : ''))+'</div></div>'+
-      '<div class="pr-card'+(PR.modo==='preco'?' dest':'')+'"><div class="l">Margem bruta</div><div class="v" style="'+corM+'">'+prPct(mg)+'</div><div class="s">(preço − impostos − custo) ÷ preço</div></div>'+
+      '<div class="pr-card'+(PR.modo!=='preco'?' dest':'')+'"><div class="l">Preço de venda</div><div class="v">'+(inviavel ? '—' : ccMoney(preco))+'</div><div class="s">'+(inviavel ? 'Margem impossível com esses impostos' : PR.modo==='desc' && !PR.est.tab ? 'Produto sem preço de tabela' : PR.modo==='desc' && preco ? prPct(PR.val)+' abaixo da tabela'+(preco && c.v ? ' · markup '+prFmt(preco/c.v, 2)+'x' : '') : (preco && c.v ? 'markup '+prFmt(preco/c.v, 2)+'x sobre o custo' : ''))+'</div></div>'+
+      '<div class="pr-card'+(PR.modo!=='margem'?' dest':'')+'"><div class="l">Margem bruta</div><div class="v" style="'+corM+'">'+prPct(mg)+'</div><div class="s">(preço − impostos − custo) ÷ preço</div></div>'+
       '<div class="pr-card"><div class="l">Lucro bruto por peça</div><div class="v"'+(lucro!=null && lucro < 0 ? ' style="color:var(--critical)"' : '')+'>'+ccMoney(lucro)+'</div><div class="s">depois de impostos e custo</div></div>'+
       '</div>';
   }
@@ -5338,7 +5342,7 @@ function prTabela(cSel){
   // com filtro de emitente ou loja no painel, só as lojas filtradas
   var filt = [].concat(state.emitente||[], state.regiao||[]);
   var lista = Object.keys(nomes).filter(function(n){ return !filt.length || filt.indexOf(n)!==-1; }).sort(function(a, b){ return ((V[b]||{}).f||0) - ((V[a]||{}).f||0) || a.localeCompare(b, 'pt-BR'); });
-  var th = '<thead><tr><th>Loja / emitente</th><th class="num">Saldo</th><th class="num">Custo unit.</th>'+(temTab ? '<th class="num">Preço tabela</th><th class="num">Margem tabela</th>' : '')+'<th class="num">'+(PR.modo==='preco'?'Preço informado':'Preço calculado')+'</th><th class="num">'+(PR.modo==='preco'?'Margem':'Margem desejada')+'</th><th class="num">Lucro por peça</th><th class="num" style="text-align:center">Média mensal (un)</th><th class="num">Média mensal (R$)</th><th class="num" title="Preço médio praticado">Preço md praticado</th><th class="num" title="Margem praticada">Mg praticada</th></tr></thead>';
+  var th = '<thead><tr><th>Loja / emitente</th><th class="num">Saldo</th><th class="num">Custo unit.</th>'+(temTab ? '<th class="num">Preço tabela</th><th class="num">Margem tabela</th>' : '')+'<th class="num">'+(PR.modo==='preco'?'Preço informado':(PR.modo==='desc'?'Preço com desconto':'Preço calculado'))+'</th><th class="num">'+(PR.modo==='margem'?'Margem desejada':'Margem')+'</th><th class="num">Lucro por peça</th><th class="num" style="text-align:center">Média mensal (un)</th><th class="num">Média mensal (R$)</th><th class="num" title="Preço médio praticado">Preço md praticado</th><th class="num" title="Margem praticada">Mg praticada</th></tr></thead>';
   var algumFallback = false, tot = {q:0, f:0, lb:0, est:0}, mx = {q:0, f:0};
   lista.forEach(function(n){ var v = V[n]; if(v){ mx.q = Math.max(mx.q, v.q); mx.f = Math.max(mx.f, v.f); } });
   // barrinha de volume atrás do número (relativa à maior loja da coluna)
@@ -5347,7 +5351,7 @@ function prTabela(cSel){
     var l = L[n] || {}, v = V[n], cu = cSel && cSel.man ? cSel.v : (l.u || null), fb = false;
     if(!cu && cSel){ cu = cSel.v; fb = true; algumFallback = true; }
     var preco, mg;
-    if(PR.modo==='preco'){ preco = PR.val; mg = prMargem(cu, preco); } else { mg = PR.val; preco = prPreco(cu, mg); }
+    if(PR.modo==='preco'){ preco = PR.val; mg = prMargem(cu, preco); } else if(PR.modo==='desc'){ preco = prPrecoDesc(l.t || PR.est.tab); mg = prMargem(cu, preco); } else { mg = PR.val; preco = prPreco(cu, mg); }
     var lucro = preco && cu ? preco - preco*prCarga() - cu : null;
     var corM = mg==null ? '' : (mg < 0 ? 'color:var(--critical)' : (mg < 10 ? 'color:var(--warning, #d9a400)' : 'color:var(--good)'));
     if(v){ tot.q += v.q; tot.f += v.f; tot.lb += v.lb; } tot.est += l.est || 0;
