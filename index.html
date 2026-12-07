@@ -3680,7 +3680,7 @@ body.cx-on{overflow:hidden;}
             <div><h2>Simulador de preço de venda</h2><div class="psub">Escolha o produto e o custo; informe o preço final para ver a margem, ou a margem para ver o preço. A margem desconta ICMS, PIS e COFINS da classificação fiscal do item.</div></div>
           </div>
           <div class="pr-ctl">
-            <label class="pr-prod">Produto<span class="pr-prod-w"><input type="text" id="prPn" list="prLista" placeholder="Código ou nome do produto" autocomplete="off"><button type="button" id="prLimpar" title="Limpar e escolher outro produto" aria-label="Limpar produto" hidden>&times;</button></span><datalist id="prLista"></datalist></label>
+            <label class="pr-prod">Produto<span class="pr-prod-w"><input type="text" id="prPn" list="prLista" placeholder="Código (3+) ou nome (5+ letras)" autocomplete="off"><button type="button" id="prLimpar" title="Limpar e escolher outro produto" aria-label="Limpar produto" hidden>&times;</button></span><datalist id="prLista"></datalist></label>
             <label>Custo<select class="fsel" id="prCusto"><option value="maior">Maior custo</option></select></label>
             <label id="prCustoManL" hidden>Custo (R$)<input type="text" inputmode="decimal" id="prCustoMan" placeholder="0,00" autocomplete="off"></label>
             <label>Impostos<select class="fsel" id="prImp"><option value="auto">Do produto</option></select></label>
@@ -5021,8 +5021,8 @@ function prSugerir(){
   if(t.length < 3 || PR_SUG[t]){ return; }
   // refinando a mesma busca: se a anterior veio completa (menos de 30), filtra aqui sem ir ao banco
   var B = PR_BUSCA, T = t.toUpperCase();
-  if(B.t && B.r && B.r.length < 30 && T.indexOf(B.t)===0 && (B.t.length >= 4 || T.length < 4)){
-    prSugLista(B.r.filter(function(x){ var pn = String(x[1]).toUpperCase(); return pn.indexOf(T)===0 || (T.length >= 4 && String(x[2]||'').toUpperCase().indexOf(T)!==-1); }), t, dl);
+  if(B.t && B.r && B.r.length < 30 && T.indexOf(B.t)===0 && (B.t.length >= 5 || T.length < 5)){
+    prSugLista(B.r.filter(function(x){ var pn = String(x[1]).toUpperCase(); return pn.indexOf(T)===0 || (T.length >= 5 && String(x[2]||'').toUpperCase().indexOf(T)!==-1); }), t, dl);
     return;
   }
   PR_SUG_T = setTimeout(function(){
@@ -5108,8 +5108,8 @@ function prEscolher(){
   // código digitado e Enter: procura o código exato (primeiro no que a busca já trouxe)
   var jaTem = (PR_BUSCA.r||[]).filter(function(x){ return String(x[1]).toUpperCase()===t.toUpperCase(); });
   if(jaTem.length===1){ prAbrir(jaTem[0][0]); return; }
-  if(t.length < 3){ prSemProduto('Digite pelo menos 3 caracteres do código ou 4 do nome.'); return; }
-  PR.pendente = t; PR_SUG_N++;
+  if(t.length < 3){ prSemProduto('Digite pelo menos 3 caracteres do código ou 5 do nome.'); return; }
+  PR.pendente = t; PR_SUG_N++; clearTimeout(PR_SUG_T);   // a busca do Enter substitui a que esperava a digitação
   window.__NC_rpc('bi_preco_busca', {termo:t}).then(function(r){
     if(PR.pendente!==t) return; PR.pendente = null;
     var ex = (r||[]).filter(function(x){ return String(x[1]).toUpperCase()===t.toUpperCase(); });
@@ -5123,6 +5123,8 @@ function prLimpar(){
   pn.value = ''; document.getElementById('prLista').innerHTML = ''; document.getElementById('prLimpar').hidden = true;
   PR.pendente = null; pn.focus();
 }
+// produtos já abertos nesta sessão: reabrir não consulta o banco (vale 30 min; as cargas são de hora em hora)
+var PR_PROD = {};
 function prAbrir(pid){
   if(String(pid)===String(PR.pid) && PR.est) return;
   PR.pid = pid; PR.val = null; PR.vendas = null; PR.vchave = null; PR.est = null; PR.info = null;
@@ -5130,7 +5132,9 @@ function prAbrir(pid){
   if(PR.custo==='manual'){ PR.custo = 'maior'; } PR.custoMan = null; PR.imp = 'auto'; PR.aliq = {icms:null, pis:null, cofins:null};
   document.getElementById('prRes').innerHTML = '<p class="note-muted status-txt">Carregando o produto…</p>';
   document.getElementById('prTbl').innerHTML = '';
-  window.__NC_rpc('bi_preco_produto', {p_produto:+pid}).then(function(d){
+  var pm = PR_PROD[pid], pq = pm && Date.now() - pm.em < 30*60*1000 ? Promise.resolve(pm.d) :
+    window.__NC_rpc('bi_preco_produto', {p_produto:+pid}).then(function(d){ if(d) PR_PROD[pid] = {d:d, em:Date.now()}; return d; });
+  pq.then(function(d){
     if(String(PR.pid)!==String(pid)) return;
     if(!d){ prSemProduto('Produto não encontrado.'); return; }
     PR.info = {pn:d.pn, nome:d.nome};
@@ -5147,17 +5151,27 @@ function prAbrir(pid){
   }).catch(prErro);
 }
 // foto do produto na nossa loja virtual (o banco consulta a loja; aqui só pergunta até a resposta chegar)
-var PR_FOTO = {pn:null, t:null};
+var PR_FOTO = {pn:null, t:null, memo:{}};
 function prFoto(pn){
   var el = document.getElementById('prFoto'); clearTimeout(PR_FOTO.t); PR_FOTO.pn = pn;
   if(!pn){ el.hidden = true; return; }
   el.hidden = false; el.className = 'pr-foto vazio'; el.removeAttribute('href'); el.innerHTML = 'Buscando a foto na loja virtual…';
   var tent = 0;
-  (function perguntar(){
+  function perguntar(){
+    if(PR_FOTO.memo[pn]){ mostra(PR_FOTO.memo[pn]); return; }   // já visto nesta sessão: não pergunta de novo
     window.__NC_rpc('bi_foto_loja', {p_pn:pn}).then(function(r){
       if(PR_FOTO.pn!==pn) return;
       r = r || {};
-      if(r.status==='pendente' && ++tent < 15){ PR_FOTO.t = setTimeout(perguntar, 700); return; }
+      // a loja virtual demora 1 a 3 s: pergunta a cada 1,5 s, no máximo 6 vezes
+      if(r.status==='pendente' && ++tent < 6){ PR_FOTO.t = setTimeout(perguntar, 1500); return; }
+      if(r.status==='ok' || r.status==='sem') PR_FOTO.memo[pn] = r;
+      mostra(r);
+    }).catch(function(e){
+      if(PR_FOTO.pn!==pn) return;
+      el.className = 'pr-foto vazio'; el.innerHTML = /bi_foto_loja|schema cache|does not exist/i.test(String(e && (e.message||e))) ? 'Foto da loja: falta rodar o SQL foto_loja.sql' : 'Não foi possível buscar a foto';
+    });
+  }
+  function mostra(r){
       if(r.status==='ok' && r.foto){
         el.className = 'pr-foto'; el.href = r.link || 'https://loja.chevroletnova.com.br/'; el.title = (r.titulo ? r.titulo+' · ' : '')+'abrir na loja virtual';
         el.innerHTML = '<img alt="Foto do produto na loja virtual" src="'+escapeHtml(r.foto)+'">';
@@ -5166,11 +5180,8 @@ function prFoto(pn){
         el.className = 'pr-foto vazio'; el.removeAttribute('href');
         el.innerHTML = r.status==='sem' ? 'Produto sem foto na loja virtual' : (r.status==='pendente' ? 'A loja virtual não respondeu' : 'Não foi possível buscar a foto');
       }
-    }).catch(function(e){
-      if(PR_FOTO.pn!==pn) return;
-      el.className = 'pr-foto vazio'; el.innerHTML = /bi_foto_loja|schema cache|does not exist/i.test(String(e && (e.message||e))) ? 'Foto da loja: falta rodar o SQL foto_loja.sql' : 'Não foi possível buscar a foto';
-    });
-  })();
+  }
+  perguntar();
 }
 // valor inicial do campo: preço médio praticado (ou o que dá 30% de margem) / margem praticada (ou 30%)
 function prPadrao(){
@@ -5265,6 +5276,7 @@ function prModoTela(){
   if(o && !PR.orcLig){ PR.orcLig = true;
     document.getElementById('prOrcLoja').addEventListener('change', function(e){ PR.orcLoja = e.target.value; if(PR.orcModo==='preco'){ PR.orcVal = null; prOrcPadrao(); } prOrcMargem(); });
     document.getElementById('prOrcVal').addEventListener('input', function(e){ PR.orcVal = prNumBR(e.target.value); prOrcMargem(true); });
+    document.getElementById('prOrcVal').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); PR.orcVal = prNumBR(e.target.value); prOrcMargem(); } });
     document.getElementById('prOrcModo').addEventListener('click', function(e){
       var b = e.target.closest('button[data-om]'); if(!b || b.getAttribute('data-om')===PR.orcModo) return;
       PR.orcModo = b.getAttribute('data-om'); PR.orcVal = null;
@@ -5343,7 +5355,7 @@ function prOrcMargem(digitando){
       PR_MG.memo[k] = d || {}; if(meu===PR_MG.n) mostra(d);
     }).catch(function(er){ if(meu!==PR_MG.n) return;
       mostra(null, /bi_preco_orc|schema cache|does not exist|Could not find/i.test(String(er && (er.message||er))) ? 'falta rodar o SQL do orçamento' : 'não foi possível calcular'); });
-  }, digitando ? 600 : 0);
+  }, digitando ? 1000 : 0);
 }
 
 function prTabela(cSel){
