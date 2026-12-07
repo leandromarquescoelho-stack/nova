@@ -5018,7 +5018,7 @@ function prSugerir(){
       var ex = (r||[]).filter(function(x){ return String(x[1]).toUpperCase()===t.toUpperCase(); });
       if(ex.length===1 && PR.pendente===t){ PR.pendente = null; prAbrir(ex[0][0]); }
     }).catch(function(er){ prErro(er); });
-  }, 250);
+  }, 350);
 }
 // produto não encontrado: limpa o resultado, o quadro por loja e a foto do produto anterior
 function prSemProduto(msg){
@@ -5032,6 +5032,7 @@ function prErro(er){
   document.getElementById('prRes').innerHTML = '<p class="note-muted">'+escapeHtml(/schema cache|does not exist|Could not find/i.test(m) ? 'O banco ainda não tem a busca de produtos da aba Preços (falta rodar o SQL).' : (/sem acesso/.test(m) ? 'Seu usuário não tem acesso à aba Preços.' : 'Não foi possível buscar agora: '+m.slice(0, 120)))+'</p>';
 }
 function renderPrecos(){
+  prModoTela();
   if(!PR.ligado){
     PR.ligado = true;
     var pn = document.getElementById('prPn');
@@ -5060,7 +5061,7 @@ function renderPrecos(){
       prCalcular();
     });
     document.getElementById('prAliq').addEventListener('input', function(e){ var k = e.target.getAttribute('data-aliq'); if(k){ PR.aliq[k] = prNumBR(e.target.value); prCalcular(true); } });
-    prCarregarClsf(); prOpcoesImp();
+    if(!PR.orc){ prCarregarClsf(); prOpcoesImp(); }
     document.getElementById('prModo').addEventListener('click', function(e){
       var b = e.target.closest('button[data-m]'); if(!b || b.getAttribute('data-m')===PR.modo) return;
       PR.modo = b.getAttribute('data-m'); PR.val = null;
@@ -5116,6 +5117,8 @@ function prAbrir(pid){
     var L = {}, tab = null; (d.lojas||[]).forEach(function(x){ var u = +x[2]||0, e = +x[1]||0, t = +x[3]||0; if(t > 0 && (tab===null || t > tab)) tab = t; if(u > 0 || e > 0 || t > 0) L[x[0]] = {u:u > 0 ? u : null, est:e, t:t > 0 ? t : null}; });
     PR.est = {lojas:L, clsf:d.clsf, tab:tab};
     var al = d.impostos; PR.tx = al ? {pis:+al[0]||0, cofins:+al[1]||0, icms:+al[2]||0, cod:d.clsf} : null; PR.ded = 0;
+    if(d.orcamento) PR.orc = true;
+    if(PR.orc){ prOrcamento(); return; }
     prOpcoesCusto(); prOpcoesImp(); prCalcular(); prVendas();
   }).catch(prErro);
 }
@@ -5153,7 +5156,7 @@ function prPadrao(){
   PR.val = v; document.getElementById('prVal').value = v==null ? '' : prFmt(v, PR.modo==='margem' ? 1 : 2);
 }
 function prVendas(){
-  if(!PR.pid) return;
+  if(!PR.pid || PR.orc) return;
   var f = painelFiltros(null), ch = PR.pid+'|'+JSON.stringify(f);
   if(ch===PR.vchave) return;
   PR.vchave = ch; var meu = ++PR.busy;
@@ -5203,7 +5206,11 @@ function prCalcular(digitando){
       '</div>';
   }
   res.innerHTML = h;
-  // botão de copiar em cada bloco: copia o valor sem o "R$" (cola como número no Excel)
+  prCopiaLigar(res);
+  prTabela(c);
+}
+// botão de copiar em cada bloco: copia o valor sem o "R$" (cola como número no Excel)
+function prCopiaLigar(res){
   res.querySelectorAll('.pr-card').forEach(function(cd){
     var v = cd.querySelector('.v'); if(!v || v.textContent.trim()==='—') return;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'pr-copy'; b.title = 'Copiar '+cd.querySelector('.l').textContent.toLowerCase(); b.setAttribute('aria-label', b.title);
@@ -5218,8 +5225,40 @@ function prCalcular(digitando){
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ toast('Copiado: '+t); b.classList.add('ok'); setTimeout(function(){ b.classList.remove('ok'); }, 1200); }, function(){ toast('Não foi possível copiar.'); });
     });
   }
-  prTabela(c);
 }
+/* ---- modo Orçamento (cadastro: guia Preços só com a aba Orçamento): preço de tabela e saldo por loja, sem custo, margem nem vendas.
+   O banco também não devolve o custo nem roda as vendas para esse perfil. ---- */
+function prOrc(){ return !!(CURRENT_PROFILE && CURRENT_PROFILE.role!=='bi' && !subOk('precos', 'simulador')); }
+function prModoTela(){
+  var o = PR.orc = prOrc();
+  ['prCusto', 'prImp'].forEach(function(id){ var l = document.getElementById(id).closest('label'); if(l) l.hidden = o; });
+  ['prModo', 'prValLbl'].forEach(function(id){ document.getElementById(id).hidden = o; });
+  if(o){ document.getElementById('prCustoManL').hidden = true; document.getElementById('prAliq').hidden = true; }
+  var hd = document.querySelector('.pr-panel .panel-head');
+  hd.querySelector('h2').textContent = o ? 'Consulta de preço' : 'Simulador de preço de venda';
+  hd.querySelector('.psub').textContent = o ? 'Digite o código ou o nome do produto para ver o preço de tabela e o saldo em cada loja.' : 'Escolha o produto e o custo; informe o preço final para ver a margem, ou a margem para ver o preço. A margem desconta ICMS, PIS e COFINS da classificação fiscal do item.';
+  var vs = document.getElementById('viewSub'); if(vs && state.currentView==='precos') vs.textContent = o ? 'Consulta de preço de tabela e saldo por loja' : 'Simulador de preço de venda: margem pelo preço ou preço pela margem, por loja';
+  document.getElementById('prLojaSub').textContent = o ? 'Saldo e preço de tabela de cada loja na última carga do estoque' : 'Preço e margem com o custo de cada loja, e a média de vendas dos últimos 6 meses por emitente (com os filtros do painel)';
+}
+function prOrcamento(){
+  var res = document.getElementById('prRes'), tbl = document.getElementById('prTbl'), x = PR.info || {}, L = PR.est.lojas;
+  var filt = [].concat(state.emitente||[], state.regiao||[]);
+  var nomes = Object.keys(L).filter(function(n){ return !filt.length || filt.indexOf(n)!==-1; }).sort(function(a, b){ return (L[b].est||0) - (L[a].est||0) || a.localeCompare(b, 'pt-BR'); });
+  var tabs = nomes.map(function(n){ return L[n].t; }).filter(function(t){ return t > 0; }), sal = nomes.reduce(function(s, n){ return s + Math.max(0, L[n].est||0); }, 0);
+  var comSaldo = nomes.filter(function(n){ return L[n].est > 0; }).length;
+  var tMin = tabs.length ? Math.min.apply(null, tabs) : null, tMax = tabs.length ? Math.max.apply(null, tabs) : null;
+  var h = '<div class="pr-cab"><b>'+escapeHtml(x.pn||'')+'</b><span>'+escapeHtml(prNome(x))+'</span></div>' +
+    '<div class="pr-cards">' +
+      '<div class="pr-card dest"><div class="l">Preço de tabela</div><div class="v">'+(tMax ? ccMoney(tMax) : '—')+'</div><div class="s">'+(!tMax ? 'sem preço de tabela na última carga' : (tMin < tMax ? 'varia entre as lojas: de '+ccMoney(tMin)+' a '+ccMoney(tMax) : 'igual em todas as lojas com preço'))+'</div></div>' +
+      '<div class="pr-card"><div class="l">Saldo total</div><div class="v">'+prFmt(sal, 0)+'</div><div class="s">'+comSaldo+' de '+nomes.length+' loja'+(nomes.length===1?'':'s')+' com saldo</div></div>' +
+    '</div>';
+  res.innerHTML = h; prCopiaLigar(res);
+  tbl.innerHTML = nomes.length ? '<thead><tr><th>Loja</th><th class="num">Saldo</th><th class="num">Preço tabela</th></tr></thead><tbody>' +
+    nomes.map(function(n){ var l = L[n]; return '<tr><td>'+escapeHtml(n)+'</td><td class="num"'+(l.est > 0 ? '' : ' style="color:var(--text-muted)"')+'>'+prFmt(l.est||0, 0)+'</td><td class="num">'+(l.t ? ccMoney(l.t) : '—')+'</td></tr>'; }).join('') + '</tbody>'
+    : '<tbody><tr><td class="note-muted" style="padding:14px;">Produto sem saldo nem preço nas lojas do seu acesso.</td></tr></tbody>';
+  document.getElementById('prNota').textContent = 'Preços e saldos da última carga do estoque.';
+}
+
 function prTabela(cSel){
   var temTab = !!PR.est.tab, tbl = document.getElementById('prTbl'), L = PR.est.lojas, V = PR.vendas ? PR.vendas.por : {}, nomes = {};
   Object.keys(L).forEach(function(n){ nomes[n] = 1; }); Object.keys(V).forEach(function(n){ nomes[n] = 1; });
@@ -17392,6 +17431,7 @@ var SUBABAS = {
   clientes: [{k:'analise', t:'Análise de clientes'}, {k:'disp', t:'Clientes Disponíveis'}, {k:'cidades', t:'Cidades que mais compram'}, {k:'cidmov', t:'Cidades que mais mudaram'}],
   concorrencia: [{k:'conc', t:'Concorrência'}, {k:'cad', t:'Sugestão Cadastro'}],
   gm: [{k:'campanhas', t:'Campanhas GM'}, {k:'nova', t:'Campanhas Nova'}],
+  precos: [{k:'simulador', t:'Simulador (custo e margem)'}, {k:'orcamento', t:'Orçamento (preço e saldo)'}],
   estoque: [{k:'geral', t:'Visão geral'}, {k:'mov', t:'Movimentação'}, {k:'parado', t:'Estoque parado'}, {k:'produtos', t:'Produtos'}]
 };
 var SUBABAS_UI = {vendas:{box:'#vxAbas', at:'data-vxaba'}, vendedores:{box:'#vdGuias', at:'data-vd'}, clientes:{box:'#cliAbas', at:'data-cliaba'}, concorrencia:{box:'#ecGuias', at:'data-ec'}, gm:{box:'#gmGuias', at:'data-gm'}, estoque:{box:'#esGuias', at:'data-es'}};
