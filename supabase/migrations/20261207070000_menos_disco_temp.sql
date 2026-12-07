@@ -9,5 +9,3 @@ alter function public.bi_maratona(jsonb, integer)          set work_mem = '32MB'
 alter function public.bi_vendas_hoje_estoque(jsonb, date)  set work_mem = '16MB';
 alter function public.bi_se_mudou(text, text)              set work_mem = '32MB';   -- chama as telas acima
 alter function public.bi_saude_banco()                     set work_mem = '16MB';
--- zera as estatísticas para medir o efeito a partir de agora
-select extensions.pg_stat_statements_reset();
