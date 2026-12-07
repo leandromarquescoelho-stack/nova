@@ -2078,6 +2078,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pr-cab{display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; margin-bottom:12px;}
 .pr-cab b{font-family:'JetBrains Mono',monospace; font-size:16px;}
 .pr-cards{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px;}
+.pr-letra{display:inline-block; vertical-align:middle; margin-left:8px; padding:1px 6px; white-space:nowrap; line-height:1.4; font-size:11px; font-family:Manrope,sans-serif; border-radius:6px; background:rgba(var(--ink),.08); border:1px solid var(--accent); color:var(--accent); font-weight:700; letter-spacing:.04em;}
 .pr-orc-cards{grid-template-columns:repeat(5, minmax(0, 1fr));} @media (max-width:900px){ .pr-orc-cards{grid-template-columns:repeat(2, minmax(0, 1fr));} }
 #prTbl.pr-orc-tbl{width:100%; min-width:0;}
 .pr-card{position:relative; border:1px solid var(--border); border-radius:12px; padding:12px 14px; background:var(--surface-2);}
@@ -4980,6 +4981,8 @@ function prCarga(){
   return PR.ded || 0;
 }
 function prMargem(c, p){ if(!(c > 0) || !(p > 0)) return null; var m = (p - p*prCarga() - c)/p; return Math.trunc(m*10000)/100; }
+// letra de desconto do produto (LETRA_GM do estoque), ao lado do preço de tabela
+function prLetra(){ var l = PR.est && PR.est.letra; return l ? ' <span class="pr-letra" title="Letra de desconto do produto">Letra '+escapeHtml(l)+'</span>' : ''; }
 // desconto sobre a tabela: preço = tabela × (1 − desconto), em centavos
 function prPrecoDesc(tab){ return tab > 0 && PR.val!=null ? Math.round(tab*(1 - PR.val/100)*100)/100 : null; }
 function prPreco(c, m){ if(!(c > 0) || m==null) return null; var d = 1 - prCarga() - m/100; if(d <= 0.0001) return null; return Math.ceil(c/d*100 - 1e-6)/100; }
@@ -5136,7 +5139,7 @@ function prAbrir(pid){
     document.getElementById('prLimpar').hidden = false; document.getElementById('prLista').innerHTML = '';
     if(document.activeElement===document.getElementById('prPn')) document.getElementById('prPn').blur();   // próximo clique seleciona tudo para digitar outro
     var L = {}, tab = null; (d.lojas||[]).forEach(function(x){ var u = +x[2]||0, e = +x[1]||0, t = +x[3]||0; if(t > 0 && (tab===null || t > tab)) tab = t; if(u > 0 || e > 0 || t > 0) L[x[0]] = {u:u > 0 ? u : null, est:e, t:t > 0 ? t : null}; });
-    PR.est = {lojas:L, clsf:d.clsf, tab:tab};
+    PR.est = {lojas:L, clsf:d.clsf, tab:tab, letra:d.letra || null};
     var al = d.impostos; PR.tx = al ? {pis:+al[0]||0, cofins:+al[1]||0, icms:+al[2]||0, cod:d.clsf} : null; PR.ded = 0;
     if(d.orcamento) PR.orc = true;
     if(PR.orc){ prOrcamento(); return; }
@@ -5221,7 +5224,7 @@ function prCalcular(digitando){
     var inviavel = PR.modo==='margem' && mg!=null && preco==null;
     h += '<div class="pr-cards">'+
       '<div class="pr-card"><div class="l">Custo usado</div><div class="v">'+ccMoney(c.v)+'</div><div class="s">'+escapeHtml(c.de)+'</div></div>'+
-      (PR.est.tab ? '<div class="pr-card"><div class="l">Preço de tabela</div><div class="v">'+ccMoney(PR.est.tab)+'</div><div class="s">margem na tabela '+prPct(prMargem(c.v, PR.est.tab))+(preco ? ' · simulado '+(preco >= PR.est.tab ? '+' : '')+prPct((preco/PR.est.tab-1)*100)+' vs. tabela' : '')+'</div></div>' : '')+
+      (PR.est.tab ? '<div class="pr-card"><div class="l">Preço de tabela</div><div class="v">'+ccMoney(PR.est.tab)+prLetra()+'</div><div class="s">margem na tabela '+prPct(prMargem(c.v, PR.est.tab))+(preco ? ' · simulado '+(preco >= PR.est.tab ? '+' : '')+prPct((preco/PR.est.tab-1)*100)+' vs. tabela' : '')+'</div></div>' : '')+
       '<div class="pr-card"><div class="l">Impostos no preço</div><div class="v">'+prPct(carga*100)+'</div><div class="s">'+(preco ? ccMoney(preco*carga)+' · ' : '')+impTxt+'</div></div>'+
       '<div class="pr-card'+(PR.modo!=='preco'?' dest':'')+'"><div class="l">Preço de venda</div><div class="v">'+(inviavel ? '—' : ccMoney(preco))+'</div><div class="s">'+(inviavel ? 'Margem impossível com esses impostos' : PR.modo==='desc' && !PR.est.tab ? 'Produto sem preço de tabela' : PR.modo==='desc' && preco ? prPct(PR.val)+' abaixo da tabela'+(preco && c.v ? ' · markup '+prFmt(preco/c.v, 2)+'x' : '') : (preco && c.v ? 'markup '+prFmt(preco/c.v, 2)+'x sobre o custo' : ''))+'</div></div>'+
       '<div class="pr-card'+(PR.modo!=='margem'?' dest':'')+'"><div class="l">Margem bruta</div><div class="v" style="'+corM+'">'+prPct(mg)+'</div><div class="s">(preço − impostos − custo) ÷ preço</div></div>'+
@@ -5238,7 +5241,8 @@ function prCopiaLigar(res){
     var v = cd.querySelector('.v'); if(!v || v.textContent.trim()==='—') return;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'pr-copy'; b.title = 'Copiar '+cd.querySelector('.l').textContent.toLowerCase(); b.setAttribute('aria-label', b.title);
     b.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-    b.setAttribute('data-copiar', v.textContent.replace(/R\$\s*/, '').trim());
+    var vc = v.cloneNode(true); Array.prototype.forEach.call(vc.querySelectorAll('.pr-letra'), function(x){ x.remove(); });   // a letra não vai junto ao copiar
+    b.setAttribute('data-copiar', vc.textContent.replace(/R\$\s*/, '').trim());
     cd.appendChild(b);
   });
   if(!res.dataset.cp){ res.dataset.cp = '1';
@@ -5284,7 +5288,7 @@ function prOrcamento(){
   var tMin = tabs.length ? Math.min.apply(null, tabs) : null, tMax = tabs.length ? Math.max.apply(null, tabs) : null;
   var h = '<div class="pr-cab"><b>'+escapeHtml(x.pn||'')+'</b><span>'+escapeHtml(prNome(x))+'</span></div>' +
     '<div class="pr-cards pr-orc-cards">' +
-      '<div class="pr-card"><div class="l">Preço de tabela</div><div class="v">'+(tMax ? ccMoney(tMax) : '—')+'</div><div class="s">'+(!tMax ? 'sem preço de tabela na última carga' : (tMin < tMax ? 'varia entre as lojas: de '+ccMoney(tMin)+' a '+ccMoney(tMax) : 'igual em todas as lojas com preço'))+'</div></div>' +
+      '<div class="pr-card"><div class="l">Preço de tabela</div><div class="v">'+(tMax ? ccMoney(tMax)+prLetra() : '—')+'</div><div class="s">'+(!tMax ? 'sem preço de tabela na última carga' : (tMin < tMax ? 'varia entre as lojas: de '+ccMoney(tMin)+' a '+ccMoney(tMax) : 'igual em todas as lojas com preço'))+'</div></div>' +
       '<div id="prOrcRes" style="display:contents"></div>' +
       '<div class="pr-card"><div class="l">Saldo total</div><div class="v">'+prFmt(sal, 0)+'</div><div class="s">'+comSaldo+' de '+nomes.length+' loja'+(nomes.length===1?'':'s')+' com saldo</div></div>' +
     '</div>';
