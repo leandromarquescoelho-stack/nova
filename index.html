@@ -4581,7 +4581,15 @@ function monthLabel(d){ return ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago',
    PERÍODO -> ÍNDICES
    ============================================================ */
 var TODAY_IDX = N_DAYS-1;
+// período travado no cadastro (últimos N meses): o banco já limita as vendas; aqui o painel fica preso ao mesmo intervalo
+function perTrava(){ var p = CURRENT_PROFILE; return p && p.role!=='bi' && +p.meses_max > 0 ? +p.meses_max : 0; }
+function perTravaIni(){
+  var mt = perTrava(); if(!mt) return 0;
+  var lim = new Date(); lim.setHours(0,0,0,0); lim.setMonth(lim.getMonth()-mt);
+  var s = 0; while(s < TODAY_IDX && DAYS[s] < lim) s++; return s;
+}
 function periodRange(key){
+  if(perTrava()) return {start:perTravaIni(), end:TODAY_IDX, prevStart:0, prevEnd:-1};
   var end = TODAY_IDX, start, prevEnd, prevStart;
   switch(key){
     case 'hoje': start=end; break;
@@ -17406,8 +17414,12 @@ function syncPeriodChips(){
     de.min = ate.min = isoDia(DAYS[0]); de.max = ate.max = isoDia(DAYS[N_DAYS-1]);
     de.value = isoDia(DAYS[pr.start]); ate.value = isoDia(DAYS[pr.end]);
   }
-  var info = document.getElementById('perInfo');
-  if(info){
+  var info = document.getElementById('perInfo'), mt = perTrava();
+  ['periodChips','periodSelect'].forEach(function(id){ var el = document.getElementById(id); if(el) el.style.display = mt ? 'none' : ''; });
+  var fdt = document.querySelector('.frp-datas'); if(fdt) fdt.style.display = mt ? 'none' : '';
+  if(info && mt){
+    info.innerHTML = '<b>Período definido pelo administrador: últimos '+mt+(mt>1?' meses':' mês')+'</b><br>'+fmtDateFull(DAYS[pr.start])+' a '+fmtDateFull(DAYS[pr.end])+'<br><span style="color:var(--text-muted)">Dados até '+fmtDateFull(DAYS[N_DAYS-1])+'</span>';
+  } else if(info){
     var n = pr.end-pr.start+1;
     info.innerHTML = '<b>'+fmtDateFull(DAYS[pr.start])+'</b> a <b>'+fmtDateFull(DAYS[pr.end])+'</b> · '+n+(n>1?' dias corridos':' dia')+'<br>' +
       (pr.prevEnd>=0 ? 'Comparado com '+fmtDateFull(DAYS[pr.prevStart])+' a '+fmtDateFull(DAYS[pr.prevEnd]) : 'Sem período anterior para comparar') +
@@ -17717,6 +17729,7 @@ function abasPayload(role, ab){
 var ROLE_COR = {bi:'linear-gradient(135deg,#22d3ee,#3b82f6)', diretoria:'linear-gradient(135deg,#a78bfa,#6366f1)', gerencia:'linear-gradient(135deg,#fab219,#d9772e)', vendedor:'linear-gradient(135deg,#1fc46a,#1fb08a)'};
 var USERS_CACHE = [], USERS_TEM_ABAS = false, USERS_TEM_ESCOPO = false, USERS_FILTRO = 'todos';
 // equipes de venda (aba vendedores do arquivo infobi); nulo no perfil = todas
+var USERS_TEM_MESES = false;
 var EQUIPES = [], USERS_TEM_EQUIPES = false, USERS_TEM_IA = false, USERS_TEM_PARES = false;
 function equipesDoPerfil(p){ var e = listaPerfil(p.equipes); return e.length ? e : EQUIPES.slice(); }
 function equipesChips(sel, disabled){
@@ -17822,6 +17835,7 @@ function userCard(p){
       '<label>Papel<select class="u-role"'+(ehEu?' disabled title="Você não pode mudar o próprio papel"':'')+'>'+roleOpts+'</select></label>' +
       (USERS_TEM_ESCOPO ? '' : '<label class="u-loja-w">Loja<select class="u-loja">'+lojaOptions(p.loja)+'</select></label>') +
       '<label class="u-vend-w">Vendedor nos dados<input type="text" class="u-vendedor" list="uVendList" value="'+escapeHtml(p.vendedor_nome||'')+'" placeholder="comece a digitar"></label>' +
+      (USERS_TEM_MESES ? '<label title="Trava o período de vendas que o usuário enxerga. O banco aplica o limite; o perfil BI nunca é travado.">Período visível<select class="u-meses"'+(p.role==='bi'?' disabled':'')+'>'+[0,1,3,6,12,24].map(function(n){ return '<option value="'+n+'"'+((+p.meses_max||0)===n?' selected':'')+'>'+(n ? 'Últimos '+n+(n>1?' meses':' mês') : 'Livre (sem trava)')+'</option>'; }).join('')+'</select></label>' : '') +
     '</div>' +
     (USERS_TEM_ABAS ? '<div class="u-abas-label">Guias liberadas</div><div class="u-abas" data-grp="abas">'+abasChips(abas, p.role==='bi')+'</div>' +
       '<div class="u-abas-label">Abas liberadas em cada guia</div>'+subChipsHtml(p, p.role==='bi')+'<div class="u-subs" style="margin-top:8px">'+visChipsHtml(p, p.role==='bi')+'</div>' : '') +
@@ -17846,6 +17860,7 @@ function userResumo(p){
   if(p.role==='vendedor' && p.vendedor_nome) partes.push(escapeHtml(p.vendedor_nome));
   if(USERS_TEM_ESCOPO) partes.push(nLj===1 ? escapeHtml(lojasDoPerfil(p)[0]||'1 loja') : nLj+' lojas', nCn+' canais');
   if(USERS_TEM_ABAS) partes.push(nAb+' guias');
+  if(USERS_TEM_MESES && !bi && +p.meses_max > 0) partes.push('últimos '+p.meses_max+' meses');
   if(USERS_TEM_PARES && p.role==='vendedor' && p.pares_modo) partes.push(p.pares_modo==='grupo' ? 'pares: grupo' : 'pares: '+listaPerfil(p.pares_equipes).join(', '));
   if(USERS_TEM_IA) partes.push(iaDoPerfil(p) ? '<b style="color:var(--accent)">✦ IA</b>' : 'sem IA');
   return '<div class="u-card u-mini '+(st.c==='pend'?'pend':(st.c==='off'?'off':''))+'" data-id="'+p.id+'" tabindex="0" role="button" title="Clique para abrir o cadastro">' +
@@ -17918,6 +17933,7 @@ async function salvarCard(card, liberar){
     vendedor_nome: role==='vendedor' ? (card.querySelector('.u-vendedor').value.trim() || null) : null
   };
   if(act) payload.active = liberar ? true : act.checked;
+  var mEl = card.querySelector('.u-meses'); if(mEl && USERS_TEM_MESES && !(CURRENT_PROFILE && CURRENT_PROFILE.id===id)) payload.meses_max = role==='bi' ? null : (+mEl.value || null);
   var iaEl = card.querySelector('.u-ia'); if(iaEl && USERS_TEM_IA && !(CURRENT_PROFILE && CURRENT_PROFILE.id===id)) payload.ia = role==='bi' ? true : iaEl.checked;
   if(USERS_TEM_ESCOPO){
     var esc = escopoPayload(role, grpSel(card,'lojas'), grpSel(card,'canais'));
@@ -17990,6 +18006,7 @@ async function renderUsersAdmin(){
   USERS_TEM_ESCOPO = USERS_CACHE.some(function(p){ return Object.prototype.hasOwnProperty.call(p, 'lojas') && Object.prototype.hasOwnProperty.call(p, 'canais'); });
   USERS_TEM_PARES = USERS_CACHE.some(function(p){ return Object.prototype.hasOwnProperty.call(p, 'pares_modo'); });
   USERS_TEM_IA = USERS_CACHE.some(function(p){ return Object.prototype.hasOwnProperty.call(p, 'ia'); });
+  USERS_TEM_MESES = USERS_CACHE.some(function(p){ return Object.prototype.hasOwnProperty.call(p, 'meses_max'); });
   USERS_TEM_EQUIPES = USERS_CACHE.some(function(p){ return Object.prototype.hasOwnProperty.call(p, 'equipes'); });
   if(USERS_TEM_EQUIPES && !EQUIPES.length){ try{ EQUIPES = (await window.__NC_rpc('bi_equipes')) || []; } catch(e){ EQUIPES = []; } }
   var uiEq = document.getElementById('uiEquipes');
