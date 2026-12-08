@@ -12408,12 +12408,15 @@ function exportarDisponiveis(){
   var a = cliArgs({disp:true, ordem:'f12', limite:50000}); delete a.o.termo;
   // zona da capital de cada cliente (banco sem a função: a região sai só pela cidade)
   var zP = rpcMemo('bi_cliente_zonas', {}).catch(function(){ return []; });
-  Promise.all([rpcMemo('bi_clientes', a), carregarXlsx().catch(function(){ return null; }), zP]).then(function(r){
-    var dl = ((r[0]||{}).linhas||[]).map(cliLinhaObj), X = r[1], zon = {};
+  // outra unidade da mesma rede (raiz do CNPJ) comprando nos últimos 60 dias (banco sem a função: coluna vazia)
+  var rP = rpcMemo('bi_rede_comprando', {}).catch(function(){ return []; });
+  Promise.all([rpcMemo('bi_clientes', a), carregarXlsx().catch(function(){ return null; }), zP, rP]).then(function(r){
+    var dl = ((r[0]||{}).linhas||[]).map(cliLinhaObj), X = r[1], zon = {}, rede = {};
     (r[2]||[]).forEach(function(z){ zon[z[0]] = dimNome('zona', z[1]); });
-    var cab = ['Código','Razão social','Cidade','Região','Tipo de cliente','Grupo','Pessoa','Último responsável','Equipe','Faturamento 12 meses','Média mensal','Margem %','Última compra','Dias sem compra','Dias com compra (12m)'];
-    var dados = dl.map(function(c){ var z = zon[c.id]; return [c.cod, c.razao, c.cidade, regiaoCidadeDim(c.cidade, z && z!=='N/D' ? z : null), c.tipo, c.grupo, c.pessoa, c.resp, c.equipe, Math.round(c.f12*100)/100, Math.round(c.med*100)/100, c.mg, cliData(c.ult), c.dias, c.ncomp]; });
-    baixarPlanilha(X, 'clientes_disponiveis_'+isoDia(DAYS[N_DAYS-1]), 'Disponíveis', cab, dados, [10,42,22,18,18,18,16,26,14,16,14,10,14,14,14]);
+    (r[3]||[]).forEach(function(x){ rede[x[0]] = x[1]+' · '+(x[2]||'')+' (comprou em '+cliData(x[3])+(x[4] > 1 ? '; '+x[4]+' unidades da rede comprando' : '')+')'; });
+    var cab = ['Código','Razão social','Cidade','Região','Tipo de cliente','Grupo','Pessoa','Último responsável','Equipe','Faturamento 12 meses','Média mensal','Margem %','Última compra','Dias sem compra','Dias com compra (12m)','Rede comprando'];
+    var dados = dl.map(function(c){ var z = zon[c.id]; return [c.cod, c.razao, c.cidade, regiaoCidadeDim(c.cidade, z && z!=='N/D' ? z : null), c.tipo, c.grupo, c.pessoa, c.resp, c.equipe, Math.round(c.f12*100)/100, Math.round(c.med*100)/100, c.mg, cliData(c.ult), c.dias, c.ncomp, rede[c.id] || '']; });
+    baixarPlanilha(X, 'clientes_disponiveis_'+isoDia(DAYS[N_DAYS-1]), 'Disponíveis', cab, dados, [10,42,22,18,18,18,16,26,14,16,14,10,14,14,14,60]);
     toast(fmtUn(dl.length)+' clientes exportados.');
   }).catch(function(){ toast('Não foi possível exportar agora. Tente de novo.'); })
     .then(function(){ bt.disabled = false; });
