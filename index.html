@@ -10573,7 +10573,7 @@ function tabPerTxt(){
   var pp = document.getElementById('tabPerP'); if(pp){ pp.hidden = TAB_PER.k!=='pers'; document.getElementById('tabPerN').value = TAB_PER.n; document.getElementById('tabPerU').value = TAB_PER.u; }
   var md = tabPerModo(), d = function(x){ return fmtDateFull(x).slice(0,6)+fmtDateFull(x).slice(8); };
   var all = {ini:DAYS[0], fim:DAYS[N_DAYS-1]};
-  if(FZ){ el.innerHTML = 'Tabela congelada: os números são os do momento em que foi congelada.'; return; }
+  if(FZ){ el.innerHTML = 'Tabela congelada em <b>'+fzQuando()+'</b>: os números são os desse momento.'; return; }
   el.innerHTML = TAB_PER.k==='painel'
     ? 'Vendas e faturamento de <b>'+d(md.ini)+' a '+d(md.fim)+'</b> ('+md.dias+' dias, o período do painel) &middot; reposição pela média mensal de todo o histórico ('+d(all.ini)+' a '+d(all.fim)+')'
     : (TAB_PER.k==='tudo' ? 'Vendas, faturamento e média da reposição de <b>todo o histórico</b> ('+d(all.ini)+' a '+d(all.fim)+')'
@@ -10652,7 +10652,7 @@ function tcFixa(){ var th = document.querySelector('#productsTable thead th.tc-c
 
 /* congelar a tabela: guarda as linhas do momento (no navegador, IndexedDB) e a tabela passa a usar só elas até descongelar */
 var FZ = null;
-function fzQuando(){ var d = new Date(FZ.em); return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' às '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function fzQuando(){ var d = new Date(FZ.em); return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()+' às '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function fzDb(fn){
   try{
     var rq = indexedDB.open('nc_reposicao', 1);
@@ -10663,7 +10663,7 @@ function fzDb(fn){
 function fzUi(){
   var b = document.getElementById('fzBtn'); if(!b) return;
   b.classList.toggle('on', !!FZ);
-  b.innerHTML = FZ ? '&#10052; Congelado · Descongelar' : '&#10052; Congelar';
+  b.innerHTML = FZ ? '&#10052; Congelado em '+fzQuando()+' · Descongelar' : '&#10052; Congelar';
   document.getElementById('tabModo').classList.toggle('trava', !!FZ);
   document.getElementById('tabModo').title = FZ ? 'Descongele para trocar entre Por produto e Por loja' : 'Por produto: uma linha por produto, com a quantidade de lojas · Por loja: o produto repetido em cada loja, com o nome da loja';
 }
@@ -10675,7 +10675,7 @@ function fzAlternar(){
   if(TAB_LOJA.on && !TAB_LOJA.rows){ toast('Espere os números de cada loja carregarem para congelar.'); return; }
   FZ = {em: Date.now(), loja: TAB_LOJA.on, rows: tabBase(true)};
   var copia = FZ; fzDb(function(st){ st.put(copia, 'atual'); });
-  fzUi(); renderTable(); toast('Tabela congelada com '+fmtUn(FZ.rows.length)+' linha(s). Ela não muda até você descongelar, mesmo recarregando a página.');
+  fzUi(); renderTable(); toast('Tabela congelada em '+fzQuando()+' com '+fmtUn(FZ.rows.length)+' linha(s). Ela não muda até você descongelar, mesmo recarregando a página.');
 }
 function fzCarregar(){
   fzDb(function(st){ var g = st.get('atual'); g.onsuccess = function(){ var v = g.result; if(v && Array.isArray(v.rows)){ FZ = v; TAB_LOJA.on = !!v.loja; fzUi(); renderTable(); } }; });
