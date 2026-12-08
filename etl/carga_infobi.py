@@ -110,6 +110,11 @@ def ler_abas(nome, buf, spec):
     # histórico mensal resumido (aba "his", últimos 60 meses): entra mesmo sem estar no mapa do banco
     if 'his' not in nomes and normaliza('his') in existentes:
         nomes['his'] = existentes[normaliza('his')]
+    # eventos que afetam a venda (aba "eventos": DATE_EVENT e EVENT): entra mesmo sem estar no mapa do banco
+    if 'eventos' not in nomes:
+        ev = next((existentes[k] for k in existentes if k in ('EVENTOS', 'EVENTO', 'EVENTS', 'EVENT')), None)
+        if ev:
+            nomes['eventos'] = ev
     lidas = pd.read_excel(buf, sheet_name=list(nomes.values()), engine=engine)
     out = {}
     for papel, a in nomes.items():
@@ -122,6 +127,16 @@ def ler_abas(nome, buf, spec):
                 continue
             out['his'] = df.rename(columns={c: normaliza(c).lower() for c in df.columns})[HIS_COLS]
             log(f'his: {len(out["his"])} linhas lidas')
+            continue
+        if papel == 'eventos' and papel not in abas:
+            cols = {normaliza(c): c for c in df.columns}
+            cd = next((cols[k] for k in ('DATE_EVENT', 'DATA', 'DATA_EVENTO', 'DATE') if k in cols), None)
+            ce = next((cols[k] for k in ('EVENT', 'EVENTO', 'DESCRICAO', 'DESCRIÇÃO') if k in cols), None)
+            if not cd or not ce:
+                log('AVISO eventos: sem as colunas DATE_EVENT e EVENT; aba ignorada nesta carga')
+                continue
+            out['eventos'] = df[[cd, ce]].set_axis(['dia', 'evento'], axis=1)
+            log(f'eventos: {len(out["eventos"])} linhas lidas')
             continue
         # colunas opcionais que mudam entre versões do arquivo: entram só se existirem
         colunas = {k: c for k, c in abas[papel]['colunas'].items()
@@ -515,6 +530,17 @@ def gravar_his(cur, h):
     log(f'histórico mensal: {len(t)} linhas, {t["comp"].min()} a {t["comp"].max()}')
 
 
+def gravar_eventos(cur, ev):
+    """Aba eventos: data e descrição do evento que afetou a venda. Troca a tabela inteira."""
+    t = pd.DataFrame({'dia': datas(ev['dia']), 'evento': texto(ev['evento'])}).dropna()
+    t['evento'] = t['evento'].str.slice(0, 200)
+    t = t.drop_duplicates(['dia', 'evento']).sort_values('dia')
+    t['dia'] = t['dia'].dt.strftime('%Y-%m-%d')
+    cur.execute('delete from public.bi_evento')
+    copiar(cur, 'bi_evento', t)
+    log(f'eventos: {len(t)} gravados')
+
+
 def gravar_estoque(cur, est):
     """Troca o estoque gravando só o que mudou (loja x produto): apaga o que saiu, atualiza o que mudou e insere o novo.
     Com loja x produto repetido no arquivo, volta para a troca inteira."""
@@ -779,6 +805,15 @@ def gravar_infobi(conn, dfs, regras, loja_info_atual, arq):
                 gravar_his(cur, dfs['his'])
             else:
                 log('AVISO his: banco sem a tabela bi_venda_mes ou sem permissão; histórico mensal fica para a próxima carga')
+
+        # eventos (aba opcional): troca inteira, quando o arquivo e o banco têm
+        if 'eventos' in dfs:
+            cur.execute("""select to_regclass('public.bi_evento') is not null
+                              and has_table_privilege('public.bi_evento', 'insert, delete')""")
+            if cur.fetchone()[0]:
+                gravar_eventos(cur, dfs['eventos'])
+            else:
+                log('AVISO eventos: banco sem a tabela bi_evento ou sem permissão; eventos ficam para a próxima carga')
 
         # metas (lojas e vendedores) e maratona, quando o arquivo e o banco têm
         if trocar_estoque:
