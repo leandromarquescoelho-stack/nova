@@ -8568,6 +8568,7 @@ var RL_MODELOS = [
   {nome:'Crescer: mix de categorias por canal (% do canal)', cfg:{x:'categoria', s:'canal', y:['fat~pct'], tipo:'col', lim:15}},
   {nome:'Crescer: marcas, faturamento × margem (o que empurrar)', cfg:{x:'marca', s:null, y:['fat','margem','clientes'], tipo:'disp', limD:100, log:true}}
 ];
+var RL_TODOS = 5000, RL_TODOS_GRAF = 50;   // "Todos": a tabela traz tudo (até 5.000); o gráfico mostra só os 50 maiores para continuar legível
 var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, limD:50, log:false, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
 try{ RL.tabela = localStorage.getItem('nc_rel_det')==='1'; }catch(e){}
 try{ var rlIni = JSON.parse(localStorage.getItem('nc_rel_atual') || 'null'); if(rlIni && rlIni.x) rlAplicarCfg(rlIni, true); }catch(e){}
@@ -8577,7 +8578,7 @@ function rlAplicarCfg(c, semDesenhar){
   RL.x = ok(c.x) ? c.x : null; RL.s = ok(c.s) && c.s!==RL.x ? c.s : null;
   RL.y = (Array.isArray(c.y) ? c.y : []).filter(function(m){ return RL_MED[m]; }).slice(0, 3);
   RL.tipo = RL_TIPOS.some(function(t){ return t.k===c.tipo; }) ? c.tipo : 'col';
-  RL.lim = [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.limD = [20,30,50,100,200,300].indexOf(+c.limD)>=0 ? +c.limD : 50; RL.log = !!c.log; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.rot = !!c.rot; RL.fil = !!c.fil; RL.oculto = {};
+  RL.lim = c.lim===0 ? 0 : [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.limD = [20,30,50,100,200,300].indexOf(+c.limD)>=0 ? +c.limD : 50; RL.log = !!c.log; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.rot = !!c.rot; RL.fil = !!c.fil; RL.oculto = {};
   if(c.f && typeof c.f==='object'){ RL.f = {}; RL.fl = {}; Object.keys(c.f).forEach(function(k){ if((RL_DIM[k] || k==='dow') && Array.isArray(c.f[k])){ RL.f[k] = c.f[k].map(String); RL.fl[k] = (c.fl && c.fl[k]) || {}; } }); }
   if(c.pp && /^(30d|mes|mesant|3m|6m|12m|ano|topo|custom)$/.test(c.pp.k)) RL.pp = Object.assign({}, c.pp);
   if(!semDesenhar) renderRelatorio();
@@ -8785,7 +8786,7 @@ function renderRelatorio(){
   if(!RL.x || !RL.y.length){ RL.d = null; desenharRelatorio(); return; }
   var per = rlPeriodo();
   var cont = RL.y.some(function(m){ return RL_MED[m].cont; });
-  var cfg = {x:RL.x, s:RL.s, lim:RL.tipo==='disp' ? RL.limD : RL.lim, slim:8}; if(rlDow().length) cfg.dow = rlDow();
+  var cfg = {x:RL.x, s:RL.s, lim:RL.tipo==='disp' ? RL.limD : (RL.lim || RL_TODOS), slim:8}; if(rlDow().length) cfg.dow = rlDow();
   if(RL.fil && (RL.x==='cliente' || RL.s==='cliente')) cfg.filiais = true;
   if(RL.y.some(function(m){ return RL_MED[rlBase(m)].cesta; })) cfg.cesta = true;
   if(RL.y.some(function(m){ return RL_MED[rlBase(m)].est; })) cfg.estoque = true;
@@ -8845,7 +8846,7 @@ function rlMontarConfig(){
   document.getElementById('rlOpc').innerHTML =
     (catX && RL.tipo==='disp' ? '<select data-rl-limd class="rl-sel" title="Quantos itens viram pontos (os maiores em faturamento)" aria-label="Quantos pontos">'+[20,30,50,100,200,300].map(function(n){ return '<option value="'+n+'"'+(RL.limD===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select>' +
             '<label class="rl-tg" title="Escala logarítmica (não vale para percentuais): separa os itens pequenos quando poucos são muito maiores que o resto"><input type="checkbox" data-rl-log'+(RL.log?' checked':'')+'> Escala log</label>' : '') +
-    (catX && RL.tipo!=='disp' ? '<select data-rl-lim class="rl-sel" title="Quantos itens mostrar" aria-label="Quantos itens mostrar">'+[10,15,20,30,50].map(function(n){ return '<option value="'+n+'"'+(RL.lim===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select>' +
+    (catX && RL.tipo!=='disp' ? '<select data-rl-lim class="rl-sel" title="Quantos itens mostrar" aria-label="Quantos itens mostrar">'+[10,15,20,30,50,0].map(function(n){ return '<option value="'+n+'"'+(RL.lim===n?' selected':'')+'>'+(n ? n+' maiores' : 'Todos')+'</option>'; }).join('')+'</select>' +
             '<select data-rl-ord class="rl-sel" title="Ordem do eixo" aria-label="Ordem do eixo"><option value="valor"'+(RL.ord==='valor'?' selected':'')+'>Por valor</option><option value="nome"'+(RL.ord==='nome'?' selected':'')+'>Por nome</option></select>' +
             '<label class="rl-tg" title="Soma de todos os itens fora dos maiores. Na rosca entra sempre, para fechar 100%"><input type="checkbox" data-rl-outros'+(RL.outros?' checked':'')+'> Outros</label>' : '') +
     '<label class="rl-tg" title="Mostra o valor em cada coluna, barra ou ponto"><input type="checkbox" data-rl-rot'+(RL.rot?' checked':'')+'> Rótulos</label>' +
@@ -8969,9 +8970,15 @@ function desenharRelatorio(){
       Dg = Object.assign({}, D, {xs:D.xs.slice(0, -1), rot:D.rot.slice(0, -1)});
       vis = vis.map(function(s){ return Object.assign({}, s, {v:s.v.slice(0, -1)}); });
     }
-    RL.Dv = RL.tipo==='rosca' ? D : Dg;
+    var corte = !RL.lim && RL.tipo!=='disp' && RL.x && !rlEhTempo(RL.x) && Dg.xs.length > RL_TODOS_GRAF;
+    if(corte){
+      Dg = Object.assign({}, Dg, {xs:Dg.xs.slice(0, RL_TODOS_GRAF), rot:Dg.rot.slice(0, RL_TODOS_GRAF)});
+      vis = vis.map(function(s){ return Object.assign({}, s, {v:s.v.slice(0, RL_TODOS_GRAF)}); });
+      html += '<p class="note-muted" style="margin:0 0 8px; font-size:11.5px;">Todos: '+fmtUn(D.xs.length)+' itens. O gráfico mostra os '+RL_TODOS_GRAF+' maiores; a tabela em Detalhes e o CSV trazem todos.'+(D.xs.length >= RL_TODOS ? ' Limite de '+fmtUn(RL_TODOS)+' itens.' : '')+'</p>';
+    }
+    RL.Dv = RL.tipo==='rosca' && !corte ? D : Dg;
     if(RL.tipo==='disp') html += rlDispersao(Dg, w);
-    else html += (RL.tipo==='rosca' ? rlRosca(D, w) : (RL.tipo==='barh' ? rlBarras(Dg, vis, w) : rlCartesiano(Dg, vis, w))) + (RL.tipo==='rosca' ? '' : leg);
+    else html += (RL.tipo==='rosca' ? rlRosca(corte ? Dg : D, w) : (RL.tipo==='barh' ? rlBarras(Dg, vis, w) : rlCartesiano(Dg, vis, w))) + (RL.tipo==='rosca' ? '' : leg);
   }
   if(RL.tipo==='tabela') html += rlTabela(D);
   else html += '<details class="rl-det"'+(RL.tabela ? ' open' : '')+'><summary><span class="rl-det-ic">&#9656;</span>Detalhes <small>valores em tabela</small></summary>'+rlTabela(D)+'</details>';
