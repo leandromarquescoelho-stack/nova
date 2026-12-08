@@ -3852,6 +3852,12 @@ body.cx-on{overflow:hidden;}
       </div>
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-head">
+          <div><h2>Eventos que afetaram a venda</h2><div class="psub">Aba "eventos" do arquivo (data e evento) &middot; impacto = venda do dia vs. o normal para o mesmo dia da semana nas 4 semanas antes e depois, sem outros eventos e feriados &middot; esses dias saem da base dos pesos da projeção</div></div>
+        </div>
+        <div id="duEvBody"><p class="note-muted status-txt">Carregando eventos…</p></div>
+      </div>
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
           <div><h2>Quanto vende cada tipo de dia</h2><div class="psub">Média de faturamento por dia em toda a base, com os filtros aplicados &middot; lojas físicas = todos os canais menos e-commerce</div></div>
         </div>
         <div id="duTipoBody"></div>
@@ -6747,6 +6753,18 @@ function diasUteisLoja(loja, d1, d2){
 function lojasDoMunicipio(c){ return Object.keys(LOJA_MUNICIPIO).filter(function(l){ return LOJA_MUNICIPIO[l]===c; }); }
 
 var DU_ANO = null, DU_SEQ = 0;
+// eventos que afetaram a venda (aba eventos do arquivo): {'2026-12-07': ['QUEDA DE ENERGIA ...']}
+var EV_MAPA = null, EV_PR = null;
+function eventosCarregar(){
+  if(EV_PR) return EV_PR;
+  EV_PR = rpcMemo('bi_eventos', {}).then(function(r){
+    var m = {}; (r||[]).forEach(function(x){ var k = String(x[0]).slice(0,10); (m[k] = m[k] || []).push(String(x[1]||'')); });
+    return (EV_MAPA = m);
+  }).catch(function(){ return (EV_MAPA = {}); });   // banco sem a tabela: segue sem eventos
+  return EV_PR;
+}
+// dia com evento que distorce a venda de um dia comum (feriados, Carnaval e vésperas já têm classe própria)
+function diaComEvento(d, k){ return !!(EV_MAPA && EV_MAPA[isoDia(d)] && (k==='util' || k==='sab' || k==='dom')); }
 function renderDiasUteis(){
   var box = document.getElementById('duMesBody'); if(!box) return;
   renderDuPeso(); carregarPesos();
@@ -6797,6 +6815,31 @@ function renderDiasUteis(){
   renderDuVendas();
 }
 
+// impacto de cada evento: venda do dia vs. média do mesmo dia da semana (mesma classe) nas 4 semanas antes e depois
+function renderDuEventos(sFis, sOn, classe){
+  var box = document.getElementById('duEvBody'); if(!box) return;
+  var ks = Object.keys(EV_MAPA||{}).sort().reverse();
+  if(!ks.length){ box.innerHTML = '<p class="note-muted">Nenhum evento cadastrado. Inclua no arquivo uma aba "eventos" com as colunas DATE_EVENT e EVENT.</p>'; return; }
+  var i0 = isoDia(DAYS[0]), i1 = isoDia(DAYS[N_DAYS-1]);
+  function tot(iso){ return (sFis[iso]||0) + (sOn[iso]||0); }
+  var linhas = ks.map(function(k){
+    var p = k.split('-'), d = new Date(+p[0], +p[1]-1, +p[2]), c = classe(d), v = null, base = null;
+    if(k>=i0 && k<=i1){
+      v = tot(k); var soma = 0, n = 0;
+      [-28,-21,-14,-7,7,14,21,28].forEach(function(o){
+        var d2 = new Date(d.getFullYear(), d.getMonth(), d.getDate()+o), k2 = isoDia(d2);
+        if(k2<i0 || k2>i1 || EV_MAPA[k2] || classe(d2)!==c) return;
+        soma += tot(k2); n++;
+      });
+      base = n ? soma/n : null;
+    }
+    var imp = v!==null && base ? v/base-1 : null, cor = imp===null ? '' : (imp < -0.1 ? 'var(--critical)' : (imp > 0.1 ? 'var(--good)' : ''));
+    return '<tr><td class="mono">'+p[2]+'/'+p[1]+'/'+p[0]+'</td><td>'+DIA_SEMANA[d.getDay()]+'</td><td>'+EV_MAPA[k].map(escapeHtml).join('<br>')+'</td>'+
+      '<td class="mono">'+(v===null ? '<span class="note-muted">fora da base</span>' : fmtMoney(v))+'</td><td class="mono">'+(base ? fmtMoney(base) : '–')+'</td>'+
+      '<td class="mono"'+(cor ? ' style="color:'+cor+'"' : '')+'><b>'+(imp===null ? '–' : (imp>=0 ? '+' : '')+Math.round(imp*100)+'%')+'</b></td></tr>';
+  });
+  box.innerHTML = '<div class="table-scroll scroll-limit"><table class="data-table du-tab"><thead><tr><th>Data</th><th>Dia</th><th>Evento</th><th>Venda do dia</th><th>Normal para o dia</th><th>Impacto</th></tr></thead><tbody>'+linhas.join('')+'</tbody></table></div>';
+}
 // venda real por tipo de dia e por dia útil (base inteira, com os filtros aplicados)
 function renderDuVendas(){
   var tb = document.getElementById('duTipoBody'), mb = document.getElementById('duLojaBody');
@@ -6807,7 +6850,7 @@ function renderDuVendas(){
   function comCanais(ids){ var g = JSON.parse(JSON.stringify(f)); g.canal = ids.length ? ids.slice().sort(function(a,b){ return a-b; }) : [-1]; return g; }
   var fFis = comCanais(base.filter(function(i){ return i!==idOn; })), fOn = comCanais(base.filter(function(i){ return i===idOn; }));
   tb.innerHTML = '<p class="note-muted status-txt">Carregando vendas por dia…</p>';
-  Promise.all([rpcMemo('bi_painel', {f:fFis, per:{}, parte:'a'}), rpcMemo('bi_painel', {f:fOn, per:{}, parte:'a'})]).then(function(r){
+  Promise.all([rpcMemo('bi_painel', {f:fFis, per:{}, parte:'a'}), rpcMemo('bi_painel', {f:fOn, per:{}, parte:'a'}), eventosCarregar()]).then(function(r){
     if(seq!==DU_SEQ) return;
     function serie(v){ var s = {}; ((v && v.d)||[]).forEach(function(x){ s[String(x[0]).slice(0,10)] = c2(x[1]); }); return s; }
     var sFis = serie(r[0]), sOn = serie(r[1]);
@@ -6826,7 +6869,8 @@ function renderDuVendas(){
     var CL = [['util','Dia útil (seg a sex)'],['sab','Sábado'],['dom','Domingo'],['fer','Feriado nacional ou estadual em dia de semana'],
       ['mun','Feriado municipal em dia de semana (só parte das lojas fecha)'],['carn','Carnaval (segunda e terça)'],['cinz','Quarta-feira de Cinzas'],['vesp','Vésperas de Natal e Ano Novo em dia de semana']];
     var acc = {}; CL.forEach(function(c){ acc[c[0]] = {n:0, fis:0, on:0}; });
-    DAYS.forEach(function(d){ var k = classe(d), iso = isoDia(d); acc[k].n++; acc[k].fis += sFis[iso]||0; acc[k].on += sOn[iso]||0; });
+    DAYS.forEach(function(d){ var k = classe(d), iso = isoDia(d); if(diaComEvento(d, k)) return; acc[k].n++; acc[k].fis += sFis[iso]||0; acc[k].on += sOn[iso]||0; });
+    renderDuEventos(sFis, sOn, classe);
     var bFis = acc.util.n ? acc.util.fis/acc.util.n : 0, bOn = acc.util.n ? acc.util.on/acc.util.n : 0;
     function pct(v, b){ return b>0 ? Math.round(v/b*100)+'%' : '–'; }
     tb.innerHTML = '<div class="table-scroll"><table class="data-table du-tab"><thead><tr><th>Tipo de dia</th><th>Dias na base</th><th>Lojas físicas · média/dia</th><th>% de um dia útil</th><th>E-commerce · média/dia</th><th>% de um dia útil</th></tr></thead><tbody>' +
@@ -6891,14 +6935,16 @@ function carregarPesos(){
   PESOS_PR = Promise.all([
     fis.length ? rpcMemo('bi_painel', {f:{canal:fis}, per:{}, parte:'a'}) : null,
     idOn!==undefined ? rpcMemo('bi_painel', {f:{canal:[idOn]}, per:{}, parte:'a'}) : null,
-    projCfgCarregar()
+    projCfgCarregar(), eventosCarregar()
   ]).then(function(r){
     function calc(v){
       if(!v) return null;
       var s = {}; (v.d||[]).forEach(function(x){ s[String(x[0]).slice(0,10)] = c2(x[1]); });
       var acc = {};
       for(var i=Math.max(0, ini-365); i<ini; i++){
-        var k = classeDia(DAYS[i], null, true), a = acc[k] = acc[k] || {n:0, v:0};
+        var k = classeDia(DAYS[i], null, true);
+        if(diaComEvento(DAYS[i], k)) continue;   // falha de sistema, Black Friday etc. não entram na média do tipo de dia
+        var a = acc[k] = acc[k] || {n:0, v:0};
         a.n++; a.v += s[isoDia(DAYS[i])]||0;
       }
       var base = acc.util && acc.util.n ? acc.util.v/acc.util.n : 0;
