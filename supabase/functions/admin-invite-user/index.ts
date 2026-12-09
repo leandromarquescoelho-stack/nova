@@ -43,6 +43,22 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const { email, role, vendedor_nome, loja, full_name, senha } = body ?? {};
 
+    // Resetar senha (só BI): senha padrão = data de hoje (São Paulo) em AAAAMMDD + "nova", ex.: 20261209nova
+    if (body?.acao === "resetar_senha") {
+      const uid = String(body.user_id ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(uid)) {
+        return withCors(new Response(JSON.stringify({ error: "usuário inválido" }), { status: 400 }));
+      }
+      const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      const padrao = hoje.replace(/-/g, "") + "nova";
+      const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+      const { error: rErr } = await admin.auth.admin.updateUserById(uid, { password: padrao });
+      if (rErr) {
+        return withCors(new Response(JSON.stringify({ error: rErr.message }), { status: 400 }));
+      }
+      return withCors(new Response(JSON.stringify({ ok: true, senha: padrao }), { headers: { "Content-Type": "application/json" } }));
+    }
+
     if (!email || !role) {
       return withCors(new Response(JSON.stringify({ error: "email e role são obrigatórios" }), { status: 400 }));
     }

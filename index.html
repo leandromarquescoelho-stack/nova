@@ -18140,10 +18140,12 @@ function userCard(p){
       (USERS_TEM_IA ? '<label class="u-switch" title="'+(p.role==='bi' ? 'O perfil BI sempre tem acesso à IA' : 'Libera o botão Pergunte aos dados para este usuário')+'"><input type="checkbox" class="u-ia" '+(iaDoPerfil(p)?'checked':'')+(p.role==='bi'?' disabled':'')+'><i></i>IA</label>' : '') +
       (st.c==='pend' ? '<button class="tbtn primary u-liberar" type="button">Liberar acesso</button>' : '') +
       '<button class="tbtn u-save" type="button">Salvar</button>' +
+      (ehEu ? '' : '<button class="tbtn u-reset" type="button" title="Troca a senha deste usuário pela senha padrão: data de hoje (AAAAMMDD) + nova, ex.: '+senhaPadraoHoje()+'">Resetar senha</button>') +
       (ehEu ? '' : '<button class="tbtn u-del" type="button" title="Apaga o login e o cadastro. Para só bloquear, desmarque Acesso e salve." style="color:var(--critical)">Excluir usuário</button>') +
       '<span class="u-msg"></span></div>' +
   '</div>';
 }
+function senhaPadraoHoje(){ var d = new Date(new Date().toLocaleString('en-US', {timeZone:'America/Sao_Paulo'})); return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'nova'; }
 function userResumo(p){
   var st = statusUser(p), ehEu = CURRENT_PROFILE && CURRENT_PROFILE.id===p.id;
   var bi = p.role==='bi';
@@ -18182,6 +18184,21 @@ function abrirUserPop(id){
   card.querySelector('.u-role').addEventListener('change', function(){ ajustaEscopo(card); });
   card.querySelector('.u-save').addEventListener('click', function(){ salvarCard(card, false); });
   var lib = card.querySelector('.u-liberar'); if(lib) lib.addEventListener('click', function(){ salvarCard(card, true); });
+  var rs = card.querySelector('.u-reset'); if(rs) rs.addEventListener('click', async function(){
+    var msg = card.querySelector('.u-msg');
+    if(rs.getAttribute('data-ok')!=='1'){ rs.setAttribute('data-ok', '1'); rs.textContent = 'Confirmar reset'; setTimeout(function(){ rs.removeAttribute('data-ok'); rs.textContent = 'Resetar senha'; }, 5000); return; }
+    rs.removeAttribute('data-ok'); rs.textContent = 'Resetar senha'; rs.disabled = true; msg.style.color = 'var(--status-txt)'; msg.textContent = 'Resetando…';
+    try{
+      var sess = await supa.auth.getSession(), token = sess && sess.data && sess.data.session && sess.data.session.access_token;
+      if(!token){ rs.disabled = false; msg.textContent = 'Sessão expirada, faça login novamente.'; return; }
+      var resp = await fetch(SUPABASE_URL + '/functions/v1/admin-invite-user', {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer '+token},
+        body: JSON.stringify({acao:'resetar_senha', user_id: card.getAttribute('data-id')})});
+      var json = await resp.json().catch(function(){ return {}; });
+      rs.disabled = false;
+      if(!resp.ok || !json.senha){ msg.style.color = 'var(--critical)'; msg.textContent = /obrigat/.test(json.error||'') ? 'Falta publicar a nova versão da função admin-invite-user no Supabase.' : (json.error || 'Não foi possível resetar a senha.'); return; }
+      msg.style.color = 'var(--positive, #34d399)'; msg.textContent = 'Senha resetada para '+json.senha+'. Passe à pessoa.';
+    }catch(e){ rs.disabled = false; msg.style.color = 'var(--critical)'; msg.textContent = 'Erro ao resetar: '+(e && e.message || e); }
+  });
   var del = card.querySelector('.u-del'); if(del) del.addEventListener('click', function(){
     var msg = card.querySelector('.u-msg');
     if(del.getAttribute('data-ok')!=='1'){ del.setAttribute('data-ok', '1'); del.textContent = 'Confirmar exclusão'; setTimeout(function(){ del.removeAttribute('data-ok'); del.textContent = 'Excluir usuário'; }, 5000); return; }
