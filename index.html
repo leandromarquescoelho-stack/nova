@@ -13414,8 +13414,12 @@ function vpSpark(vals, o){
   vals.forEach(function(v, i){ var bh = Math.max(v > 0 ? 1 : 0, v/mx*(H-2)); var on = o.dest===undefined ? i===n-1 : (Array.isArray(o.dest) ? o.dest.indexOf(i)>=0 : i===o.dest);
     h += '<rect x="'+(i*bw+bw*0.14).toFixed(2)+'" y="'+(H-bh).toFixed(2)+'" width="'+(bw*0.72).toFixed(2)+'" height="'+bh.toFixed(2)+'" rx="0.6" fill="'+(o.cor||'var(--vh-c)')+'" opacity="'+(on ? 1 : 0.35)+'"/>'; });
   if(o.meta) h += '<line x1="0" x2="'+W+'" y1="'+(H-o.meta/mx*(H-2)).toFixed(2)+'" y2="'+(H-o.meta/mx*(H-2)).toFixed(2)+'" stroke="var(--text)" stroke-width="0.8" stroke-dasharray="2 1.5" vector-effect="non-scaling-stroke" opacity=".7"/>';
+  // eventos do arquivo (aba eventos): faixinha laranja no topo da coluna e o evento na dica
+  if(EV_MAPA===null) eventosCarregar().then(function(){ if(EV_MAPA && Object.keys(EV_MAPA).length && vhAtivo() && VH.modo==='painel') vhPainel(); });
+  var evs = vals.map(function(v, i){ var k = vpDiaIso(i); return k && EV_MAPA && EV_MAPA[k] ? EV_MAPA[k] : null; });
+  evs.forEach(function(e, i){ if(e) h += '<rect x="'+(i*bw+bw*0.05).toFixed(2)+'" y="0" width="'+(bw*0.9).toFixed(2)+'" height="3" fill="#f59e0b"/>'; });
   // dica ao passar o mouse: uma faixa invisível por coluna (altura toda), com o dia e o valor
-  vals.forEach(function(v, i){ h += '<rect class="vp-hit" x="'+(i*bw).toFixed(2)+'" y="0" width="'+bw.toFixed(2)+'" height="'+H+'" fill="transparent" data-tip="'+escapeHtml(vpTipDia(i, o.rot)+' · '+fmtMoney(v)+(o.meta ? ' · meta do dia '+fmtMoney(o.meta) : ''))+'"/>'; });
+  vals.forEach(function(v, i){ h += '<rect class="vp-hit" x="'+(i*bw).toFixed(2)+'" y="0" width="'+bw.toFixed(2)+'" height="'+H+'" fill="transparent" data-tip="'+escapeHtml(vpTipDia(i, o.rot)+' · '+fmtMoney(v)+(o.meta ? ' · meta do dia '+fmtMoney(o.meta) : '')+(evs[i] ? ' · ⚑ '+evs[i].join(' · ⚑ ') : ''))+'"/>'; });
   return h+'</svg>';
 }
 // minigráfico do acumulado no mês: linha real até hoje, tracejado da tendência até o fim do mês e a linha da meta
@@ -13443,6 +13447,7 @@ function vpSpark(vals, o){
   }, {passive:true});
   document.addEventListener('mouseleave', function(){ if(tip) tip.hidden = true; });
 })();
+function vpDiaIso(i){ var S = VH.sum; return S && S.dD ? isoDia(new Date(S.dD.getFullYear(), S.dD.getMonth(), i+1, 12)) : null; }
 // rótulo do dia de uma coluna dos minigráficos do mês (índice 0 = dia 1 do mês do painel)
 function vpTipDia(i, rot){
   var S = VH.sum, d = S && S.dD ? new Date(S.dD.getFullYear(), S.dD.getMonth(), i+1, 12) : null;
