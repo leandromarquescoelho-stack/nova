@@ -6622,7 +6622,7 @@ function copiarCard(btn, alvo, nome){
     return pr.then(function(blob){ baixarBlob(blob, nome || nomeArquivoCard(panel)); toast('Imagem do card baixada.'); fim(true); });
   }).catch(function(){ fim(false); toast('Não foi possível gerar a imagem deste card.'); });
 }
-// Produtos: ao entrar na quantidade de reposição o código do produto é copiado; ao sair a área de transferência é limpa
+// Produtos: com o mouse sobre a linha (ou a última clicada), a tecla Home copia o código do produto
 var PROD_SEL = null;
 function prodSel(tr){ if(PROD_SEL && PROD_SEL!==tr) PROD_SEL.classList.remove('prod-sel'); PROD_SEL = tr; if(tr) tr.classList.add('prod-sel'); }
 function copiarCodigo(td){
@@ -6630,20 +6630,6 @@ function copiarCodigo(td){
   function ok(){ toast('Código copiado: '+t); td.classList.add('cp-ok'); setTimeout(function(){ td.classList.remove('cp-ok'); }, 900); }
   function velho(){ var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); var r = false; try{ r = document.execCommand('copy'); }catch(e){} a.remove(); r ? ok() : toast('Não foi possível copiar.'); }
   if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, velho); else velho();
-}
-// cópia automática (sem aviso, só o destaque na célula); token evita que uma limpeza atrasada apague a cópia seguinte
-var CP_AUTO = 0;
-function copiaAuto(td){
-  var t = td ? td.textContent.trim() : ''; if(!t || !(navigator.clipboard && window.isSecureContext)) return;
-  var meu = ++CP_AUTO;
-  navigator.clipboard.writeText(t).then(function(){ if(meu!==CP_AUTO) return; td.classList.add('cp-ok'); setTimeout(function(){ td.classList.remove('cp-ok'); }, 700); }, function(){});
-}
-function limpaCopiaAuto(){
-  var meu = ++CP_AUTO;
-  setTimeout(function(){
-    if(meu!==CP_AUTO) return;   // já entrou em outra quantidade: ela copiou o código dela
-    if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText('').catch(function(){});
-  }, 150);
 }
 function iniciarCopiaCards(){
   Array.prototype.forEach.call(document.querySelectorAll('.panel > .panel-head'), function(head){
@@ -17237,14 +17223,12 @@ function bindEvents(){
     var tr = ev.target.closest('tr[data-id]'); if(!tr) return;
     prodSel(tr); openDrawer(tr.getAttribute('data-id'), tr.getAttribute('data-loja'));
   });
-  // linha selecionada em Produtos: clique (ou cursor na quantidade) seleciona; setas ↑/↓ andam pelas linhas (e viram a página);
-  // entrar na quantidade de reposição copia o código; sair dela limpa a área de transferência
+  // linha selecionada em Produtos: clique (ou cursor na quantidade) seleciona; setas ↑/↓ andam pelas linhas (e viram a página); Home copia o código
   (function(){
     var tb = document.getElementById('productsTbody'), sobre = null;
     tb.addEventListener('mouseover', function(ev){ sobre = ev.target.closest('tr[data-id]'); });
     tb.addEventListener('mouseleave', function(){ sobre = null; });
-    tb.addEventListener('focusin', function(ev){ var t = ev.target.closest('tr[data-id]'); if(t) prodSel(t); if(t && ev.target.classList.contains('rp-in')) copiaAuto(t.querySelector('td.tc-codigo')); });
-    tb.addEventListener('focusout', function(ev){ if(ev.target.classList && ev.target.classList.contains('rp-in')) limpaCopiaAuto(); });
+    tb.addEventListener('focusin', function(ev){ var t = ev.target.closest('tr[data-id]'); if(t) prodSel(t); });
     function vivo(t){ return t && tb.contains(t) ? t : null; }
     function digitandoFora(){ var a = document.activeElement; return a && !tb.contains(a) && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); }
     function mover(tr, foco){
@@ -17254,6 +17238,11 @@ function bindEvents(){
     }
     document.addEventListener('keydown', function(ev){
       if(ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey || !tb.offsetParent) return;   // só com a tabela de Produtos visível
+      if(ev.key==='Home'){
+        var a = document.activeElement, tr = vivo(PROD_SEL) || (a && tb.contains(a) ? a.closest('tr[data-id]') : null) || vivo(sobre);
+        if(!tr || (digitandoFora() && !vivo(sobre))) return;
+        ev.preventDefault(); copiarCodigo(tr.querySelector('td.tc-codigo')); return;
+      }
       if(ev.key!=='ArrowDown' && ev.key!=='ArrowUp') return;
       if(digitandoFora()) return;
       var desce = ev.key==='ArrowDown', foco = document.activeElement && tb.contains(document.activeElement) && document.activeElement.classList.contains('rp-in');
