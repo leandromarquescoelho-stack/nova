@@ -10794,7 +10794,7 @@ function rpLigar(){
     var tr = e.target.closest('tr[data-id]'), td = e.target.closest('td'); if(!tr) return;
     RP_VOLTA = td.getAttribute('data-rp');
     e.target.blur();
-    openDrawer(tr.getAttribute('data-id'));
+    openDrawer(tr.getAttribute('data-id'), tr.getAttribute('data-loja'));
   });
   document.addEventListener('keydown', function(e){
     if(e.key!=='F4' || !document.getElementById('drawer').classList.contains('open')) return;
@@ -11125,7 +11125,7 @@ function renderTable(){
     tbody.innerHTML = '<tr><td colspan="14" style="text-align:center; color:var(--text-muted); padding:26px;">Nenhum produto encontrado para os filtros e busca atuais.</td></tr>';
   } else {
     tbody.innerHTML = pageRows.map(function(r){
-      return '<tr data-id="'+r.id+'"'+(TSEL[rpChave(r)]?' class="tsel-on"':'')+'>' +
+      return '<tr data-id="'+r.id+'"'+(TAB_LOJA.on && r.loja ? ' data-loja="'+escapeHtml(r.loja)+'"' : '')+(TSEL[rpChave(r)]?' class="tsel-on"':'')+'>' +
         '<td class="mono tc-codigo"><input type="checkbox" class="tsel" data-k="'+escapeHtml(rpChave(r))+'"'+(TSEL[rpChave(r)]?' checked':'')+' aria-label="Selecionar linha">'+r.codigo+'</td>' +
         '<td class="prodcell tc-nome">'+r.nome+'</td>' +
         '<td class="tc-loja"'+(r.lojaTit && r.lojaTit!==r.loja ? ' title="'+escapeHtml(r.lojaTit)+'"' : '')+'>'+escapeHtml(r.loja)+'</td>' +
@@ -11163,12 +11163,15 @@ function renderTable(){
 /* ============================================================
    DRAWER (drill-down)
    ============================================================ */
-function openDrawer(productId){
-  var p = PRODUCTS.filter(function(x){return x.id===productId;})[0] || BASE_PRODUCTS.filter(function(x){return x.id===productId;})[0] || EST_BASE.filter(function(x){return x.id===productId;})[0];
+// loja: tabela Por loja -> estoque, vendas e histórico só daquela loja (não do grupo)
+function openDrawer(productId, loja){
+  var pl = loja && TAB_LOJA.on && TAB_LOJA.rows ? TAB_LOJA.rows.filter(function(x){ return x.id===productId && x.loja===loja; })[0] : null;
+  if(!pl) loja = null;
+  var p = pl || PRODUCTS.filter(function(x){return x.id===productId;})[0] || BASE_PRODUCTS.filter(function(x){return x.id===productId;})[0] || EST_BASE.filter(function(x){return x.id===productId;})[0];
   if(!p) return;
   drawerAtual = p.id;
   document.getElementById('drawerCode').textContent = p.codigo;
-  document.getElementById('drawerName').textContent = p.nome;
+  document.getElementById('drawerName').textContent = p.nome+(loja ? ' · '+loja : '');
   drawerFoto(p.codigo, p.categoria);
   document.getElementById('drawerTags').innerHTML = [['marca',p.marca],['categoria',p.categoria],['subcategoria',p.subcategoria],['modelo',p.modelo],['linha',p.linha],['classificacao',p.classificacao]]
     .filter(function(t){ return t[1] && t[1]!=='N/D'; })
@@ -11187,13 +11190,15 @@ function openDrawer(productId){
     ['Preço médio', p.precoUnit>0 ? fmtMoney2(p.precoUnit) : '—'],
     ['Estoque a custo', fmtMoney(p.estCusto)],
     ['Sem movimentação', p.diasSemGiro===null || p.diasSemGiro===undefined ? '—' : p.diasSemGiro+' dias'],
-    ['Loja com mais estoque', p.regiao || '—']
+    loja ? ['Loja', escapeHtml(loja)+' <small style="font-size:11px; font-weight:500; color:var(--text-muted)">(só esta loja)</small>'] : ['Loja com mais estoque', p.regiao || '—']
   ].map(function(pair){ return '<div class="dstat"><div class="dl">'+pair[0]+'</div><div class="dv">'+pair[1]+'</div></div>'; }).join('');
 
   // série diária exata do produto no recorte atual (busca ao abrir)
   document.getElementById('drawerSpark').innerHTML = '<p class="note-muted status-txt">Carregando vendas…</p>';
   document.getElementById('drawerSales').innerHTML = ''; document.getElementById('drawerPrices').innerHTML = '';
-  rpcMemo('bi_produto_serie', {f: painelFiltros(null), produto: p.pid}).then(function(serie){
+  var fSerie = painelFiltros(null);
+  if(loja){ var lid = (DIMI.loja||{})[loja]; if(lid!==undefined) fSerie.loja = [lid]; }
+  rpcMemo('bi_produto_serie', {f: fSerie, produto: p.pid}).then(function(serie){
     if(drawerAtual!==p.id) return;
     var df = new Array(N_DAYS).fill(0), mf = ZERO_M.slice(), mq = ZERO_M.slice();
     (serie||[]).forEach(function(r){ var i = DIA_IDX[r[0]]; if(i===undefined) return; df[i] += c2(r[1]); mf[monthIndexOfDay[i]] += c2(r[1]); mq[monthIndexOfDay[i]] += n0(r[2]); });
@@ -17216,7 +17221,7 @@ function bindEvents(){
   document.getElementById('productsTbody').addEventListener('click', function(ev){
     if(ev.target.closest('td.rp') || ev.target.closest('.tsel')) return;
     var tr = ev.target.closest('tr[data-id]'); if(!tr) return;
-    prodSel(tr); openDrawer(tr.getAttribute('data-id'));
+    prodSel(tr); openDrawer(tr.getAttribute('data-id'), tr.getAttribute('data-loja'));
   });
   // linha selecionada em Produtos: clique (ou cursor na quantidade) seleciona; setas ↑/↓ andam pelas linhas (e viram a página); Home copia o código
   (function(){
@@ -17229,7 +17234,7 @@ function bindEvents(){
     function mover(tr, foco){
       prodSel(tr); tr.scrollIntoView({block:'nearest'});
       if(foco){ var i = tr.querySelector('.rp-in'); if(i){ i.focus(); i.select(); } }
-      if(document.getElementById('drawer').classList.contains('open')) openDrawer(tr.getAttribute('data-id'));
+      if(document.getElementById('drawer').classList.contains('open')) openDrawer(tr.getAttribute('data-id'), tr.getAttribute('data-loja'));
     }
     document.addEventListener('keydown', function(ev){
       if(ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey || !tb.offsetParent) return;   // só com a tabela de Produtos visível
