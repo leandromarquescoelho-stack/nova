@@ -11163,10 +11163,23 @@ function renderTable(){
 /* ============================================================
    DRAWER (drill-down)
    ============================================================ */
-// loja: tabela Por loja -> estoque, vendas e histórico só daquela loja (não do grupo)
+// loja: tabela Por loja -> estoque, vendas e histórico só daquela loja (não do grupo).
+// Com a tabela congelada (ou antes de as linhas por loja carregarem) monta o produto da loja na hora, com a mesma consulta da tabela
 function openDrawer(productId, loja){
-  var pl = loja && TAB_LOJA.on && TAB_LOJA.rows ? TAB_LOJA.rows.filter(function(x){ return x.id===productId && x.loja===loja; })[0] : null;
-  if(!pl) loja = null;
+  productId = String(productId);
+  var pl = loja && TAB_LOJA.rows ? TAB_LOJA.rows.filter(function(x){ return x.id===productId && x.loja===loja; })[0] : null;
+  var lid = loja ? (DIMI.loja||{})[loja] : undefined;
+  if(loja && !pl && lid!==undefined){
+    var per = tabPerCustom() ? tabPerModo().per : painelPeriodo(), lset = {}; lset[loja] = true;
+    var monta = function(r){ var q = novoProduto(+productId, r || null, lset); q.loja = loja; openDrawer0(productId, loja, q); };
+    rpcMemo('bi_painel', {f:{loja:[+lid]}, per:per, parte:'b'}).then(function(b){
+      monta(((b && b.p)||[]).filter(function(x){ return String(x[0])===productId; })[0]);
+    }).catch(function(){ monta(null); });
+    return;
+  }
+  openDrawer0(productId, pl ? loja : null, pl);
+}
+function openDrawer0(productId, loja, pl){
   var p = pl || PRODUCTS.filter(function(x){return x.id===productId;})[0] || BASE_PRODUCTS.filter(function(x){return x.id===productId;})[0] || EST_BASE.filter(function(x){return x.id===productId;})[0];
   if(!p) return;
   drawerAtual = p.id;
