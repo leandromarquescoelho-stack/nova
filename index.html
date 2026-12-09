@@ -213,6 +213,14 @@ body.rl-cheia-on{ overflow:hidden; }
 .rl-tbl th{ position:sticky; top:0; background:var(--surface-2); font-size:11px; color:var(--text-muted); font-weight:700; z-index:1; }
 .rl-tbl .num{ text-align:right; font-family:'JetBrains Mono',monospace; }
 .rl-tbl td:first-child{ max-width:320px; overflow:hidden; text-overflow:ellipsis; }
+.rlf-sec{ margin-bottom:22px; } .rlf-h{ margin:0 0 4px; font-size:14px; letter-spacing:.3px; text-transform:uppercase; color:var(--text); }
+.rlf-ler{ margin:0 0 10px; font-size:12px; color:var(--text-2); } .rlf-ler b{ color:var(--text); }
+.rlf-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:14px; }
+@media (max-width:520px){ .rlf-grid{ grid-template-columns:1fr; } }
+.rlf-tt{ font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:4px; }
+.rlf-tbl th, .rlf-tbl td{ padding:4px 7px; font-size:11.5px; } .rlf-tbl th.rlf-c{ text-align:center; }
+.rlf-tbl td:first-child{ max-width:none; } .rlf-tbl tr.rlf-vz td{ color:var(--text-muted); opacity:.6; }
+.rlf-tbl tfoot td{ font-weight:700; border-top:1px solid var(--border); }
 @media (max-width:720px){ .rl-tbl td:first-child{ max-width:150px; } }
 .rl-tbl tfoot td{ font-weight:800; border-top:1.5px solid var(--border-strong); position:sticky; bottom:0; background:var(--surface-2); }
 .rl-tbl tbody tr:hover td{ background:rgba(34,211,238,.05); }
@@ -8612,21 +8620,23 @@ var RL_MODELOS = [
   {nome:'Crescer: vendedores, notas × ticket (onde vender mais por nota)', cfg:{x:'vendedor', s:null, y:['nfs','ticket','fat'], tipo:'disp', limD:50}},
   {nome:'Crescer: cidades, clientes × compra por cliente (penetração)', cfg:{x:'cidade', s:null, y:['clientes','fat~cliente','fat'], tipo:'disp', limD:100}},
   {nome:'Crescer: mix de categorias por canal (% do canal)', cfg:{x:'categoria', s:'canal', y:['fat~pct'], tipo:'col', lim:15}},
-  {nome:'Crescer: marcas, faturamento × margem (o que empurrar)', cfg:{x:'marca', s:null, y:['fat','margem','clientes'], tipo:'disp', limD:100, log:true}}
+  {nome:'Crescer: marcas, faturamento × margem (o que empurrar)', cfg:{x:'marca', s:null, y:['fat','margem','clientes'], tipo:'disp', limD:100, log:true}},
+  {nome:'Faixa de consumo por cliente (médias mensais, PJ e PF, por canal)', cfg:{esp:'faixas', x:'mes', s:null, y:['fat'], tipo:'tabela', pp:{k:'4mf'}}}
 ];
 var RL_TODOS = 5000, RL_TODOS_GRAF = 50;   // "Todos": a tabela traz tudo (até 5.000); o gráfico mostra só os 50 maiores para continuar legível
 var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, limD:50, log:false, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
 try{ RL.tabela = localStorage.getItem('nc_rel_det')==='1'; }catch(e){}
 try{ var rlIni = JSON.parse(localStorage.getItem('nc_rel_atual') || 'null'); if(rlIni && rlIni.x) rlAplicarCfg(rlIni, true); }catch(e){}
-function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, limD:RL.limD, log:RL.log, ord:RL.ord, outros:RL.outros, rot:RL.rot, fil:RL.fil, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp)}; }
+function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, limD:RL.limD, log:RL.log, ord:RL.ord, outros:RL.outros, rot:RL.rot, fil:RL.fil, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp), esp:RL.esp||null}; }
 function rlAplicarCfg(c, semDesenhar){
   var ok = function(k){ return !!(RL_TEMPO[k] || RL_DIM[k]); };
+  RL.esp = c.esp==='faixas' ? 'faixas' : null;
   RL.x = ok(c.x) ? c.x : null; RL.s = ok(c.s) && c.s!==RL.x ? c.s : null;
   RL.y = (Array.isArray(c.y) ? c.y : []).filter(function(m){ return RL_MED[m]; }).slice(0, 3);
   RL.tipo = RL_TIPOS.some(function(t){ return t.k===c.tipo; }) ? c.tipo : 'col';
   RL.lim = c.lim===0 ? 0 : [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.limD = [20,30,50,100,200,300].indexOf(+c.limD)>=0 ? +c.limD : 50; RL.log = !!c.log; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.rot = !!c.rot; RL.fil = !!c.fil; RL.oculto = {};
   if(c.f && typeof c.f==='object'){ RL.f = {}; RL.fl = {}; Object.keys(c.f).forEach(function(k){ if((RL_DIM[k] || k==='dow') && Array.isArray(c.f[k])){ RL.f[k] = c.f[k].map(String); RL.fl[k] = (c.fl && c.fl[k]) || {}; } }); }
-  if(c.pp && /^(30d|mes|mesant|3m|6m|12m|ano|topo|custom)$/.test(c.pp.k)) RL.pp = Object.assign({}, c.pp);
+  if(c.pp && /^(30d|mes|mesant|3m|4mf|6m|12m|ano|topo|custom)$/.test(c.pp.k)) RL.pp = Object.assign({}, c.pp);
   if(!semDesenhar) renderRelatorio();
 }
 function rlGuarda(){ try{ localStorage.setItem('nc_rel_atual', JSON.stringify(rlCfg())); }catch(e){} }
@@ -8696,7 +8706,7 @@ function rlChavesTempo(dim, per, tem){
 
 // ---- filtros e período próprios da aba (não usam os filtros gerais do topo)
 var RL_PER = [{k:'30d', t:'Últimos 30 dias'}, {k:'mes', t:'Mês atual'}, {k:'mesant', t:'Mês anterior'}, {k:'3m', t:'Últimos 3 meses'},
-  {k:'6m', t:'Últimos 6 meses'}, {k:'12m', t:'Últimos 12 meses'}, {k:'ano', t:'Ano atual'}, {k:'topo', t:'Igual ao período do topo'}, {k:'custom', t:'Personalizado'}];
+  {k:'4mf', t:'Últimos 4 meses fechados'}, {k:'6m', t:'Últimos 6 meses'}, {k:'12m', t:'Últimos 12 meses'}, {k:'ano', t:'Ano atual'}, {k:'topo', t:'Igual ao período do topo'}, {k:'custom', t:'Personalizado'}];
 function rlPeriodo(){
   var pp = RL.pp || {k:'3m'};
   if(pp.k==='topo'){ var p = painelPeriodo(); return {ini:p.ini, fim:p.fim}; }
@@ -8707,6 +8717,7 @@ function rlPeriodo(){
     case '30d': a.setDate(a.getDate()-29); break;
     case 'mes': a = new Date(f.getFullYear(), f.getMonth(), 1); break;
     case 'mesant': a = new Date(f.getFullYear(), f.getMonth()-1, 1); f = new Date(f.getFullYear(), f.getMonth(), 0); break;
+    case '4mf': a = new Date(f.getFullYear(), f.getMonth()-4, 1); f = new Date(f.getFullYear(), f.getMonth(), 0); break;
     case '6m': a = menosMeses(6); break;
     case '12m': a = menosMeses(12); break;
     case 'ano': a = new Date(f.getFullYear(), 0, 1); break;
@@ -8828,6 +8839,7 @@ function rlStatus(){ var el = document.getElementById('rlStatus'); if(el) el.hid
 function renderRelatorio(){
   var pn = document.querySelector('[data-view-panel="relatorios"]'); if(!pn) return;
   rlMontarCampos(); rlMontarConfig(); rlZonaFiltros(); rlGuarda(); setTimeout(rlAjustaCampos, 0);
+  if(RL.esp==='faixas'){ rlFaixas(); return; }
   var box = document.getElementById('rlGraf');
   if(!RL.x || !RL.y.length){ RL.d = null; desenharRelatorio(); return; }
   var per = rlPeriodo();
@@ -8889,7 +8901,8 @@ function rlMontarConfig(){
   document.getElementById('rlTipos').innerHTML = RL_TIPOS.map(function(t){
     return '<button type="button" data-rl-tipo="'+t.k+'" aria-pressed="'+(RL.tipo===t.k)+'" title="'+t.t+'" aria-label="'+t.t+'"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">'+t.i+'</svg><span>'+t.t+'</span></button>'; }).join('');
   var catX = RL.x && !rlEhTempo(RL.x);
-  document.getElementById('rlOpc').innerHTML =
+  if(RL.esp==='faixas'){ document.getElementById('rlTipos').innerHTML = ''; }
+  document.getElementById('rlOpc').innerHTML = RL.esp==='faixas' ? '<span class="rl-dica">Relatório pronto: usa o período e os filtros desta aba. Para montar outro gráfico, arraste um campo ou escolha outro modelo.</span>' :
     (catX && RL.tipo==='disp' ? '<select data-rl-limd class="rl-sel" title="Quantos itens viram pontos (os maiores em faturamento)" aria-label="Quantos pontos">'+[20,30,50,100,200,300].map(function(n){ return '<option value="'+n+'"'+(RL.limD===n?' selected':'')+'>'+n+' maiores</option>'; }).join('')+'</select>' +
             '<label class="rl-tg" title="Escala logarítmica (não vale para percentuais): separa os itens pequenos quando poucos são muito maiores que o resto"><input type="checkbox" data-rl-log'+(RL.log?' checked':'')+'> Escala log</label>' : '') +
     (catX && RL.tipo!=='disp' ? '<select data-rl-lim class="rl-sel" title="Quantos itens mostrar" aria-label="Quantos itens mostrar">'+[10,15,20,30,50,0].map(function(n){ return '<option value="'+n+'"'+(RL.lim===n?' selected':'')+'>'+(n ? n+' maiores' : 'Todos')+'</option>'; }).join('')+'</select>' +
@@ -8907,7 +8920,7 @@ function rlMontarConfig(){
 }
 // solta um campo numa zona; devolve falso (com aviso) quando o campo não cabe ali
 function rlSoltar(k, tipo, zona, de){
-  RL.salvo = null;
+  RL.salvo = null; RL.esp = null;
   if(zona==='campos'){ if(de) rlTirar(de, k); return; }
   if(zona==='f'){
     if(tipo!=='d'){ toast('Filtros recebem uma dimensão (ex.: Canal, Loja, Marca).'); return; }
@@ -8987,6 +9000,7 @@ function rlMontarDados(){
 }
 
 function desenharRelatorio(){
+  if(RL.esp==='faixas'){ rlFaixasDesenhar(); return; }
   var box = document.getElementById('rlGraf'), tit = document.getElementById('rlTit'), sub = document.getElementById('rlSub'); if(!box) return;
   var per = rlPeriodo(), pt = function(s){ var a = s.split('-'); return a[2]+'/'+a[1]+'/'+a[0]; };
   tit.textContent = RL.x && RL.y.length ? RL.y.map(function(m){ return RL_MED[m].t; }).join(', ')+' por '+rlCampoNome(RL.x).toLowerCase()+(RL.s ? ' e '+rlCampoNome(RL.s).toLowerCase() : '') : 'Monte seu gráfico';
@@ -9286,6 +9300,109 @@ function rlTelaCheia(ligar){
   }catch(e){}
   setTimeout(function(){ rlAjustaCampos(); if(RL.d) desenharRelatorio(); }, 120);
 }
+/* ---- Faixa de consumo por cliente (bi_faixas_consumo): em cada mês, a compra do cliente cai numa faixa de R$;
+   a tela mostra a média mensal de clientes e de vendas por faixa, por canal, em PJ + PF, PJ e PF */
+var RLF = {d:null, chave:null, req:0, erro:null, carregando:false};
+function rlFaixas(){
+  var per = rlPeriodo(), f = rlFiltros(), base = JSON.stringify([f, per]);
+  if(RLF.chave===base && RLF.d){ rlFaixasDesenhar(); return; }
+  var meu = ++RLF.req; RLF.carregando = true; RLF.erro = null; RL.carregando = true; rlFaixasDesenhar(); rlStatus();
+  rpcMemo('bi_faixas_consumo', {f:f, per:per}).then(function(d){
+    if(meu!==RLF.req) return;
+    RLF.d = d; RLF.chave = base; RLF.carregando = false; RL.carregando = false; rlStatus();
+    if(state.currentView==='relatorios') rlFaixasDesenhar();
+  }).catch(function(e){
+    if(meu!==RLF.req) return;
+    RLF.carregando = false; RL.carregando = false; RLF.d = null; RLF.chave = null; rlStatus();
+    var msg = String(e && (e.message||e));
+    RLF.erro = /bi_faixas_consumo|schema cache|does not exist|Could not find/i.test(msg) ? 'A consulta de faixas de consumo ainda não foi liberada no banco. Falta rodar o SQL faixas_consumo.sql.'
+      : (/26 meses/.test(msg) ? 'O período pode ter no máximo 26 meses.' : 'Não foi possível montar o relatório agora. Tente de novo.');
+    if(state.currentView==='relatorios') rlFaixasDesenhar();
+  });
+}
+function rlFxPessoa(id, nm){
+  var n = String((nm||{})[id] || '').trim();
+  if(/^j|jur|^pj/i.test(n)) return 'PJ';
+  if(/^f|f[ií]s|^pf/i.test(n)) return 'PF';
+  return n || 'Não informado';
+}
+// monta as seções: [{cn, nome, tabs:[{nome, l:[{nc, ft}x20]}]}], valores já divididos pelo número de meses
+function rlFxMontar(){
+  var d = RLF.d; if(!d) return null;
+  var m = Math.max(1, +d.meses||1), nf = (d.lims||[]).length + 1, nm = d.nomes || {}, sec = {}, pes = {}, totCn = {};
+  (d.dados||[]).forEach(function(r){
+    var cn = r[0]==null ? 'T' : String(r[0]), pe = String(r[1]), fx = Math.min(nf-1, Math.max(0, +r[2]));
+    sec[cn] = sec[cn] || {}; sec[cn][pe] = sec[cn][pe] || {}; sec[cn][pe][fx] = {nc:(+r[3]||0)/m, ft:(+r[4]||0)/100/m};
+    pes[pe] = 1; if(cn!=='T') totCn[cn] = (totCn[cn]||0) + (+r[4]||0);
+  });
+  var ordP = Object.keys(pes).sort(function(a, b){ var o = {PJ:0, PF:1}, ra = rlFxPessoa(a, nm.pessoa), rb = rlFxPessoa(b, nm.pessoa);
+    return ((ra in o) ? o[ra] : 2) - ((rb in o) ? o[rb] : 2) || ra.localeCompare(rb); });
+  var cns = Object.keys(totCn).sort(function(a, b){ return totCn[b]-totCn[a]; });
+  var lista = (cns.length>1 ? ['T'] : []).concat(cns);
+  return lista.map(function(cn){
+    var s = sec[cn] || {}, linhas = function(ps){ var l = []; for(var i=0;i<nf;i++){ var o = {nc:0, ft:0}; ps.forEach(function(pe){ var c = (s[pe]||{})[i]; if(c){ o.nc += c.nc; o.ft += c.ft; } }); l.push(o); } return l; };
+    var tabs = [{nome:'PJ + PF', l:linhas(ordP)}];
+    if(ordP.length>1) ordP.forEach(function(pe){ if(s[pe]) tabs.push({nome:rlFxPessoa(pe, nm.pessoa), l:linhas([pe])}); });
+    return {cn:cn, nome: cn==='T' ? 'Todos os canais selecionados' : String((nm.canal||{})[cn] || 'Canal '+cn), tabs:tabs};
+  });
+}
+function rlFxFaixa(i){
+  var L = (RLF.d && RLF.d.lims) || [], n = function(v){ return v.toLocaleString('pt-BR'); };
+  return i===0 ? ['0,01', n(L[0])] : i>=L.length ? [n(L[L.length-1])+',01', 'acima'] : [n(L[i-1])+',01', n(L[i])];
+}
+function rlFxNum(v){ return v>0 && v<10 ? v.toLocaleString('pt-BR', {maximumFractionDigits:1}) : Math.round(v).toLocaleString('pt-BR'); }
+function rlFxTabela(t){
+  var tc = 0, tf = 0; t.l.forEach(function(o){ tc += o.nc; tf += o.ft; });
+  var pc = function(v, T){ return T ? rlFmt(v/T*100, 'pct') : '–'; };
+  var rows = t.l.map(function(o, i){ var fx = rlFxFaixa(i), vz = !o.nc;
+    return '<tr'+(vz ? ' class="rlf-vz"' : '')+'><td class="num">'+fx[0]+'</td><td class="num">'+fx[1]+'</td><td class="num">'+(vz ? '–' : rlFxNum(o.nc))+'</td><td class="num">'+(vz ? '' : pc(o.nc, tc))+'</td>' +
+      '<td class="num">'+(vz ? '–' : fmtMoney(o.ft))+'</td><td class="num">'+(vz ? '' : pc(o.ft, tf))+'</td><td class="num">'+(vz ? '–' : fmtMoney(o.ft/o.nc))+'</td></tr>'; }).join('');
+  return '<div class="rlf-t"><div class="rlf-tt">'+escapeHtml(t.nome)+'</div><div class="table-scroll"><table class="rl-tbl rlf-tbl"><thead>' +
+    '<tr><th colspan="2" class="rlf-c">Faixa de consumo (R$/mês)</th><th colspan="2" class="rlf-c">Média de clientes</th><th colspan="3" class="rlf-c">Média de vendas</th></tr>' +
+    '<tr><th class="num">De</th><th class="num">Até</th><th class="num">Qtde</th><th class="num">%</th><th class="num">Vendas</th><th class="num">%</th><th class="num">Ticket</th></tr></thead><tbody>'+rows+'</tbody>' +
+    '<tfoot><tr><td colspan="2">Total</td><td class="num">'+rlFxNum(tc)+'</td><td class="num">'+(tc ? '100%' : '')+'</td><td class="num">'+fmtMoney(tf)+'</td><td class="num">'+(tf ? '100%' : '')+'</td><td class="num">'+(tc ? fmtMoney(tf/tc) : '–')+'</td></tr></tfoot></table></div></div>';
+}
+// leitura rápida: quantos clientes (de cima para baixo nas faixas) fazem metade das vendas, e o peso dos pequenos
+function rlFxLeitura(t){
+  var tc = 0, tf = 0; t.l.forEach(function(o){ tc += o.nc; tf += o.ft; }); if(!tc || !tf) return '';
+  var ac = 0, af = 0, i = t.l.length-1;
+  for(; i>=0; i--){ ac += t.l[i].nc; af += t.l[i].ft; if(af >= tf/2) break; }
+  var de = rlFxFaixa(i)[0], peq = t.l[0].nc + (t.l[1]||{nc:0}).nc, peqF = t.l[0].ft + (t.l[1]||{ft:0}).ft;
+  return '<p class="rlf-ler">Clientes que compram a partir de R$ '+de+' por mês são <b>'+rlFmt(ac/tc*100, 'pct')+'</b> dos clientes e fazem <b>'+rlFmt(af/tf*100, 'pct')+'</b> das vendas. ' +
+    'Os que compram até R$ 1.000 por mês são <b>'+rlFmt(peq/tc*100, 'pct')+'</b> dos clientes e <b>'+rlFmt(peqF/tf*100, 'pct')+'</b> das vendas.</p>';
+}
+function rlFaixasDesenhar(){
+  var box = document.getElementById('rlGraf'), tit = document.getElementById('rlTit'), sub = document.getElementById('rlSub'); if(!box) return;
+  var per = rlPeriodo(), pt = function(s){ var a = s.split('-'); return a[2]+'/'+a[1]+'/'+a[0]; };
+  var fs = Object.keys(RL.f).filter(function(k){ return k!=='dow' && RL.f[k].length; }).map(function(k){ return rlCampoNome(k)+': '+rlFiltroRot(k); });
+  tit.textContent = 'Média de clientes por faixa de consumo';
+  sub.textContent = 'De '+pt(per.ini)+' a '+pt(per.fim)+(RLF.d ? ' · média de '+RLF.d.meses+(RLF.d.meses>1 ? ' meses' : ' mês') : '')+' · '+(fs.length ? fs.join(' · ') : 'sem filtros')+' (filtros próprios desta aba)';
+  document.getElementById('rlCsv').hidden = !RLF.d;
+  box.classList.toggle('carregando', !!RLF.carregando);
+  if(RLF.erro){ box.innerHTML = '<div class="rl-vazio"><span>'+RLF.erro+'</span></div>'; return; }
+  if(RLF.carregando && !RLF.d){ box.innerHTML = '<div class="rl-vazio"></div>'; return; }
+  var S = rlFxMontar();
+  if(!S || !S.length){ box.innerHTML = '<div class="rl-vazio"><span>Sem vendas com estes filtros e período.</span></div>'; return; }
+  var parcial = per.fim >= isoDia(new Date(DAYS[N_DAYS-1])) && RL.pp && RL.pp.k!=='4mf' && RL.pp.k!=='mesant';
+  box.innerHTML = '<p class="note-muted" style="margin:0 0 10px; font-size:11.5px;">Em cada mês, a compra de cada cliente (líquida de devoluções) entra numa faixa; a tabela mostra a média mensal de clientes e de vendas de cada faixa. Ticket = vendas ÷ clientes da faixa.' +
+      (parcial ? ' <b>O período inclui o mês corrente, ainda incompleto: para comparar com o relatório antigo, use "Últimos 4 meses fechados".</b>' : '') + (RL.f.dow && RL.f.dow.length ? ' O filtro de dia da semana não vale aqui.' : '') + '</p>' +
+    S.map(function(s){ return '<div class="rlf-sec"><h3 class="rlf-h">'+escapeHtml(s.nome)+'</h3>'+rlFxLeitura(s.tabs[0])+'<div class="rlf-grid">'+s.tabs.map(rlFxTabela).join('')+'</div></div>'; }).join('');
+}
+function rlFaixasCsv(){
+  var S = rlFxMontar(); if(!S) return;
+  var q = function(s){ s = String(s==null ? '' : s); return /[";\n]/.test(s) ? '"'+s.replace(/"/g, '""')+'"' : s; };
+  var num = function(v){ return String(Math.round(v*100)/100).replace('.', ','); };
+  var linhas = [['Canal','Pessoa','Faixa de (R$/mês)','Faixa até (R$/mês)','Média de clientes','% clientes','Média de vendas (R$)','% vendas','Ticket médio (R$)'].join(';')];
+  S.forEach(function(s){ s.tabs.forEach(function(t){
+    var tc = 0, tf = 0; t.l.forEach(function(o){ tc += o.nc; tf += o.ft; });
+    t.l.forEach(function(o, i){ var fx = rlFxFaixa(i);
+      linhas.push([q(s.nome), q(t.nome), q(fx[0]), q(fx[1]), num(o.nc), tc ? num(o.nc/tc*100) : '', num(o.ft), tf ? num(o.ft/tf*100) : '', o.nc ? num(o.ft/o.nc) : ''].join(';')); });
+    linhas.push([q(s.nome), q(t.nome), 'Total', '', num(tc), '100', num(tf), '100', tc ? num(tf/tc) : ''].join(';'));
+  }); });
+  var blob = new Blob(['﻿'+linhas.join('\r\n')], {type:'text/csv;charset=utf-8'}), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'faixas-de-consumo.csv'; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
 function rlCsv(){
   var D = rlMontarDados(); if(!D) return;
   var d = RL.d, cols = [];
@@ -9331,13 +9448,13 @@ function rlCsv(){
     if(b.hasAttribute('data-rl-ftira')){ var fk = b.getAttribute('data-rl-ftira'), tinha = RL.f[fk] && RL.f[fk].length; delete RL.f[fk]; delete RL.fl[fk]; RL.salvo = null; rlPopFecha(); if(tinha) renderRelatorio(); else { rlZonaFiltros(); rlGuarda(); } return; }
     if(b.hasAttribute('data-rl-tira')){ rlTirar(b.getAttribute('data-rl-tira'), b.getAttribute('data-rl-k')); return; }
     if(b.classList.contains('rl-chip') && !b.hasAttribute('data-rl-de')){ rlAdicionar(b.getAttribute('data-rl-k'), b.getAttribute('data-rl-t')); return; }
-    if(b.hasAttribute('data-rl-tipo')){ var era = RL.tipo; RL.tipo = b.getAttribute('data-rl-tipo'); RL.salvo = null; rlGuarda(); if((era==='disp') !== (RL.tipo==='disp') && RL.x && !rlEhTempo(RL.x)){ renderRelatorio(); return; } rlMontarConfig(); desenharRelatorio(); return; }
+    if(b.hasAttribute('data-rl-tipo')){ if(RL.esp){ RL.esp = null; RL.salvo = null; RL.tipo = b.getAttribute('data-rl-tipo'); renderRelatorio(); return; } var era = RL.tipo; RL.tipo = b.getAttribute('data-rl-tipo'); RL.salvo = null; rlGuarda(); if((era==='disp') !== (RL.tipo==='disp') && RL.x && !rlEhTempo(RL.x)){ renderRelatorio(); return; } rlMontarConfig(); desenharRelatorio(); return; }
     if(b.hasAttribute('data-rl-oc')){ var id = b.getAttribute('data-rl-oc'); if(RL.oculto[id]) delete RL.oculto[id]; else RL.oculto[id] = 1; desenharRelatorio(); return; }
     if(b.hasAttribute('data-rl-troca')){ RL.salvo = null; var t = RL.x; RL.x = RL.s; RL.s = t; RL.oculto = {}; renderRelatorio(); return; }
     if(b.id==='rlApagar'){ var l = rlSalvos(), i = +String(RL.salvo||'').slice(2), nm = (l[i]||{}).nome; if(!nm) return; l.splice(i, 1);
       try{ localStorage.setItem('nc_rel_salvos', JSON.stringify(l)); }catch(x){} RL.salvo = null; rlMontarConfig(); toast('Relatório "'+escapeHtml(nm)+'" apagado.'); return; }
     if(b.id==='rlSalvarAbre'){ var bx = document.getElementById('rlSalvarBox'); bx.hidden = !bx.hidden; if(!bx.hidden){ var nIn = document.getElementById('rlNome'); nIn.value = RL.salvo && RL.salvo.charAt(0)==='s' ? ((rlSalvos()[+RL.salvo.slice(2)]||{}).nome||'') : ''; nIn.focus(); } return; }
-    if(b.id==='rlCsv'){ rlCsv(); return; }
+    if(b.id==='rlCsv'){ if(RL.esp==='faixas') rlFaixasCsv(); else rlCsv(); return; }
     if(b.id==='rlCheia'){ rlTelaCheia(); return; }
     if(b.id==='rlSalvar'){
       if(!RL.x || !RL.y.length){ toast('Monte o gráfico antes de salvar.'); return; }
@@ -9346,7 +9463,7 @@ function rlCsv(){
       try{ localStorage.setItem('nc_rel_salvos', JSON.stringify(lst.slice(0, 30))); toast('Relatório salvo neste navegador.'); }catch(x){ toast('Não foi possível salvar neste navegador.'); }
       inp.value = ''; document.getElementById('rlSalvarBox').hidden = true; RL.salvo = 's:0'; rlMontarConfig(); return;
     }
-    if(b.id==='rlLimpar'){ RL.salvo = null; RL.f = {}; RL.fl = {}; RL.x = null; RL.s = null; RL.y = []; RL.oculto = {}; renderRelatorio(); return; }
+    if(b.id==='rlLimpar'){ RL.esp = null; RL.salvo = null; RL.f = {}; RL.fl = {}; RL.x = null; RL.s = null; RL.y = []; RL.oculto = {}; renderRelatorio(); return; }
   });
   pn.addEventListener('keydown', function(e){
     if(e.key!=='Enter' && e.key!==' ') return; var c = e.target.closest && e.target.closest('.rl-chip'); if(!c || c.hasAttribute('data-rl-de')) return;
