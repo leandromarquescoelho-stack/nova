@@ -4304,15 +4304,10 @@ function novoProduto(id, r, lset){
   };
 }
 // produtos com venda no recorte (qualquer data) + itens em estoque sem venda, quando nenhum filtro exclusivo de venda está ativo
-// estoque segue as lojas: "Loja do estoque" manda; sem ela, o filtro de loja; sem loja, as lojas que vendem nos canais filtrados
-// (estoque não é por canal: com Atacado + E-commerce entra o estoque inteiro das lojas desses canais)
+// estoque segue só as lojas: "Loja do estoque" manda; sem ela, o filtro de loja (tirar a Ipiranga subtrai só a Ipiranga).
+// Canal não mexe no estoque: Atacado, E-commerce ou Oficina mostram o mesmo estoque de todas as lojas
 var EST_AUTO = null;
-function estLojasAuto(base){
-  if(state.estLoja.length || !(state.regiao.length || state.canal.length)) return null;
-  if(state.regiao.length) return state.regiao.slice();
-  var s = {}; (((base||{}).a||{}).r||[]).forEach(function(x){ s[x[1]] = true; });
-  return Object.keys(s).map(function(id){ return dimNome('loja', +id); }).filter(function(n){ return n && n!=='N/D'; }).sort();
-}
+function estLojasAuto(){ return !state.estLoja.length && state.regiao.length ? state.regiao.slice() : null; }
 function estLojasEf(){ return state.estLoja.length ? state.estLoja : (EST_AUTO || []); }
 function estLset(){ var L = estLojasEf(); return L.length ? toSet(L) : null; }
 // filtros enviados ao banco para o estoque: só a loja do estoque (os demais filtros valem para as vendas)
@@ -16060,7 +16055,7 @@ async function renderAll0(refreshing){
     var base = await buscarPainel(fBase, comP);
     if(catPr) await catPr;
     if(seq!==painelSeq) return;
-    EST_AUTO = estLojasAuto(base); fEst = filtrosEstoque();
+    EST_AUTO = estLojasAuto(); fEst = filtrosEstoque();
     // estoque: consulta própria, só com os filtros do bloco Estoque
     var est = await Promise.all([
       rpcMemo('bi_kpis', {f:fEst, per:per}).catch(function(){ return null; }),
