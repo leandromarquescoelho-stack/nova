@@ -3331,7 +3331,7 @@ body.cx-on{overflow:hidden;}
 
       <!-- ============ ESTOQUE ============ -->
       <section class="view-panel" data-view-panel="estoque" style="display:none;">
-      <div class="pl-guias ec-guias" id="esGuias" role="tablist"><button type="button" class="on" data-es="geral" role="tab" aria-selected="true">Visão geral</button><button type="button" data-es="mov" role="tab" aria-selected="false">Movimentação</button><button type="button" data-es="parado" role="tab" aria-selected="false">Estoque parado</button><button type="button" data-es="produtos" role="tab" aria-selected="false">Produtos</button></div>
+      <div class="pl-guias ec-guias" id="esGuias" role="tablist"><button type="button" class="on" data-es="geral" role="tab" aria-selected="true">Visão geral</button><button type="button" data-es="mov" role="tab" aria-selected="false">Movimentação</button><button type="button" data-es="parado" role="tab" aria-selected="false">Estoque parado</button><button type="button" data-es="bloq" role="tab" aria-selected="false">Simulações bloqueados</button><button type="button" data-es="produtos" role="tab" aria-selected="false">Produtos</button></div>
       <div class="es-aba" data-esaba="geral">
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-head">
@@ -3412,6 +3412,15 @@ body.cx-on{overflow:hidden;}
           <div><div class="u-abas-label">Maiores valores parados</div><div class="scroll-limit-sm" id="simTop"></div></div>
         </div>
         <div class="note-muted" id="simNota" style="margin-top:8px;"></div>
+      </div>
+      </div>
+      <div class="es-aba" data-esaba="bloq" hidden>
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <div><h2>Simulações bloqueados</h2><div class="psub">Envie o retorno do pedido da GM (Excel, CSV ou TXT): o painel lê no navegador, separa os itens que não vão vir e baixa um CSV só com eles. Aplicada, a lista tira esses itens da sugestão de reposição.</div></div>
+          <div class="sim-ctl"><button type="button" class="tbtn primary" id="blqArq">Enviar arquivo</button><input type="file" id="blqInp" accept=".xlsx,.xls,.xlsb,.xlsm,.ods,.csv,.txt" hidden></div>
+        </div>
+        <div id="blqBody"></div>
       </div>
       </div>
       <div class="es-aba" data-esaba="produtos" hidden>
@@ -10754,12 +10763,14 @@ var RP_DIAS = (function(){ try{ var v = +localStorage.getItem('nc_rep_dias'); re
 var RP_ED = (function(){ try{ return JSON.parse(localStorage.getItem('nc_rep_ed')||'{}')||{}; }catch(e){ return {}; } })();
 function rpChave(r){ return r.codigo+'|'+(TAB_LOJA.on ? r.loja : ''); }
 // pedido pendente (PEND) conta como estoque a caminho; item bloqueado no sistema (PEND 1000 ou mais em todas as lojas) não tem sugestão
-function rpBase(r){ var m = r.mediaMes||0; if(m<=0 || r.bloq) return 0; return Math.max(0, Math.ceil(m/30*RP_DIAS - Math.max(0, r.estoqueAtual||0) - Math.max(0, r.pend||0))); }
+function rpBase(r){ var m = r.mediaMes||0; if(m<=0 || rBloq(r)) return 0; return Math.max(0, Math.ceil(m/30*RP_DIAS - Math.max(0, r.estoqueAtual||0) - Math.max(0, r.pend||0))); }
 function rpValor(r){ var e = RP_ED[rpChave(r)]; return e!=null ? e : rpBase(r); }
 function rpSalvar(){ try{ localStorage.setItem('nc_rep_ed', JSON.stringify(RP_ED)); localStorage.setItem('nc_rep_dias', String(RP_DIAS)); }catch(e){} }
-function pendTxt(r){ return r.bloq ? '<span class="rp-bloq-c" title="Reposição bloqueada no sistema">Bloqueado</span>' : ((r.pend||0)>0 ? fmtUn(r.pend) : '<span class="tc-zero">—</span>'); }
+function pendTxt(r){ var g = blqDe(r.codigo); if(g && !r.bloq) return '<span class="rp-bloq-c" title="Bloqueio de compra na GM: '+escapeHtml(g)+'">Bloq. GM</span>';
+  return r.bloq ? '<span class="rp-bloq-c" title="Reposição bloqueada no sistema">Bloqueado</span>' : ((r.pend||0)>0 ? fmtUn(r.pend) : '<span class="tc-zero">—</span>'); }
 function rpCob(r){
   if(r.bloq) return '<b class="rp-bloq" title="Reposição bloqueada no sistema (PEND de 1000 ou mais): peça que não se compra mais">bloqueado</b>';
+  var g = blqDe(r.codigo); if(g) return '<b class="rp-bloq" title="Bloqueio de compra na GM (lista de Simulações bloqueados): '+escapeHtml(g)+'">bloqueado GM</b>';
   var pd = (r.pend||0)>0 ? ' · <b class="rp-pend" title="Pedido pendente: já comprado, ainda não chegou (entra no cálculo como estoque)">'+fmtUn(r.pend)+' pend.</b>' : '';
   var bl = r.bloqN ? ' · <span class="rp-bloq" title="Bloqueado no sistema em '+r.bloqN+' loja(s)">'+r.bloqN+' bloq.</span>' : '';
   var m = r.mediaMes||0; if(m<=0) return 'sem venda'+pd+bl; var d = (Math.max(0, r.estoqueAtual||0)+Math.max(0, r.pend||0))/(m/30); return 'cobre '+(d>=999 ? '999+' : Math.round(d))+' d'+pd+bl; }
@@ -10860,6 +10871,111 @@ function csvCompra(){
   }, 400);
 }
 
+/* ---------- Simulações bloqueados: retorno do pedido da GM -> itens que não vão vir (CSV) e fora da reposição ---------- */
+// lista aplicada: banco (bi_bloqueios_gm, vale para todos); sem a função no banco, fica guardada neste navegador
+var BLQ = {mapa:{}, em:null, n:0, pr:null, origem:null, arq:null};
+function blqNorm(pn){ var t = String(pn==null ? '' : pn).trim().toUpperCase(); return /^\d+$/.test(t) ? (t.replace(/^0+/, '') || '0') : t; }
+function blqDe(cod){ return BLQ.n ? (BLQ.mapa[blqNorm(cod)] || null) : null; }
+function rBloq(r){ return !!(r && (r.bloq || blqDe(r.codigo))); }
+function blqAplicarLista(itens, em, origem){
+  BLQ.mapa = {}; (itens||[]).forEach(function(x){ BLQ.mapa[blqNorm(x[0])] = String(x[1]||''); });
+  BLQ.n = Object.keys(BLQ.mapa).length; BLQ.em = em || null; BLQ.origem = origem;
+}
+function blqCarregar(){
+  if(BLQ.pr) return BLQ.pr;
+  BLQ.pr = (window.__NC_rpc ? window.__NC_rpc('bi_bloqueios_gm', {}) : Promise.reject()).then(function(r){
+    blqAplicarLista((r && r.itens) || [], r && r.em, 'banco');
+  }).catch(function(){
+    var v = null; try{ v = JSON.parse(localStorage.getItem('nc_blq_gm')||'null'); }catch(e){}
+    blqAplicarLista(v && v.itens || [], v && v.em, 'local');
+  }).then(function(){ if(BLQ.n && state.currentView==='estoque') renderTable(); });
+  return BLQ.pr;
+}
+// uma linha do retorno -> {pn, motivo} quando o item não vai vir (bloqueio, fora do cadastro ou da organização de vendas)
+function blqLinha(t){
+  t = String(t||'').replace(/\s+/g, ' ').trim(); if(!t) return null;
+  var m = t.match(/(?:Material|material|Peça|peça)\s+([A-Z0-9\-\.\/]+)/); if(!m) return null;
+  var it = (t.match(/Item:?\s*(\d+)/) || [])[1] || '', b;
+  if((b = t.match(/status de bloqueio\s+([A-Z0-9]+)/i))) return {pn:blqNorm(m[1]), motivo:'Status de bloqueio '+b[1].toUpperCase(), item:it, txt:t};
+  if(/não existe no cadastro de material/i.test(t)) return {pn:blqNorm(m[1]), motivo:'Não existe no cadastro da GM', item:it, txt:t};
+  if(/não existe na Organização de Vendas/i.test(t)) return {pn:blqNorm(m[1]), motivo:'Fora da organização de vendas', item:it, txt:t};
+  if(/bloquead[ao] para vendas/i.test(t)) return {pn:blqNorm(m[1]), motivo:'Bloqueada para vendas', item:it, txt:t};
+  return null;   // múltiplo de remessa, lote etc.: o item vem, só com ajuste
+}
+function blqLer(file){
+  var nome = file.name || 'arquivo', ext = nome.split('.').pop().toLowerCase();
+  if(file.size > 15*1024*1024){ toast('Arquivo grande demais (máximo 15 MB).'); return; }
+  function pronto(linhas){
+    var vistos = {}, itens = [], ign = 0;
+    linhas.forEach(function(l){ var o = blqLinha(l); if(!o){ if(String(l||'').trim()) ign++; return; } if(vistos[o.pn]){ if(vistos[o.pn].motivo.indexOf(o.motivo)<0) vistos[o.pn].motivo += ' · '+o.motivo; return; } vistos[o.pn] = o; itens.push(o); });
+    var porPn = {}; Object.keys(PRODINFO).forEach(function(id){ porPn[blqNorm(PRODINFO[id].pn)] = PRODINFO[id]; });
+    itens.forEach(function(o){ var inf = porPn[o.pn]; o.nome = inf ? descSemCod(inf.nome, inf.pn) : ''; o.cad = !!inf; });
+    BLQ.arq = {nome:nome, itens:itens, ign:ign, total:linhas.filter(function(l){ return String(l||'').trim(); }).length};
+    blqRender();
+    toast(itens.length ? fmtUn(itens.length)+' itens bloqueados encontrados.' : 'Nenhum item bloqueado no arquivo.');
+  }
+  if(ext==='csv' || ext==='txt'){
+    var fr = new FileReader(); fr.onload = function(){ pronto(String(fr.result||'').split(/\r?\n/)); }; fr.readAsText(file, 'utf-8'); return;
+  }
+  if(['xlsx','xls','xlsb','xlsm','ods'].indexOf(ext)===-1){ toast('Envie um arquivo Excel (.xlsx, .xls), CSV ou TXT.'); return; }
+  toast('Lendo '+nome+'…');
+  carregarXlsx().then(function(X){
+    var fr = new FileReader();
+    fr.onload = function(){
+      try{
+        var wb = X.read(new Uint8Array(fr.result), {type:'array'}), ws = wb.Sheets[wb.SheetNames[0]];
+        pronto(X.utils.sheet_to_json(ws, {header:1, raw:false, defval:''}).map(function(row){ return (row||[]).join(' '); }));
+      }catch(e){ toast('Não consegui ler o arquivo. Salve como .xlsx ou .csv e tente de novo.'); }
+    };
+    fr.readAsArrayBuffer(file);
+  }).catch(function(){ toast('Não foi possível carregar o leitor de Excel agora. Tente um .csv.'); });
+}
+function blqCsv(){
+  var A = BLQ.arq; if(!A || !A.itens.length) return;
+  var q = function(v){ v = String(v==null ? '' : v); return /[";\r\n]/.test(v) ? '"'+v.replace(/"/g, '""')+'"' : v; };
+  var L = ['Código;Descrição;Motivo;Item do pedido;No cadastro;Mensagem do pedido'].concat(A.itens.map(function(o){ return [o.pn, o.nome, o.motivo, o.item, o.cad ? 'Sim' : 'Não', o.txt].map(q).join(';'); }));
+  var d = new Date(), dt = d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  baixarBlob(new Blob(['\ufeff'+L.join('\r\n')+'\r\n'], {type:'text/csv;charset=utf-8'}), 'bloqueados_gm_'+dt+'.csv');
+}
+function blqGravar(itens){
+  var lista = itens.map(function(o){ return [o.pn, o.motivo]; }), em = new Date().toISOString();
+  var local = function(){ try{ localStorage.setItem('nc_blq_gm', JSON.stringify({itens:lista, em:em})); }catch(e){} blqAplicarLista(lista, em, 'local'); };
+  return (window.__NC_rpc ? window.__NC_rpc('bi_bloqueios_gm_gravar', {p_itens:lista}) : Promise.reject(new Error('sem rpc'))).then(function(){
+    try{ localStorage.removeItem('nc_blq_gm'); }catch(e){} blqAplicarLista(lista, em, 'banco'); return 'banco';
+  }).catch(function(er){
+    var m = String(er && (er.message||er));
+    if(/só BI/.test(m)){ toast('Só BI, diretoria e gerência aplicam a lista para todos.'); throw er; }
+    local(); return 'local';
+  });
+}
+function blqRender(){
+  var box = document.getElementById('blqBody'); if(!box) return;
+  if(!BLQ.pr) blqCarregar().then(blqRender);
+  var A = BLQ.arq, h = '';
+  var dtTxt = function(iso){ if(!iso) return ''; var d = new Date(iso); return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()+' às '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+  h += '<div class="sim-kpis"><div class="sim-kpi"><div class="n">'+fmtUn(BLQ.n)+'</div><div class="l">itens fora da reposição agora'+(BLQ.n && BLQ.em ? ' · lista de '+dtTxt(BLQ.em) : '')+(BLQ.origem==='local' && BLQ.n ? ' · só neste navegador' : '')+'</div></div>' +
+       (BLQ.n ? '<button type="button" class="tbtn" id="blqLimpar" title="Tira a lista: os itens voltam a ter sugestão de reposição">Limpar lista aplicada</button>' : '') + '</div>';
+  if(!A){ box.innerHTML = h + '<p class="note-muted" style="margin-top:10px;">Envie o arquivo de retorno do pedido. Entram na lista: status de bloqueio (ZO, Z3, Z9…), material que não existe no cadastro da GM, fora da organização de vendas e peça bloqueada para vendas. Múltiplo de remessa e lote não entram: o item vem, só precisa de ajuste.</p>'; return; }
+  var cont = {}; A.itens.forEach(function(o){ cont[o.motivo] = (cont[o.motivo]||0)+1; });
+  h += '<p style="margin:12px 0 6px;"><b>'+escapeHtml(A.nome)+'</b> · '+fmtUn(A.total)+' linhas lidas · <b>'+fmtUn(A.itens.length)+' itens bloqueados</b> · '+fmtUn(A.ign)+' linhas de ajuste (múltiplo, lote) ignoradas</p>' +
+    '<div class="u-abas" style="margin-bottom:10px;">'+Object.keys(cont).sort(function(a,b){ return cont[b]-cont[a]; }).map(function(k){ return '<span class="dtag">'+escapeHtml(k)+': '+fmtUn(cont[k])+'</span>'; }).join('')+'</div>' +
+    (A.itens.length ? '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"><button type="button" class="tbtn primary" id="blqCsv">Baixar CSV dos bloqueados</button><button type="button" class="tbtn" id="blqAplicar" title="Esses itens deixam de ter sugestão de reposição (substitui a lista atual)">Aplicar na reposição</button></div>' : '') +
+    '<div class="scroll-limit-sm" style="max-height:420px;"><table class="data-table"><thead><tr><th>Código</th><th>Descrição</th><th>Motivo</th><th>Item</th></tr></thead><tbody>' +
+    A.itens.slice(0, 500).map(function(o){ return '<tr><td class="mono">'+escapeHtml(o.pn)+'</td><td>'+(o.nome ? escapeHtml(o.nome) : '<span class="note-muted">fora do cadastro do painel</span>')+'</td><td>'+escapeHtml(o.motivo)+'</td><td class="mono">'+escapeHtml(o.item)+'</td></tr>'; }).join('') +
+    '</tbody></table></div>' + (A.itens.length > 500 ? '<p class="note-muted">Mostrando 500 de '+fmtUn(A.itens.length)+'; o CSV traz todos.</p>' : '');
+  box.innerHTML = h;
+}
+(function(){
+  document.addEventListener('click', function(e){
+    var t = e.target.closest && e.target.closest('#blqArq, #blqCsv, #blqAplicar, #blqLimpar'); if(!t) return;
+    if(t.id==='blqArq'){ document.getElementById('blqInp').click(); return; }
+    if(t.id==='blqCsv'){ blqCsv(); return; }
+    if(t.id==='blqAplicar'){ t.disabled = true; blqGravar(BLQ.arq.itens).then(function(o){ toast(fmtUn(BLQ.n)+' itens fora da reposição'+(o==='local' ? ' (guardado só neste navegador: rode o SQL bloqueios_gm.sql para valer para todos).' : ' para todos os usuários.')); blqRender(); renderTable(); }).catch(function(){ t.disabled = false; }); return; }
+    if(t.id==='blqLimpar'){ blqGravar([]).then(function(){ toast('Lista limpa: os itens voltam a ter sugestão de reposição.'); blqRender(); renderTable(); }).catch(function(){}); }
+  });
+  document.addEventListener('change', function(e){ if(e.target && e.target.id==='blqInp'){ var f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) blqLer(f); } });
+})();
+
 /* abas da guia Estoque: Visão geral · Movimentação · Estoque parado · Produtos */
 var ES_ABA = 'geral';
 function esAba(k, semRender){
@@ -10872,6 +10988,7 @@ function esAba(k, semRender){
   if(k==='geral'){ renderEstoqueDestaque(); renderABC(); renderStockHealth(); renderAlerts(); renderGiroList(); }
   else if(k==='mov') renderEstoqueNovTrf();
   else if(k==='parado') renderSimulador();
+  else if(k==='bloq') blqRender();
   else if(k==='produtos') renderTable();
 }
 
@@ -10950,7 +11067,7 @@ var TF_EXC = (function(){ try{ var v = JSON.parse(localStorage.getItem('nc_tab_e
 function tfExcSalvar(){ try{ localStorage.setItem('nc_tab_excl', JSON.stringify(TF_EXC)); }catch(e){} }
 function tfExcluida(r){ return !!(TF_EXC[r.codigo+'|'] || (r.loja && TF_EXC[r.codigo+'|'+r.loja])); }
 function tfTitulo(k){ var c = TC_COLS.filter(function(x){ return x.k===k; })[0]; return c ? c.t : k; }
-function tfVal(r, k){ if(k==='status') return STATUS_LABEL[r.status] || r.status; if(k==='pend') return r.bloq ? 1e9 : (r.pend||0); var v = r[k]; return v==null ? '' : v; }
+function tfVal(r, k){ if(k==='status') return STATUS_LABEL[r.status] || r.status; if(k==='pend') return rBloq(r) ? 1e9 : (r.pend||0); var v = r[k]; return v==null ? '' : v; }
 function tfTxt(v){ return String(v==null || v==='' ? '(vazio)' : v); }
 function tfOk(r, k, f){
   var v = tfVal(r, k);
@@ -11101,6 +11218,7 @@ function tableRows(){
 }
 
 function renderTable(){
+  if(!BLQ.pr) blqCarregar();
   var rows = tableRows();
   arqBarra(rows.length);
   var totalPages = Math.max(1, Math.ceil(rows.length/state.pageSize));
@@ -17325,7 +17443,7 @@ function bindEvents(){
     var rows = tableRows();
     var EXP = {codigo:['Código', function(r){ return r.codigo; }], nome:['Produto', function(r){ return r.nome; }], loja:['Loja', function(r){ return TAB_LOJA.on ? r.loja : (r.lojaTit||r.loja); }],
       marca:['Marca', function(r){ return r.marca; }], categoria:['Categoria', function(r){ return r.categoria; }], modelo:['Aplicação', function(r){ return r.modelo; }],
-      estoqueAtual:['Estoque Atual', function(r){ return r.estoqueAtual; }], pend:['Pendente', function(r){ return r.bloq ? 'Bloqueado' : (r.pend||0); }], estoqueMin:['Estoque Mínimo', function(r){ return r.estoqueMin; }], qtdPeriodo:['Vendas', function(r){ return Math.round(r.qtdPeriodo); }],
+      estoqueAtual:['Estoque Atual', function(r){ return r.estoqueAtual; }], pend:['Pendente', function(r){ return r.bloq ? 'Bloqueado' : (blqDe(r.codigo) ? 'Bloqueado GM' : (r.pend||0)); }], estoqueMin:['Estoque Mínimo', function(r){ return r.estoqueMin; }], qtdPeriodo:['Vendas', function(r){ return Math.round(r.qtdPeriodo); }],
       fatPeriodo:['Faturamento', function(r){ return Math.round(r.fatPeriodo); }], giro:['Giro (dias)', function(r){ return giroTxt(r.giro); }], status:['Status', function(r){ return STATUS_LABEL[r.status]; }],
       repo:['Reposição ('+RP_DIAS+' dias)', function(r){ return r.repo; }]};
     var cols = TC_COLS.filter(function(c){ return tcOn(c.k); }).map(function(c){ return EXP[c.k]; });
@@ -17693,7 +17811,7 @@ var SUBABAS = {
   concorrencia: [{k:'conc', t:'Concorrência'}, {k:'cad', t:'Sugestão Cadastro'}],
   gm: [{k:'campanhas', t:'Campanhas GM'}, {k:'nova', t:'Campanhas Nova'}],
   precos: [{k:'simulador', t:'Simulador (custo e margem)'}, {k:'orcamento', t:'Orçamento (preço e saldo)'}],
-  estoque: [{k:'geral', t:'Visão geral'}, {k:'mov', t:'Movimentação'}, {k:'parado', t:'Estoque parado'}, {k:'produtos', t:'Produtos'}]
+  estoque: [{k:'geral', t:'Visão geral'}, {k:'mov', t:'Movimentação'}, {k:'parado', t:'Estoque parado'}, {k:'bloq', t:'Simulações bloqueados'}, {k:'produtos', t:'Produtos'}]
 };
 var SUBABAS_UI = {vendas:{box:'#vxAbas', at:'data-vxaba'}, vendedores:{box:'#vdGuias', at:'data-vd'}, clientes:{box:'#cliAbas', at:'data-cliaba'}, concorrencia:{box:'#ecGuias', at:'data-ec'}, gm:{box:'#gmGuias', at:'data-gm'}, estoque:{box:'#esGuias', at:'data-es'}};
 function subsDoPerfil(p, g){
