@@ -228,6 +228,7 @@ body.rl-cheia-on{ overflow:hidden; }
 @media (max-width:720px){ .rl-tbl td:first-child{ max-width:150px; } }
 .rl-tbl tfoot td{ font-weight:800; border-top:1.5px solid var(--border-strong); position:sticky; bottom:0; background:var(--surface-2); }
 .rl-tbl tbody tr:hover td{ background:rgba(34,211,238,.05); }
+.rl-tbl th.rl-ths{ cursor:pointer; user-select:none; } .rl-tbl th.rl-ths:hover, .rl-tbl th.rl-ths.on{ color:var(--accent); }
 @media (max-width:980px){ .rl-wrap{ grid-template-columns:minmax(0,1fr); } .rl-campos-box summary .psub{ display:block; } .rl-campos-box{ position:static; max-height:none; } .rl-campos-box summary{ cursor:pointer; } .rl-campos-box summary h2::after{ content:' ▾'; color:var(--text-muted); font-size:11px; } #rlCampos{ max-height:240px; overflow:auto; } }
 @media (max-width:720px){ .rl-zonas{ grid-template-columns:1fr; gap:6px; } .rl-zona .rl-zt{ min-width:58px; } .rl-tipos{ width:100%; justify-content:space-between; } .rl-tipos button{ flex:1 1 0; justify-content:center; height:32px; } .rl-tipos button[aria-pressed="true"] span{ display:none; } .rl-acoes{ margin-left:0; width:100%; } .rl-acoes .rl-sel{ flex:1; max-width:none; } .rl-salvar{ max-width:none; } .rl-wrap.rl-cheia{ grid-template-columns:minmax(0,1fr); } }
 </style>
@@ -8631,14 +8632,15 @@ var RL_TODOS = 5000, RL_TODOS_GRAF = 50;   // "Todos": a tabela traz tudo (até 
 var RL = {estLojas:[], cond:{}, x:'mes', s:null, y:['fat'], tipo:'col', lim:20, limD:50, log:false, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
 try{ RL.tabela = localStorage.getItem('nc_rel_det')==='1'; }catch(e){}
 try{ var rlIni = JSON.parse(localStorage.getItem('nc_rel_atual') || 'null'); if(rlIni && rlIni.x) rlAplicarCfg(rlIni, true); }catch(e){}
-function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, limD:RL.limD, log:RL.log, ord:RL.ord, outros:RL.outros, rot:RL.rot, fil:RL.fil, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp), esp:RL.esp||null, estLojas:RL.estLojas.slice(), cond:Object.assign({}, RL.cond)}; }
+function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, limD:RL.limD, log:RL.log, ord:RL.ord, outros:RL.outros, rot:RL.rot, fil:RL.fil, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp), esp:RL.esp||null, tsort:RL.tsort||null, estLojas:RL.estLojas.slice(), cond:Object.assign({}, RL.cond)}; }
 function rlAplicarCfg(c, semDesenhar){
   var ok = function(k){ return !!(RL_TEMPO[k] || RL_DIM[k]); };
   RL.esp = c.esp==='faixas' ? 'faixas' : null;
   RL.estLojas = Array.isArray(c.estLojas) ? c.estLojas.map(String) : [];
   RL.cond = {}; if(c.cond && typeof c.cond==='object') ['mg','est'].forEach(function(k){ if(c.cond[k]!=null && c.cond[k]!=='' && !isNaN(+c.cond[k])) RL.cond[k] = +c.cond[k]; });
   RL.x = ok(c.x) ? c.x : null; RL.s = ok(c.s) && c.s!==RL.x ? c.s : null;
-  RL.y = (Array.isArray(c.y) ? c.y : []).filter(function(m){ return RL_MED[m]; }).slice(0, 3);
+  RL.y = (Array.isArray(c.y) ? c.y : []).filter(function(m){ return RL_MED[m]; }).slice(0, c.tipo==='tabela' ? RL_YMAX_TAB : 3);
+  RL.tsort = c.tsort && typeof c.tsort==='object' ? {c:+c.tsort.c, d:c.tsort.d==='asc' ? 'asc' : 'desc'} : null;
   RL.tipo = RL_TIPOS.some(function(t){ return t.k===c.tipo; }) ? c.tipo : 'col';
   RL.lim = c.lim===0 ? 0 : [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.limD = [20,30,50,100,200,300].indexOf(+c.limD)>=0 ? +c.limD : 50; RL.log = !!c.log; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.rot = !!c.rot; RL.fil = !!c.fil; RL.oculto = {};
   if(c.f && typeof c.f==='object'){ RL.f = {}; RL.fl = {}; Object.keys(c.f).forEach(function(k){ if((RL_DIM[k] || k==='dow' || k==='divgm') && Array.isArray(c.f[k])){ RL.f[k] = c.f[k].map(String); RL.fl[k] = (c.fl && c.fl[k]) || {}; } }); }
@@ -8647,6 +8649,9 @@ function rlAplicarCfg(c, semDesenhar){
 }
 function rlGuarda(){ try{ localStorage.setItem('nc_rel_atual', JSON.stringify(rlCfg())); }catch(e){} }
 function rlSalvos(){ try{ var a = JSON.parse(localStorage.getItem('nc_rel_salvos') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+// medidas no eixo Y: até 3 nos gráficos; na tabela, até 12 colunas
+var RL_YMAX_TAB = 12;
+function rlYMax(){ return RL.tipo==='tabela' ? RL_YMAX_TAB : 3; }
 function rlCampoNome(k){ return RL_MED[k] ? RL_MED[k].t : (RL_TEMPO[k] || RL_DIM[k] || (k==='divgm' ? 'Região GM' : k)); }
 // Região GM (R1, R5, R9...): divisão de cada loja na planilha (aba lojas, coluna DIVISIONGM); vira filtro de emitente
 function rlDivCarregar(){
@@ -8946,7 +8951,7 @@ function rlMontarConfig(){
   var zx = document.getElementById('rlZx'), zs = document.getElementById('rlZs'), zy = document.getElementById('rlZy'); if(!zx) return;
   zx.innerHTML = RL.x ? rlChip(RL.x, 'd', 'x') : '<span class="rl-dica">Arraste um campo de tempo ou dimensão</span>';
   zs.innerHTML = RL.s ? rlChip(RL.s, 'd', 's') : '<span class="rl-dica">Opcional: quebra em cores (ex.: Canal)</span>';
-  zy.innerHTML = RL.y.length ? RL.y.map(function(m){ return rlChip(m, 'm', 'y'); }).join('') + (RL.y.length<3 ? '<span class="rl-dica rl-dica-p">+ até '+(3-RL.y.length)+'</span>' : '') : '<span class="rl-dica">Arraste até 3 medidas</span>';
+  zy.innerHTML = RL.y.length ? RL.y.map(function(m){ return rlChip(m, 'm', 'y'); }).join('') + (RL.y.length<rlYMax() ? '<span class="rl-dica rl-dica-p">+ até '+(rlYMax()-RL.y.length)+(RL.tipo==='tabela' ? '' : ' (na Tabela, até '+RL_YMAX_TAB+')')+'</span>' : '') : '<span class="rl-dica">Arraste até '+rlYMax()+' medidas</span>';
   document.getElementById('rlTipos').innerHTML = RL_TIPOS.map(function(t){
     return '<button type="button" data-rl-tipo="'+t.k+'" aria-pressed="'+(RL.tipo===t.k)+'" title="'+t.t+'" aria-label="'+t.t+'"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">'+t.i+'</svg><span>'+t.t+'</span></button>'; }).join('');
   var catX = RL.x && !rlEhTempo(RL.x);
@@ -8980,7 +8985,7 @@ function rlSoltar(k, tipo, zona, de){
   if(zona==='y'){
     if(tipo!=='m'){ toast('O eixo Y recebe medidas (Faturamento, Peças, Margem…).'); return; }
     if(de==='y') return;
-    if(RL.y.indexOf(k)<0){ if(RL.y.length>=3) RL.y.pop(); RL.y.push(k); }
+    if(RL.y.indexOf(k)<0){ if(RL.y.length>=rlYMax()){ RL.y.pop(); if(RL.tipo!=='tabela') toast('Gráficos aceitam até 3 medidas. Escolha o tipo Tabela para até '+RL_YMAX_TAB+' colunas.'); } RL.y.push(k); }
   } else {
     if(tipo!=='d'){ toast((zona==='x' ? 'O eixo X' : 'A legenda')+' recebe um campo de tempo ou dimensão.'); return; }
     var outro = zona==='x' ? RL.s : RL.x;
@@ -9319,16 +9324,27 @@ function rlValSerie(D, c, i){ var s = D.series.filter(function(x){ return x.m===
 function rlTabela(D){
   var d = RL.d, cols = [];
   RL.y.forEach(function(m){ D.ss.forEach(function(ks){ cols.push({m:m, ks:ks, t: d.s ? rlRot(d.s, ks==='∅' ? null : ks, (d.nomes||{}).s) + (RL.y.length>1 ? ' · '+RL_MED[m].t : '') : RL_MED[m].t}); }); });
-  var linhas = D.xs.map(function(kx, i){
+  // ordem escolhida clicando no cabeçalho (coluna -1 = nome do eixo X); sem escolha, a ordem do gráfico
+  var ord = D.xs.map(function(kx, i){ return i; }), ts = RL.tsort;
+  if(ts && ts.c>=-1 && ts.c<cols.length){
+    var vl = function(i){ if(ts.c<0) return null; var c = cols[ts.c], r = D.cel[D.xs[i]+'|'+c.ks]; var v = r ? rlValSerie(D, c, i) : null; return v==null || isNaN(v) ? null : v; };
+    var sg = ts.d==='asc' ? 1 : -1;
+    ord.sort(function(a, b){
+      if(ts.c<0) return sg * String(D.rot[a]).localeCompare(String(D.rot[b]), 'pt-BR', {numeric:true});
+      var va = vl(a), vb = vl(b); if(va==null && vb==null) return a-b; if(va==null) return 1; if(vb==null) return -1; return sg * (va-vb) || a-b;
+    });
+  }
+  var linhas = ord.map(function(i){ var kx = D.xs[i];
     return '<tr><td>'+escapeHtml(D.rot[i])+'</td>'+cols.map(function(c){ var r = D.cel[kx+'|'+c.ks]; return '<td class="num">'+(r ? rlFmt(rlValSerie(D, c, i), RL_MED[c.m].u) : '–')+'</td>'; }).join('')+'</tr>';
   }).join('');
+  var thS = function(ci, txt, cls){ var on = ts && ts.c===ci; return '<th class="rl-ths'+(cls ? ' '+cls : '')+(on ? ' on' : '')+'" data-rl-tsort="'+ci+'" title="Ordenar por esta coluna (clique de novo para inverter)" aria-sort="'+(on ? (ts.d==='asc' ? 'ascending' : 'descending') : 'none')+'">'+txt+(on ? (ts.d==='asc' ? ' &#9650;' : ' &#9660;') : '')+'</th>'; };
   var tot = cols.map(function(c){
     if(RL_MED[c.m].ag==='pct') return '<td class="num">100,0%</td>';
     if(RL_MED[c.m].cont) return '<td class="num" title="'+(RL_MED[c.m].ag ? 'Média calculada por linha; não soma entre linhas' : 'Contagem distinta não soma entre linhas')+'">–</td>';
     var rows = []; D.xs.forEach(function(kx){ var r = D.cel[kx+'|'+c.ks]; if(r) rows.push(r); });
     return '<td class="num">'+rlFmt(rlVal(rlSoma(rows), c.m), RL_MED[c.m].u)+'</td>';
   }).join('');
-  return '<div class="table-scroll rl-tab"><table class="rl-tbl"><thead><tr><th>'+rlCampoNome(d.x)+'</th>'+cols.map(function(c){ return '<th class="num">'+escapeHtml(c.t)+'</th>'; }).join('')+'</tr></thead><tbody>'+linhas+'</tbody>' +
+  return '<div class="table-scroll rl-tab"><table class="rl-tbl"><thead><tr>'+thS(-1, rlCampoNome(d.x), '')+cols.map(function(c, ci){ return thS(ci, escapeHtml(c.t), 'num'); }).join('')+'</tr></thead><tbody>'+linhas+'</tbody>' +
     '<tfoot><tr><td>Total</td>'+tot+'</tr></tfoot></table></div>';
 }
 // a caixa de campos termina sempre dentro da tela (rolagem própria), esteja ela grudada no topo ou não
@@ -9492,6 +9508,8 @@ function rlCsv(){
   pn.addEventListener('click', function(e){
     var cl = e.target.closest && e.target.closest('.rl-clic');
     if(cl){ e.stopPropagation(); rlAuxAbrir(+cl.getAttribute('data-rl-xi'), cl.hasAttribute('data-rl-ks') ? cl.getAttribute('data-rl-ks') : null, cl.getAttribute('data-rl-m'), e); return; }
+    var th = e.target.closest && e.target.closest('[data-rl-tsort]');
+    if(th){ var tc = +th.getAttribute('data-rl-tsort'); RL.tsort = RL.tsort && RL.tsort.c===tc ? {c:tc, d:RL.tsort.d==='desc' ? 'asc' : 'desc'} : {c:tc, d: tc<0 ? 'asc' : 'desc'}; rlGuarda(); desenharRelatorio(); return; }
     var b = e.target.closest('button,[data-rl-k]'); if(!b) return;
     if(b.hasAttribute('data-rl-per')){ rlPopPeriodo(b); return; }
     if(b.hasAttribute('data-rl-fed')){ rlPopFiltro(b.getAttribute('data-rl-fed'), b); return; }
@@ -9500,7 +9518,7 @@ function rlCsv(){
     if(b.hasAttribute('data-rl-ftira')){ var fk = b.getAttribute('data-rl-ftira'), tinha = RL.f[fk] && RL.f[fk].length; delete RL.f[fk]; delete RL.fl[fk]; RL.salvo = null; rlPopFecha(); if(tinha) renderRelatorio(); else { rlZonaFiltros(); rlGuarda(); } return; }
     if(b.hasAttribute('data-rl-tira')){ rlTirar(b.getAttribute('data-rl-tira'), b.getAttribute('data-rl-k')); return; }
     if(b.classList.contains('rl-chip') && !b.hasAttribute('data-rl-de')){ rlAdicionar(b.getAttribute('data-rl-k'), b.getAttribute('data-rl-t')); return; }
-    if(b.hasAttribute('data-rl-tipo')){ if(RL.esp){ RL.esp = null; RL.salvo = null; RL.tipo = b.getAttribute('data-rl-tipo'); renderRelatorio(); return; } var era = RL.tipo; RL.tipo = b.getAttribute('data-rl-tipo'); RL.salvo = null; rlGuarda(); if((era==='disp') !== (RL.tipo==='disp') && RL.x && !rlEhTempo(RL.x)){ renderRelatorio(); return; } rlMontarConfig(); desenharRelatorio(); return; }
+    if(b.hasAttribute('data-rl-tipo')){ if(b.getAttribute('data-rl-tipo')!=='tabela' && RL.y.length>3){ RL.y = RL.y.slice(0, 3); RL.salvo = null; toast('Gráficos mostram até 3 medidas: ficaram as 3 primeiras.'); RL.tipo = b.getAttribute('data-rl-tipo'); renderRelatorio(); return; } if(RL.esp){ RL.esp = null; RL.salvo = null; RL.tipo = b.getAttribute('data-rl-tipo'); renderRelatorio(); return; } var era = RL.tipo; RL.tipo = b.getAttribute('data-rl-tipo'); RL.salvo = null; rlGuarda(); if((era==='disp') !== (RL.tipo==='disp') && RL.x && !rlEhTempo(RL.x)){ renderRelatorio(); return; } rlMontarConfig(); desenharRelatorio(); return; }
     if(b.hasAttribute('data-rl-oc')){ var id = b.getAttribute('data-rl-oc'); if(RL.oculto[id]) delete RL.oculto[id]; else RL.oculto[id] = 1; desenharRelatorio(); return; }
     if(b.hasAttribute('data-rl-troca')){ RL.salvo = null; var t = RL.x; RL.x = RL.s; RL.s = t; RL.oculto = {}; renderRelatorio(); return; }
     if(b.id==='rlApagar'){ var l = rlSalvos(), i = +String(RL.salvo||'').slice(2), nm = (l[i]||{}).nome; if(!nm) return; l.splice(i, 1);
