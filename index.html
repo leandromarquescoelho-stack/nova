@@ -228,6 +228,7 @@ body.rl-cheia-on{ overflow:hidden; }
 @media (max-width:720px){ .rl-tbl td:first-child{ max-width:150px; } }
 .rl-tbl tfoot td{ font-weight:800; border-top:1.5px solid var(--border-strong); position:sticky; bottom:0; background:var(--surface-2); }
 .rl-tbl tbody tr:hover td{ background:rgba(34,211,238,.05); }
+.fun-fil{ margin-left:auto; display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text-2); cursor:pointer; white-space:nowrap; }
 .rl-tbl th.rl-ths{ cursor:pointer; user-select:none; } .rl-tbl th.rl-ths:hover, .rl-tbl th.rl-ths.on{ color:var(--accent); }
 @media (max-width:980px){ .rl-wrap{ grid-template-columns:minmax(0,1fr); } .rl-campos-box summary .psub{ display:block; } .rl-campos-box{ position:static; max-height:none; } .rl-campos-box summary{ cursor:pointer; } .rl-campos-box summary h2::after{ content:' ▾'; color:var(--text-muted); font-size:11px; } #rlCampos{ max-height:240px; overflow:auto; } }
 @media (max-width:720px){ .rl-zonas{ grid-template-columns:1fr; gap:6px; } .rl-zona .rl-zt{ min-width:58px; } .rl-tipos{ width:100%; justify-content:space-between; } .rl-tipos button{ flex:1 1 0; justify-content:center; height:32px; } .rl-tipos button[aria-pressed="true"] span{ display:none; } .rl-acoes{ margin-left:0; width:100%; } .rl-acoes .rl-sel{ flex:1; max-width:none; } .rl-salvar{ max-width:none; } .rl-wrap.rl-cheia{ grid-template-columns:minmax(0,1fr); } }
@@ -8388,8 +8389,8 @@ var LOGO_PDF = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAA6CAYAAABoBo
 function funVazio(){ return {cliente:[], marca:[], categoria:[], produto:[]}; }
 var FUN = {base:null, sel:funVazio(), pk:null, nomes:{}, req:0, d:null, chave:null, med:'fat', grao:null, margem:false, fds:true};
 // preferências do gráfico de vendas do funil (grão, linha de margem, fins de semana) ficam guardadas neste navegador
-try{ var funPref = JSON.parse(localStorage.getItem('nc_fun_serie') || '{}'); if(funPref.grao==='dia' || funPref.grao==='mes') FUN.grao = funPref.grao; FUN.margem = !!funPref.margem; FUN.fds = funPref.fds!==false; }catch(e){}
-function funGuardaPref(){ try{ localStorage.setItem('nc_fun_serie', JSON.stringify({grao:FUN.grao, margem:FUN.margem, fds:FUN.fds})); }catch(e){} }
+try{ var funPref = JSON.parse(localStorage.getItem('nc_fun_serie') || '{}'); if(funPref.grao==='dia' || funPref.grao==='mes') FUN.grao = funPref.grao; FUN.margem = !!funPref.margem; FUN.fds = funPref.fds!==false; FUN.fil = !!funPref.fil; }catch(e){}
+function funGuardaPref(){ try{ localStorage.setItem('nc_fun_serie', JSON.stringify({grao:FUN.grao, margem:FUN.margem, fds:FUN.fds, fil:!!FUN.fil})); }catch(e){} }
 // grão do gráfico: o escolhido na tela ou, sem escolha, por dia até 62 dias e por mês acima
 function fmtPct1(v){ return (Math.abs(v)<0.05 ? 0 : v).toFixed(1).replace('.',',')+'%'; }
 function funGrao(per){ if(FUN.grao) return FUN.grao; return (new Date(per.fim+'T12:00:00') - new Date(per.ini+'T12:00:00'))/864e5 <= 62 ? 'dia' : 'mes'; }
@@ -8431,13 +8432,14 @@ function renderVendFunil(){
   var f = JSON.parse(JSON.stringify(fv)); f.vendedor = [vid];
   FUN_DIMS.forEach(function(D){ if(FUN.sel[D.k].length) f[D.k] = FUN.sel[D.k].slice().sort(function(a,b){ return a-b; }); });
   var perF = funPerColuna(FUN.pk, per), g = funGrao(per);
-  var chave = JSON.stringify([f, per, perF, g]);
+  var chave = JSON.stringify([f, per, perF, g, !!FUN.fil]);
   if(FUN.chave===chave && FUN.d){ desenharFunil(box); return; }
   var meu = ++FUN.req, grid = box.querySelector('.fun-grid');
   if(grid) grid.classList.add('carregando'); else box.innerHTML = '<p class="note-muted status-txt">Carregando o funil do vendedor…</p>';
   // com uma coluna clicada, os funis usam o período dela e o gráfico continua no período inteiro
-  var pedidos = [rpcMemo('bi_vendedor_funil', {f:f, per:Object.assign({grao:g}, perF), lim:20})];
-  if(FUN.pk) pedidos.push(rpcMemo('bi_vendedor_funil', {f:f, per:Object.assign({grao:g}, per), lim:20}));
+  var xf = FUN.fil ? {grao:g, fil:true} : {grao:g};   // filiais agrupadas por raiz de CNPJ (opção no topo do funil)
+  var pedidos = [rpcMemo('bi_vendedor_funil', {f:f, per:Object.assign({}, xf, perF), lim:20})];
+  if(FUN.pk) pedidos.push(rpcMemo('bi_vendedor_funil', {f:f, per:Object.assign({}, xf, per), lim:20}));
   Promise.all(pedidos).then(function(rs){
     if(meu!==FUN.req) return;
     var d = Object.assign({}, rs[0] || {}); if(rs[1]) d.serie = rs[1].serie;
@@ -8460,7 +8462,9 @@ function desenharFunil(box){
       '<button type="button" data-fun-tira="'+D.k+'" data-fid="'+id+'" aria-label="Tirar filtro">&times;</button></span>');
   }); });
   var topo = '<div class="fun-top">' + (temSel ? 'Filtrando: '+chips.join('')+'<button type="button" class="fun-limpar" data-fun-limpar="1">Limpar</button>'
-    : 'Período e filtros do painel. Clique em um item ou numa coluna do gráfico para filtrar.') + '</div>';
+    : 'Período e filtros do painel. Clique em um item ou numa coluna do gráfico para filtrar.') +
+    '<label class="fun-fil" title="Soma as filiais (mesma raiz de CNPJ) na matriz; clicar no cliente filtra o grupo inteiro"><input type="checkbox" data-fun-fil'+(FUN.fil?' checked':'')+'> Agrupar filiais (CNPJ)</label>' +
+    (FUN.fil && d.cliente && !d.cliente.fil ? '<span class="note-muted" style="font-size:11px">Agrupar filiais ainda não foi liberado no banco (falta o SQL funil_filiais).</span>' : '') + '</div>';
   var cols = FUN_DIMS.map(function(D){
     var p = d[D.k] || {}, itens = p.itens || [], tot = c2(p.tot), gtot = c2(p.gtot), mx = itens.length ? c2(itens[0][3]) : 0;
     var selK = toSet(FUN.sel[D.k]), soma = 0;
@@ -8555,7 +8559,8 @@ function serieFunil(s, hPdf){
   return '<div class="fun-serie">'+cab+leg+'<div class="chart-scroll"><div class="chart-wrap"><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Vendas no período">'+out+'</svg></div></div></div>';
 }
 function cliqueFunil(ev){
-  var b = ev.target.closest('[data-fun],[data-fun-tira],[data-fun-limpar],[data-fun-med],[data-fun-pk],[data-fun-grao],[data-fun-fds],[data-fun-mg]'); if(!b) return;
+  var b = ev.target.closest('[data-fun],[data-fun-tira],[data-fun-limpar],[data-fun-med],[data-fun-pk],[data-fun-grao],[data-fun-fds],[data-fun-mg],[data-fun-fil]'); if(!b) return;
+  if(b.hasAttribute('data-fun-fil')){ FUN.fil = b.checked; FUN.sel.cliente = []; funGuardaPref(); renderVendFunil(); return; }
   if(b.hasAttribute('data-fun-med')){ FUN.med = b.getAttribute('data-fun-med'); desenharFunil(document.getElementById('vendFunilBody')); return; }
   if(b.hasAttribute('data-fun-mg')){ FUN.margem = !FUN.margem; funGuardaPref(); desenharFunil(document.getElementById('vendFunilBody')); return; }
   if(b.hasAttribute('data-fun-fds')){ FUN.fds = !FUN.fds; funGuardaPref(); desenharFunil(document.getElementById('vendFunilBody')); return; }
