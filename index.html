@@ -8609,7 +8609,7 @@ var RL_TEMPO = {mes:'Mês', dia:'Dia', semana:'Semana', ano:'Ano', dow:'Dia da s
 var RL_DIM = {loja:'Loja', canal:'Canal', vendedor:'Vendedor', equipe:'Equipe', marca:'Marca', categoria:'Categoria', subcategoria:'Subcategoria', linha:'Linha',
   montadora:'Montadora', grupo_peca:'Grupo de peça', aplicacao:'Aplicação', curva_gm:'Curva GM', produto:'Produto', cliente:'Cliente',
   tipo_cliente:'Tipo de cliente', grupo_cliente:'Grupo de cliente', cidade:'Cidade', pessoa:'Pessoa', classificacao:'Classificação',
-  origem:'Origem', emitente:'Emitente', condicao:'Condição de pagamento'};
+  origem:'Origem da venda', emitente:'Emitente', condicao:'Condição de pagamento'};
 var RL_TIPOS = [
   {k:'col', t:'Colunas', i:'<path d="M3 13h2V7H3zM7 13h2V3H7zM11 13h2V9h-2z"/>'},
   {k:'pilha', t:'Colunas empilhadas', i:'<path d="M3 13h2V9H3zM3 8h2V6H3zM7 13h2V7H7zM7 6h2V3H7zM11 13h2v-3h-2zM11 9h2V7h-2z"/>'},
@@ -8651,7 +8651,7 @@ function rlAplicarCfg(c, semDesenhar){
   RL.tsort = c.tsort && typeof c.tsort==='object' ? {c:+c.tsort.c, d:c.tsort.d==='asc' ? 'asc' : 'desc'} : null;
   RL.tipo = RL_TIPOS.some(function(t){ return t.k===c.tipo; }) ? c.tipo : 'col';
   RL.lim = c.lim===0 ? 0 : [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.limD = [20,30,50,100,200,300].indexOf(+c.limD)>=0 ? +c.limD : 50; RL.log = !!c.log; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.rot = !!c.rot; RL.fil = !!c.fil; RL.oculto = {};
-  if(c.f && typeof c.f==='object'){ RL.f = {}; RL.fl = {}; Object.keys(c.f).forEach(function(k){ if((RL_DIM[k] || k==='dow' || k==='divgm') && Array.isArray(c.f[k])){ RL.f[k] = c.f[k].map(String); RL.fl[k] = (c.fl && c.fl[k]) || {}; } }); }
+  if(c.f && typeof c.f==='object'){ RL.f = {}; RL.fl = {}; Object.keys(c.f).forEach(function(k){ if((RL_DIM[k] || k==='dow' || k==='divgm' || k==='nf') && Array.isArray(c.f[k])){ RL.f[k] = c.f[k].map(String); RL.fl[k] = (c.fl && c.fl[k]) || {}; } }); }
   if(c.pp && /^(30d|mes|mesant|3m|4mf|6m|12m|ano|topo|custom)$/.test(c.pp.k)) RL.pp = Object.assign({}, c.pp);
   if(!semDesenhar) renderRelatorio();
 }
@@ -8660,7 +8660,7 @@ function rlSalvos(){ try{ var a = JSON.parse(localStorage.getItem('nc_rel_salvos
 // medidas no eixo Y: até 3 nos gráficos; na tabela, até 12 colunas
 var RL_YMAX_TAB = 12;
 function rlYMax(){ return RL.tipo==='tabela' ? RL_YMAX_TAB : 3; }
-function rlCampoNome(k){ return RL_MED[k] ? RL_MED[k].t : (RL_TEMPO[k] || RL_DIM[k] || (k==='divgm' ? 'Região GM' : k)); }
+function rlCampoNome(k){ return RL_MED[k] ? RL_MED[k].t : (RL_TEMPO[k] || RL_DIM[k] || (k==='divgm' ? 'Região GM' : k==='nf' ? 'Número da NF' : k)); }
 // Região GM (R1, R5, R9...): divisão de cada loja na planilha (aba lojas, coluna DIVISIONGM); vira filtro de emitente
 function rlDivCarregar(){
   if(AC.div!==undefined || AC.divPend) return; AC.divPend = true;
@@ -8806,7 +8806,7 @@ function rlZonaFiltros(){
         '<button type="button" class="rl-chip-x" data-rl-ctira="'+k+'" aria-label="Tirar a condição">&times;</button></span>';
     }).join('') + '<select class="rl-sel rl-fadd" data-rl-fadd aria-label="Adicionar filtro" title="Adicionar filtro (ou arraste um campo para cá)"><option value="">+ Filtro</option>' +
       Object.keys(RL_COND).filter(function(k){ return !(k in RL.cond); }).map(function(k){ return '<option value="cond:'+k+'">'+RL_COND[k].t+' X</option>'; }).join('') +
-      ['dow','divgm'].concat(Object.keys(RL_DIM)).filter(function(k){ return !RL.f[k]; }).map(function(k){ return '<option value="'+k+'">'+rlCampoNome(k)+'</option>'; }).join('') + '</select>';
+      ['dow','divgm','nf'].concat(Object.keys(RL_DIM)).filter(function(k){ return !RL.f[k]; }).map(function(k){ return '<option value="'+k+'">'+rlCampoNome(k)+'</option>'; }).join('') + '</select>';
 }
 // popover de escolha (valores do filtro ou período)
 function rlPopFecha(){ var p = document.getElementById('rlPop'); if(p) p.remove(); }
@@ -8830,7 +8830,7 @@ function rlPopPeriodo(ancora){
   p.addEventListener('change', function(e){ if(e.target.name==='rlPer') p.querySelector('.rl-pop-datas').hidden = e.target.value!=='custom'; });
 }
 function rlPopFiltro(dim, ancora, alvo){
-  var busca = dim==='cliente' || dim==='produto', sel = {}; ((alvo==='est' ? RL.estLojas : RL.f[dim]) || []).forEach(function(id){ sel[id] = 1; });
+  var busca = dim==='cliente' || dim==='produto' || dim==='nf', sel = {}; ((alvo==='est' ? RL.estLojas : RL.f[dim]) || []).forEach(function(id){ sel[id] = 1; });
   RL.fl[dim] = RL.fl[dim] || {};
   var todos = busca ? [] : rlValores(dim);
   if(alvo==='est'){   // estoque: só as lojas que também são emitente (Shopee, VTEX, Mercado Livre... não têm estoque próprio)
@@ -8838,7 +8838,7 @@ function rlPopFiltro(dim, ancora, alvo){
     var soEm = todos.filter(function(o){ return emN[normSearch(o[1]).trim()]; }); if(soEm.length) todos = soEm;
   }
   var p = rlPopAbre(ancora, '<div class="rl-pop-t">'+(alvo==='est' ? 'Lojas somadas no estoque <small style="font-weight:400">(nenhuma = segue o filtro de emitente)</small>' : rlCampoNome(dim))+'</div>' +
-    '<input type="search" class="rl-pop-busca" placeholder="'+(busca ? 'Digite para buscar ('+(dim==='cliente'?'nome ou código':'código ou descrição')+')' : 'Buscar')+'" autocomplete="off">' +
+    '<input type="search" class="rl-pop-busca" placeholder="'+(dim==='nf' ? 'Número da NF (vários: separe por vírgula)' : busca ? 'Digite para buscar ('+(dim==='cliente'?'nome ou código':'código ou descrição')+')' : 'Buscar')+'" autocomplete="off"'+(dim==='nf' ? ' inputmode="numeric"' : '')+'>' +
     (dim==='dow' ? '<div class="rl-pop-at"><button type="button" data-rl-pop="dow:6">Só sábado</button><button type="button" data-rl-pop="dow:7">Só domingo</button><button type="button" data-rl-pop="dow:1,2,3,4,5">Seg a Sex</button><button type="button" data-rl-pop="dow:6,7">Sáb e Dom</button><button type="button" data-rl-pop="nenhum">Limpar</button></div>'
       : (busca ? '' : '<div class="rl-pop-at"><button type="button" data-rl-pop="todos">Marcar os visíveis</button><button type="button" data-rl-pop="nenhum">Limpar</button></div>')) +
     '<div class="rl-pop-sel"></div><div class="rl-pop-l rl-pop-lista"></div>' +
@@ -8855,6 +8855,9 @@ function rlPopFiltro(dim, ancora, alvo){
   function filtra(){
     var t = normSearch(inp.value).trim();
     if(!busca){ desenhaLista(t ? todos.filter(function(o){ return normSearch(o[1]).indexOf(t)>=0; }) : todos); return; }
+    if(dim==='nf'){   // número da NF: digite um ou mais números (separados por espaço ou vírgula) e marque
+      var ns = (inp.value.match(/\d+/g) || []).filter(function(n, i, a){ return a.indexOf(n)===i && +n>0 && +n<2147483647; }).map(function(n){ return String(+n); });
+      desenhaLista(ns.map(function(n){ return [n, 'NF '+n]; }), 'Digite o número da NF (vale para as vendas linha a linha; o histórico mensal antigo não tem NF).'); return; }
     if(t.length<2){ desenhaLista([], 'Digite ao menos 2 letras.'); return; }
     if(dim==='produto'){
       if(PROD_OK){ desenhaLista(buscaProdutos(t).map(function(o){ return [String(o[0]), o[1]]; })); return; }
