@@ -8585,6 +8585,7 @@ var RL_MED = {
   cesta:{t:'Valor médio da nota com o item', u:'money', cont:true, cesta:true, d:'Valor médio da nota inteira quando o item está nela'},
   est_val:{t:'Estoque (R$ a custo)', u:'money', est:true, d:'Estoque atual a custo. Só com eixo de loja ou de produto'},
   est_qtd:{t:'Saldo de estoque (peças)', u:'un', est:true, d:'Saldo atual do estoque em peças. Só com eixo de loja ou de produto'},
+  est_cm:{t:'Custo médio do estoque', u:'money', est:true, d:'Custo unitário do estoque. Somando mais de uma loja, vale o maior custo entre elas para cada produto (agrupado, média ponderada pelo saldo)'},
   cob:{t:'Cobertura (dias de venda)', u:'dias', est:true, d:'Quantos dias o estoque dura no ritmo de venda do período (custo vendido por dia). Sem venda: 999+'}
 };
 /* agregação da medida: cada combinação vira uma medida "virtual" (ex.: fat~nota) com nome e unidade próprios,
@@ -8673,7 +8674,8 @@ function rlSoma(rows){
     if(r[5]!=null){ o.nn = (o.nn||0) + (+r[5]); o.nc = (o.nc||0) + (+r[6]); o.np = (o.np||0) + (+r[7]); }
     if(r[8]!=null) o.nd = (o.nd||0) + (+r[8]);
     if(r[9]!=null){ o.den = (o.den||0) + (+r[9]); o.cs = (o.cs||0) + (+r[10]||0); }
-    if(r[11]!=null){ o.ev = (o.ev||0) + (+r[11]); o.eq = (o.eq||0) + (+r[12]||0); } });
+    if(r[11]!=null){ o.ev = (o.ev||0) + (+r[11]); o.eq = (o.eq||0) + (+r[12]||0); }
+    if(r[13]!=null){ var w = Math.max(0, +r[12]||0); o.cmw = (o.cmw||0) + (+r[13])*w; o.cmq = (o.cmq||0) + w; o.cms = (o.cms||0) + (+r[13]); o.cmn = (o.cmn||0) + 1; o.cmx = Math.max(o.cmx||0, +r[13]); } });
   o.unico = o.n===1; return o;
 }
 function rlVal(o, m){
@@ -8691,6 +8693,7 @@ function rlVal(o, m){
     case 'cesta': return o.nn>0 && o.cs!=null ? c2(o.cs)/o.nn : null;
     case 'est_val': return o.ev!=null ? c2(o.ev) : null;
     case 'est_qtd': return o.eq!=null ? o.eq : null;
+    case 'est_cm': return o.cmn ? (o.unico ? o.cmx : (o.cmq>0 ? o.cmw/o.cmq : o.cms/o.cmn)) : null;
     case 'cob': if(o.ev==null) return null; var cv = f-l, dd = rlDiasPer();   // custo vendido por dia do período
       return cv>0 ? Math.min(999, c2(o.ev)/(cv/dd)) : (o.ev>0 ? 999 : null);
   }
@@ -8769,7 +8772,7 @@ var RL_COND = {mg:{t:'Margem % acima de', u:'%'}, est:{t:'Saldo de estoque acima
 var RL_ECOLS = ['loja','produto','categoria','subcategoria','marca','montadora','linha','classificacao','grupo_peca','aplicacao','curva_gm'];
 function rlCondPode(k){ return !!RL.x && (k==='mg' ? !rlEhTempo(RL.x) : RL_ECOLS.indexOf(RL.x)>=0); }
 function rlCondVale(k){ return RL.cond[k]!=null && RL.cond[k]!=='' && !isNaN(+RL.cond[k]) && rlCondPode(k); }
-function rlEstLojasRot(){ var l = RL.estLojas; if(!l.length) return 'lojas do filtro'; var nm = function(id){ return dimNome('loja', id); };
+function rlEstLojasRot(){ var l = RL.estLojas; if(!l.length) return (RL.f.emitente && RL.f.emitente.length) || (RL.f.divgm && RL.f.divgm.length) ? 'lojas do emitente' : 'todas as lojas'; var nm = function(id){ return dimNome('loja', id); };
   return l.length===1 ? nm(l[0]) : (l.length===2 ? nm(l[0])+', '+nm(l[1]) : nm(l[0])+' +'+(l.length-1)); }
 function rlFiltros(){
   var f = {};
@@ -8823,7 +8826,7 @@ function rlPopFiltro(dim, ancora, alvo){
   var busca = dim==='cliente' || dim==='produto', sel = {}; ((alvo==='est' ? RL.estLojas : RL.f[dim]) || []).forEach(function(id){ sel[id] = 1; });
   RL.fl[dim] = RL.fl[dim] || {};
   var todos = busca ? [] : rlValores(dim);
-  var p = rlPopAbre(ancora, '<div class="rl-pop-t">'+(alvo==='est' ? 'Lojas somadas no estoque <small style="font-weight:400">(nenhuma = as do filtro de loja)</small>' : rlCampoNome(dim))+'</div>' +
+  var p = rlPopAbre(ancora, '<div class="rl-pop-t">'+(alvo==='est' ? 'Lojas somadas no estoque <small style="font-weight:400">(nenhuma = segue o filtro de emitente)</small>' : rlCampoNome(dim))+'</div>' +
     '<input type="search" class="rl-pop-busca" placeholder="'+(busca ? 'Digite para buscar ('+(dim==='cliente'?'nome ou código':'código ou descrição')+')' : 'Buscar')+'" autocomplete="off">' +
     (dim==='dow' ? '<div class="rl-pop-at"><button type="button" data-rl-pop="dow:6">Só sábado</button><button type="button" data-rl-pop="dow:7">Só domingo</button><button type="button" data-rl-pop="dow:1,2,3,4,5">Seg a Sex</button><button type="button" data-rl-pop="dow:6,7">Sáb e Dom</button><button type="button" data-rl-pop="nenhum">Limpar</button></div>'
       : (busca ? '' : '<div class="rl-pop-at"><button type="button" data-rl-pop="todos">Marcar os visíveis</button><button type="button" data-rl-pop="nenhum">Limpar</button></div>')) +
@@ -8898,7 +8901,7 @@ function renderRelatorio(){
   if(rlCondVale('mg')) cfg.mg_min = RL.cond.mg;
   if(rlCondVale('est')){ cfg.est_min = RL.cond.est; cfg.estoque = true; if(RL.estLojas.length) cfg.est_lojas = RL.estLojas.map(Number); }
   if(['nfs','pnotas','cesta'].indexOf(rlBase(RL.y[0]||''))>=0) cfg.rank = 'nn';
-  if(['est_val','est_qtd','cob'].indexOf(rlBase(RL.y[0]||''))>=0) cfg.rank = 'est';   // "maiores" = maior estoque a custo   // "maiores" = os que estão em mais notas
+  if(['est_val','est_qtd','est_cm','cob'].indexOf(rlBase(RL.y[0]||''))>=0) cfg.rank = 'est';   // "maiores" = maior estoque a custo   // "maiores" = os que estão em mais notas
   var base = JSON.stringify([rlFiltros(), per, cfg]);
   if(RL.chave===base && RL.d && (RL.d.cont || !cont)){ desenharRelatorio(); return; }
   if(RL.x==='dia' || RL.s==='dia'){
@@ -8908,8 +8911,8 @@ function renderRelatorio(){
   var meu = ++RL.req; RL.carregando = true; RL.erro = null; desenharRelatorio(); rlStatus();
   rpcMemo('bi_relatorio', {f:rlFiltros(), per:per, cfg:Object.assign({cont:cont}, cfg)}).then(function(d){
     if(meu!==RL.req) return;
-    if(d && !d.v && (cfg.est_lojas || cfg.mg_min!=null || cfg.est_min!=null)){ RL.carregando = false; RL.d = null; RL.chave = null; rlStatus();
-      RL.erro = 'Lojas do estoque e as condições de margem e saldo ainda não foram liberadas no banco. Falta rodar o SQL relatorio_condicoes.'; if(state.currentView==='relatorios') desenharRelatorio(); return; }
+    if(d && ((!d.v && (cfg.est_lojas || cfg.mg_min!=null || cfg.est_min!=null)) || ((+d.v||0)<5 && RL.y.some(function(m){ return rlBase(m)==='est_cm'; })))){ RL.carregando = false; RL.d = null; RL.chave = null; rlStatus();
+      RL.erro = 'Falta rodar no banco o SQL relatorio_custo_medio (lojas do estoque seguindo o emitente e custo médio).'; if(state.currentView==='relatorios') desenharRelatorio(); return; }
     RL.d = d; RL.chave = base; RL.per = per; RL.carregando = false; rlStatus();
     if(state.currentView==='relatorios') desenharRelatorio();
   }).catch(function(e){
@@ -9075,7 +9078,7 @@ function desenharRelatorio(){
   if(RL.y.some(function(m){ return RL_MED[rlBase(m)].est; }))
     html += '<p class="note-muted" style="margin:0 0 8px; font-size:11.5px;">'+(RL.d.est===false
       ? 'O estoque só aparece com Loja ou campos de produto (Produto, Marca, Categoria, Linha…) no eixo X e na legenda.'
-      : 'Estoque = foto atual (última carga), a custo; soma '+(RL.estLojas.length ? 'as lojas escolhidas na medida ('+escapeHtml(rlEstLojasRot())+')' : 'as lojas do filtro de loja (ou todas)')+' e usa os filtros de produto. Cobertura = estoque ÷ custo vendido por dia no período ('+rlDiasPer()+' dias).')+'</p>';
+      : 'Estoque = foto atual (última carga), a custo; soma '+(RL.estLojas.length ? 'as lojas escolhidas na medida ('+escapeHtml(rlEstLojasRot())+')' : 'as lojas do filtro de emitente (sem ele, as do filtro de loja ou todas)')+'; produtos sem venda no período não entram na tabela, então o total pode ficar abaixo do estoque da loja; usa os filtros de produto. Cobertura = estoque ÷ custo vendido por dia no período ('+rlDiasPer()+' dias).')+'</p>';
   if(RL.tipo!=='tabela'){
     var vis = D.series.filter(function(s){ return !RL.oculto[s.id]; });
     var leg = D.series.length>1 ? '<div class="rl-leg">'+D.series.map(function(s){ return '<button type="button" data-rl-oc="'+s.id+'" aria-pressed="'+(!RL.oculto[s.id])+'"><i style="background:'+s.cor+'"></i>'+escapeHtml(s.nome)+(s.dir && RL.tipo!=='rosca' ? ' <small>(eixo à direita)</small>' : '')+'</button>'; }).join('')+'</div>' : '';
@@ -9321,19 +9324,24 @@ function rlRosca(D, W){
 }
 function rlValSerie(D, c, i){ var s = D.series.filter(function(x){ return x.m===c.m && x.ks===c.ks; })[0]; return s ? s.v[i] : null; }
 // tabela: linhas = eixo X; colunas = medidas (× legenda). Total soma o que soma; razões saem das somas; contagens distintas não somam
-function rlTabela(D){
-  var d = RL.d, cols = [];
-  RL.y.forEach(function(m){ D.ss.forEach(function(ks){ cols.push({m:m, ks:ks, t: d.s ? rlRot(d.s, ks==='∅' ? null : ks, (d.nomes||{}).s) + (RL.y.length>1 ? ' · '+RL_MED[m].t : '') : RL_MED[m].t}); }); });
-  // ordem escolhida clicando no cabeçalho (coluna -1 = nome do eixo X); sem escolha, a ordem do gráfico
+// ordem das linhas da tabela (e do CSV) pela coluna escolhida no cabeçalho; sem escolha, a ordem do gráfico
+function rlTabOrdem(D, cols){
   var ord = D.xs.map(function(kx, i){ return i; }), ts = RL.tsort;
   if(ts && ts.c>=-1 && ts.c<cols.length){
-    var vl = function(i){ if(ts.c<0) return null; var c = cols[ts.c], r = D.cel[D.xs[i]+'|'+c.ks]; var v = r ? rlValSerie(D, c, i) : null; return v==null || isNaN(v) ? null : v; };
+    var vl = function(i){ var c = cols[ts.c], r = D.cel[D.xs[i]+'|'+c.ks]; var v = r ? rlValSerie(D, c, i) : null; return v==null || isNaN(v) ? null : v; };
     var sg = ts.d==='asc' ? 1 : -1;
     ord.sort(function(a, b){
       if(ts.c<0) return sg * String(D.rot[a]).localeCompare(String(D.rot[b]), 'pt-BR', {numeric:true});
       var va = vl(a), vb = vl(b); if(va==null && vb==null) return a-b; if(va==null) return 1; if(vb==null) return -1; return sg * (va-vb) || a-b;
     });
   }
+  return ord;
+}
+function rlTabela(D){
+  var d = RL.d, cols = [];
+  RL.y.forEach(function(m){ D.ss.forEach(function(ks){ cols.push({m:m, ks:ks, t: d.s ? rlRot(d.s, ks==='∅' ? null : ks, (d.nomes||{}).s) + (RL.y.length>1 ? ' · '+RL_MED[m].t : '') : RL_MED[m].t}); }); });
+  // ordem escolhida clicando no cabeçalho (coluna -1 = nome do eixo X); sem escolha, a ordem do gráfico
+  var ord = rlTabOrdem(D, cols), ts = RL.tsort;
   var linhas = ord.map(function(i){ var kx = D.xs[i];
     return '<tr><td>'+escapeHtml(D.rot[i])+'</td>'+cols.map(function(c){ var r = D.cel[kx+'|'+c.ks]; return '<td class="num">'+(r ? rlFmt(rlValSerie(D, c, i), RL_MED[c.m].u) : '–')+'</td>'; }).join('')+'</tr>';
   }).join('');
@@ -9476,7 +9484,7 @@ function rlCsv(){
   var q = function(s){ s = String(s==null ? '' : s); return /[";\n]/.test(s) ? '"'+s.replace(/"/g, '""')+'"' : s; };
   var num = function(v){ return v==null ? '' : String(Math.round(v*100)/100).replace('.', ','); };
   var linhas = [[rlCampoNome(d.x)].concat(cols.map(function(c){ return c.t; })).map(q).join(';')];
-  D.xs.forEach(function(kx, i){ linhas.push([q(D.rot[i])].concat(cols.map(function(c){ var r = D.cel[kx+'|'+c.ks]; return r ? num(rlValSerie(D, c, i)) : ''; })).join(';')); });
+  rlTabOrdem(D, cols).forEach(function(i){ var kx = D.xs[i]; linhas.push([q(D.rot[i])].concat(cols.map(function(c){ var r = D.cel[kx+'|'+c.ks]; return r ? num(rlValSerie(D, c, i)) : ''; })).join(';')); });
   var blob = new Blob(['﻿'+linhas.join('\r\n')], {type:'text/csv;charset=utf-8'}), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'relatorio-'+(RL.x||'')+(RL.s ? '-'+RL.s : '')+'.csv'; document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
