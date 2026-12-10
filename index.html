@@ -8826,6 +8826,10 @@ function rlPopFiltro(dim, ancora, alvo){
   var busca = dim==='cliente' || dim==='produto', sel = {}; ((alvo==='est' ? RL.estLojas : RL.f[dim]) || []).forEach(function(id){ sel[id] = 1; });
   RL.fl[dim] = RL.fl[dim] || {};
   var todos = busca ? [] : rlValores(dim);
+  if(alvo==='est'){   // estoque: só as lojas que também são emitente (Shopee, VTEX, Mercado Livre... não têm estoque próprio)
+    var emN = {}; rlValores('emitente').forEach(function(o){ emN[normSearch(o[1]).trim()] = 1; });
+    var soEm = todos.filter(function(o){ return emN[normSearch(o[1]).trim()]; }); if(soEm.length) todos = soEm;
+  }
   var p = rlPopAbre(ancora, '<div class="rl-pop-t">'+(alvo==='est' ? 'Lojas somadas no estoque <small style="font-weight:400">(nenhuma = segue o filtro de emitente)</small>' : rlCampoNome(dim))+'</div>' +
     '<input type="search" class="rl-pop-busca" placeholder="'+(busca ? 'Digite para buscar ('+(dim==='cliente'?'nome ou código':'código ou descrição')+')' : 'Buscar')+'" autocomplete="off">' +
     (dim==='dow' ? '<div class="rl-pop-at"><button type="button" data-rl-pop="dow:6">Só sábado</button><button type="button" data-rl-pop="dow:7">Só domingo</button><button type="button" data-rl-pop="dow:1,2,3,4,5">Seg a Sex</button><button type="button" data-rl-pop="dow:6,7">Sáb e Dom</button><button type="button" data-rl-pop="nenhum">Limpar</button></div>'
