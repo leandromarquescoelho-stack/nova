@@ -208,6 +208,10 @@ body.rl-cheia-on{ overflow:hidden; }
 .rl-rl i{ width:10px; height:10px; border-radius:3px; } .rl-rl span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .rl-rl b{ font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--text); } .rl-rl em{ font-style:normal; text-align:right; color:var(--text-muted); font-family:'JetBrains Mono',monospace; font-size:11px; }
 .rl-tab{ margin-top:14px; max-height:420px; }
+.rl-elj{ margin-left:4px; padding:2px 7px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text-2); font-size:11px; cursor:pointer; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rl-fcond{ display:inline-flex; align-items:center; gap:5px; padding:3px 4px 3px 9px; font-size:11.5px; }
+.rl-fcond input{ width:74px; padding:2px 5px; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; }
+.rl-fcond span{ color:var(--text-muted); }
 .rl-tbl{ width:100%; border-collapse:collapse; font-size:12px; }
 .rl-tbl th, .rl-tbl td{ padding:6px 10px; border-bottom:1px solid var(--border); text-align:left; white-space:nowrap; }
 .rl-tbl th{ position:sticky; top:0; background:var(--surface-2); font-size:11px; color:var(--text-muted); font-weight:700; z-index:1; }
@@ -8579,7 +8583,7 @@ var RL_MED = {
   pnotas:{t:'% das notas', u:'pct', cont:true, cesta:true, d:'Em quantas de cada 100 notas o item aparece'},
   cesta:{t:'Valor médio da nota com o item', u:'money', cont:true, cesta:true, d:'Valor médio da nota inteira quando o item está nela'},
   est_val:{t:'Estoque (R$ a custo)', u:'money', est:true, d:'Estoque atual a custo. Só com eixo de loja ou de produto'},
-  est_qtd:{t:'Estoque (peças)', u:'un', est:true, d:'Estoque atual em peças. Só com eixo de loja ou de produto'},
+  est_qtd:{t:'Saldo de estoque (peças)', u:'un', est:true, d:'Saldo atual do estoque em peças. Só com eixo de loja ou de produto'},
   cob:{t:'Cobertura (dias de venda)', u:'dias', est:true, d:'Quantos dias o estoque dura no ritmo de venda do período (custo vendido por dia). Sem venda: 999+'}
 };
 /* agregação da medida: cada combinação vira uma medida "virtual" (ex.: fat~nota) com nome e unidade próprios,
@@ -8624,13 +8628,15 @@ var RL_MODELOS = [
   {nome:'Faixa de consumo por cliente (médias mensais, PJ e PF, por canal)', cfg:{esp:'faixas', x:'mes', s:null, y:['fat'], tipo:'tabela', pp:{k:'4mf'}}}
 ];
 var RL_TODOS = 5000, RL_TODOS_GRAF = 50;   // "Todos": a tabela traz tudo (até 5.000); o gráfico mostra só os 50 maiores para continuar legível
-var RL = {x:'mes', s:null, y:['fat'], tipo:'col', lim:20, limD:50, log:false, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
+var RL = {estLojas:[], cond:{}, x:'mes', s:null, y:['fat'], tipo:'col', lim:20, limD:50, log:false, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
 try{ RL.tabela = localStorage.getItem('nc_rel_det')==='1'; }catch(e){}
 try{ var rlIni = JSON.parse(localStorage.getItem('nc_rel_atual') || 'null'); if(rlIni && rlIni.x) rlAplicarCfg(rlIni, true); }catch(e){}
-function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, limD:RL.limD, log:RL.log, ord:RL.ord, outros:RL.outros, rot:RL.rot, fil:RL.fil, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp), esp:RL.esp||null}; }
+function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, limD:RL.limD, log:RL.log, ord:RL.ord, outros:RL.outros, rot:RL.rot, fil:RL.fil, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp), esp:RL.esp||null, estLojas:RL.estLojas.slice(), cond:Object.assign({}, RL.cond)}; }
 function rlAplicarCfg(c, semDesenhar){
   var ok = function(k){ return !!(RL_TEMPO[k] || RL_DIM[k]); };
   RL.esp = c.esp==='faixas' ? 'faixas' : null;
+  RL.estLojas = Array.isArray(c.estLojas) ? c.estLojas.map(String) : [];
+  RL.cond = {}; if(c.cond && typeof c.cond==='object') ['mg','est'].forEach(function(k){ if(c.cond[k]!=null && c.cond[k]!=='' && !isNaN(+c.cond[k])) RL.cond[k] = +c.cond[k]; });
   RL.x = ok(c.x) ? c.x : null; RL.s = ok(c.s) && c.s!==RL.x ? c.s : null;
   RL.y = (Array.isArray(c.y) ? c.y : []).filter(function(m){ return RL_MED[m]; }).slice(0, 3);
   RL.tipo = RL_TIPOS.some(function(t){ return t.k===c.tipo; }) ? c.tipo : 'col';
@@ -8740,6 +8746,13 @@ function rlFiltroRot(dim){
   if(dim==='dow'){ var j = ids.slice().sort().join(','); if(j==='1,2,3,4,5') return 'Seg a Sex'; if(j==='6,7') return 'Sáb e Dom'; if(j==='6') return 'só Sábado'; }
   return ids.length===1 ? nm(ids[0]) : (ids.length===2 ? nm(ids[0])+', '+nm(ids[1]) : nm(ids[0])+' +'+(ids.length-1));
 }
+// condições sobre os itens do eixo X: margem % mínima (eixo de categoria) e saldo de estoque mínimo (eixo de loja ou de produto)
+var RL_COND = {mg:{t:'Margem % acima de', u:'%'}, est:{t:'Saldo de estoque acima de', u:'peças'}};
+var RL_ECOLS = ['loja','produto','categoria','subcategoria','marca','montadora','linha','classificacao','grupo_peca','aplicacao','curva_gm'];
+function rlCondPode(k){ return !!RL.x && (k==='mg' ? !rlEhTempo(RL.x) : RL_ECOLS.indexOf(RL.x)>=0); }
+function rlCondVale(k){ return RL.cond[k]!=null && RL.cond[k]!=='' && !isNaN(+RL.cond[k]) && rlCondPode(k); }
+function rlEstLojasRot(){ var l = RL.estLojas; if(!l.length) return 'lojas do filtro'; var nm = function(id){ return dimNome('loja', id); };
+  return l.length===1 ? nm(l[0]) : (l.length===2 ? nm(l[0])+', '+nm(l[1]) : nm(l[0])+' +'+(l.length-1)); }
 function rlFiltros(){
   var f = {};
   Object.keys(RL.f).forEach(function(k){ if(k!=='dow' && RL.f[k] && RL.f[k].length) f[k] = RL.f[k].map(Number).sort(function(a, b){ return a-b; }); });
@@ -8753,7 +8766,13 @@ function rlZonaFiltros(){
     Object.keys(RL.f).map(function(k){
       var on = RL.f[k].length;
       return '<span class="rl-fchip'+(on ? ' on' : '')+'"><button type="button" data-rl-fed="'+k+'" title="Escolher os valores de '+rlCampoNome(k)+'"><b>'+rlCampoNome(k)+':</b> '+escapeHtml(rlFiltroRot(k))+' &#9662;</button><button type="button" class="rl-chip-x" data-rl-ftira="'+k+'" aria-label="Tirar o filtro de '+rlCampoNome(k)+'">&times;</button></span>';
+    }).join('') + Object.keys(RL.cond).map(function(k){
+      var pode = rlCondPode(k), v = RL.cond[k];
+      return '<span class="rl-fchip rl-fcond'+(pode && v!=null && v!=='' ? ' on' : '')+'" title="'+(pode ? 'Só entram os itens do eixo X que passam deste mínimo' : 'Não vale com o eixo X atual ('+(k==='mg' ? 'precisa de uma dimensão' : 'precisa de loja ou de campo de produto')+')')+'"><b>'+RL_COND[k].t+'</b>' +
+        '<input type="number" step="any" data-rl-cond="'+k+'" value="'+(v==null ? '' : v)+'" placeholder="0" aria-label="'+RL_COND[k].t+'"'+(pode ? '' : ' disabled')+'><span>'+RL_COND[k].u+'</span>' +
+        '<button type="button" class="rl-chip-x" data-rl-ctira="'+k+'" aria-label="Tirar a condição">&times;</button></span>';
     }).join('') + '<select class="rl-sel rl-fadd" data-rl-fadd aria-label="Adicionar filtro" title="Adicionar filtro (ou arraste um campo para cá)"><option value="">+ Filtro</option>' +
+      Object.keys(RL_COND).filter(function(k){ return !(k in RL.cond); }).map(function(k){ return '<option value="cond:'+k+'">'+RL_COND[k].t+' X</option>'; }).join('') +
       ['dow'].concat(Object.keys(RL_DIM)).filter(function(k){ return !RL.f[k]; }).map(function(k){ return '<option value="'+k+'">'+rlCampoNome(k)+'</option>'; }).join('') + '</select>';
 }
 // popover de escolha (valores do filtro ou período)
@@ -8777,18 +8796,18 @@ function rlPopPeriodo(ancora){
     '<div class="rl-pop-b"><button type="button" class="rl-mini" data-rl-pop="fechar">Cancelar</button><button type="button" class="rl-pop-ok" data-rl-pop="per">Aplicar</button></div>');
   p.addEventListener('change', function(e){ if(e.target.name==='rlPer') p.querySelector('.rl-pop-datas').hidden = e.target.value!=='custom'; });
 }
-function rlPopFiltro(dim, ancora){
-  var busca = dim==='cliente' || dim==='produto', sel = {}; (RL.f[dim] || []).forEach(function(id){ sel[id] = 1; });
+function rlPopFiltro(dim, ancora, alvo){
+  var busca = dim==='cliente' || dim==='produto', sel = {}; ((alvo==='est' ? RL.estLojas : RL.f[dim]) || []).forEach(function(id){ sel[id] = 1; });
   RL.fl[dim] = RL.fl[dim] || {};
   var todos = busca ? [] : rlValores(dim);
-  var p = rlPopAbre(ancora, '<div class="rl-pop-t">'+rlCampoNome(dim)+'</div>' +
+  var p = rlPopAbre(ancora, '<div class="rl-pop-t">'+(alvo==='est' ? 'Lojas somadas no estoque <small style="font-weight:400">(nenhuma = as do filtro de loja)</small>' : rlCampoNome(dim))+'</div>' +
     '<input type="search" class="rl-pop-busca" placeholder="'+(busca ? 'Digite para buscar ('+(dim==='cliente'?'nome ou código':'código ou descrição')+')' : 'Buscar')+'" autocomplete="off">' +
     (dim==='dow' ? '<div class="rl-pop-at"><button type="button" data-rl-pop="dow:6">Só sábado</button><button type="button" data-rl-pop="dow:7">Só domingo</button><button type="button" data-rl-pop="dow:1,2,3,4,5">Seg a Sex</button><button type="button" data-rl-pop="dow:6,7">Sáb e Dom</button><button type="button" data-rl-pop="nenhum">Limpar</button></div>'
       : (busca ? '' : '<div class="rl-pop-at"><button type="button" data-rl-pop="todos">Marcar os visíveis</button><button type="button" data-rl-pop="nenhum">Limpar</button></div>')) +
     '<div class="rl-pop-sel"></div><div class="rl-pop-l rl-pop-lista"></div>' +
     '<div class="rl-pop-b"><button type="button" class="rl-mini" data-rl-pop="fechar">Cancelar</button><button type="button" class="rl-pop-ok" data-rl-pop="filtro">Aplicar</button></div>');
   var lista = p.querySelector('.rl-pop-lista'), selBox = p.querySelector('.rl-pop-sel'), inp = p.querySelector('.rl-pop-busca'), seq = 0, achados = [];
-  p._dim = dim; p._sel = sel;
+  p._dim = dim; p._sel = sel; p._alvo = alvo || null;
   function rot(id){ return RL.fl[dim][id] || dimNome(dim, id); }
   function desenhaSel(){ var ks = Object.keys(sel); selBox.innerHTML = ks.length ? ks.map(function(id){ return '<span class="rl-pop-chip">'+escapeHtml(rot(id))+'<button type="button" data-rl-psel="'+id+'" aria-label="Tirar">&times;</button></span>'; }).join('') : ''; }
   function desenhaLista(ops, msg){
@@ -8829,6 +8848,8 @@ function rlPopAplicar(tipo){
   if(tipo==='per'){
     var r = p.querySelector('input[name="rlPer"]:checked'), k = r ? r.value : '3m';
     RL.pp = k==='custom' ? {k:'custom', ini:p.querySelector('#rlPerIni').value, fim:p.querySelector('#rlPerFim').value} : {k:k};
+  } else if(p._alvo==='est'){
+    RL.estLojas = Object.keys(p._sel);
   } else {
     var ids = Object.keys(p._sel); RL.f[p._dim] = ids;
     Object.keys(RL.fl[p._dim] || {}).forEach(function(id){ if(ids.indexOf(id)<0) delete RL.fl[p._dim][id]; });
@@ -8848,6 +8869,9 @@ function renderRelatorio(){
   if(RL.fil && (RL.x==='cliente' || RL.s==='cliente')) cfg.filiais = true;
   if(RL.y.some(function(m){ return RL_MED[rlBase(m)].cesta; })) cfg.cesta = true;
   if(RL.y.some(function(m){ return RL_MED[rlBase(m)].est; })) cfg.estoque = true;
+  if(RL.y.some(function(m){ return RL_MED[rlBase(m)].est; }) && RL.estLojas.length) cfg.est_lojas = RL.estLojas.map(Number);
+  if(rlCondVale('mg')) cfg.mg_min = RL.cond.mg;
+  if(rlCondVale('est')){ cfg.est_min = RL.cond.est; cfg.estoque = true; if(RL.estLojas.length) cfg.est_lojas = RL.estLojas.map(Number); }
   if(['nfs','pnotas','cesta'].indexOf(rlBase(RL.y[0]||''))>=0) cfg.rank = 'nn';
   if(['est_val','est_qtd','cob'].indexOf(rlBase(RL.y[0]||''))>=0) cfg.rank = 'est';   // "maiores" = maior estoque a custo   // "maiores" = os que estão em mais notas
   var base = JSON.stringify([rlFiltros(), per, cfg]);
@@ -8859,6 +8883,8 @@ function renderRelatorio(){
   var meu = ++RL.req; RL.carregando = true; RL.erro = null; desenharRelatorio(); rlStatus();
   rpcMemo('bi_relatorio', {f:rlFiltros(), per:per, cfg:Object.assign({cont:cont}, cfg)}).then(function(d){
     if(meu!==RL.req) return;
+    if(d && !d.v && (cfg.est_lojas || cfg.mg_min!=null || cfg.est_min!=null)){ RL.carregando = false; RL.d = null; RL.chave = null; rlStatus();
+      RL.erro = 'Lojas do estoque e as condições de margem e saldo ainda não foram liberadas no banco. Falta rodar o SQL relatorio_condicoes.'; if(state.currentView==='relatorios') desenharRelatorio(); return; }
     RL.d = d; RL.chave = base; RL.per = per; RL.carregando = false; rlStatus();
     if(state.currentView==='relatorios') desenharRelatorio();
   }).catch(function(e){
@@ -8866,7 +8892,9 @@ function renderRelatorio(){
     RL.carregando = false; RL.d = null; RL.chave = null; rlStatus();
     var msg = String(e && (e.message||e));
     RL.erro = /bi_relatorio|schema cache|does not exist|Could not find/i.test(msg) ? 'A consulta de relatórios ainda não foi liberada no banco. Falta rodar o SQL da aba Relatórios.'
-      : (/13 meses/.test(msg) ? 'Por dia, o período pode ter no máximo 13 meses. Use Semana ou Mês.' : 'Não foi possível montar o relatório agora. Tente de novo.');
+      : (/13 meses/.test(msg) ? 'Por dia, o período pode ter no máximo 13 meses. Use Semana ou Mês.'
+      : (/m[ií]nim|saldo de estoque/i.test(msg) && (RL.cond.mg!=null || RL.cond.est!=null) ? 'As condições de margem e saldo de estoque ainda não foram liberadas no banco (falta rodar o SQL relatorio_condicoes) ou não valem para este eixo.'
+      : (RL.estLojas.length || RL.cond.mg!=null || RL.cond.est!=null ? 'Não foi possível montar o relatório. Se acabou de usar lojas do estoque ou condições, falta rodar o SQL relatorio_condicoes.' : 'Não foi possível montar o relatório agora. Tente de novo.')));
     if(state.currentView==='relatorios') desenharRelatorio();
   });
 }
@@ -8878,6 +8906,7 @@ function rlChip(k, tipo, zona){
     '<span class="rl-chip-ic">'+(tipo==='m' ? '#' : (rlEhTempo(k) ? '&#128197;' : 'Aa'))+'</span><span class="rl-chip-n">'+nome+'</span>' +
     (zona==='y' && RL_AG_DE[rlBase(k)] ? '<select class="rl-ag" data-rl-ag="'+k+'" title="Como agregar: soma (ou contagem), média por nota, cliente, produto ou dia com venda, ou % do total" aria-label="Agregação de '+escapeHtml(RL_MED[rlBase(k)].t)+'"><option value="">'+(RL_MED[rlBase(k)].cont ? 'Contagem' : 'Soma')+'</option>' +
       RL_AG_DE[rlBase(k)].map(function(a){ return '<option value="'+a+'"'+(RL_MED[k].ag===a?' selected':'')+' title="'+RL_AG[a]+'">'+RL_AG_CURTO[a]+'</option>'; }).join('')+'</select>' : '') +
+    (zona==='y' && RL_MED[rlBase(k)].est ? '<button type="button" class="rl-elj" data-rl-elojas title="Quais lojas somar no estoque (não muda os filtros de venda)">'+escapeHtml(rlEstLojasRot())+' &#9662;</button>' : '') +
     (zona ? '<button type="button" class="rl-chip-x" data-rl-tira="'+zona+'" data-rl-k="'+k+'" aria-label="Tirar '+nome+'">&times;</button>' : '') + '</span>';
 }
 function rlMontarCampos(){
@@ -9005,6 +9034,7 @@ function desenharRelatorio(){
   var per = rlPeriodo(), pt = function(s){ var a = s.split('-'); return a[2]+'/'+a[1]+'/'+a[0]; };
   tit.textContent = RL.x && RL.y.length ? RL.y.map(function(m){ return RL_MED[m].t; }).join(', ')+' por '+rlCampoNome(RL.x).toLowerCase()+(RL.s ? ' e '+rlCampoNome(RL.s).toLowerCase() : '') : 'Monte seu gráfico';
   var fs = Object.keys(RL.f).filter(function(k){ return RL.f[k].length; }).map(function(k){ return rlCampoNome(k)+': '+rlFiltroRot(k); });
+  ['mg','est'].forEach(function(k){ if(rlCondVale(k)) fs.push(RL_COND[k].t+' '+String(RL.cond[k]).replace('.', ',')+' '+RL_COND[k].u); });
   sub.textContent = 'De '+pt(per.ini)+' a '+pt(per.fim)+' · '+(fs.length ? fs.join(' · ') : 'sem filtros')+' (filtros próprios desta aba)';
   document.getElementById('rlCsv').hidden = !(RL.d && RL.x && RL.y.length);
   if(!RL.x || !RL.y.length){
@@ -9020,7 +9050,7 @@ function desenharRelatorio(){
   if(RL.y.some(function(m){ return RL_MED[rlBase(m)].est; }))
     html += '<p class="note-muted" style="margin:0 0 8px; font-size:11.5px;">'+(RL.d.est===false
       ? 'O estoque só aparece com Loja ou campos de produto (Produto, Marca, Categoria, Linha…) no eixo X e na legenda.'
-      : 'Estoque = foto atual (última carga), a custo; usa só os filtros de loja e de produto. Cobertura = estoque ÷ custo vendido por dia no período ('+rlDiasPer()+' dias).')+'</p>';
+      : 'Estoque = foto atual (última carga), a custo; soma '+(RL.estLojas.length ? 'as lojas escolhidas na medida ('+escapeHtml(rlEstLojasRot())+')' : 'as lojas do filtro de loja (ou todas)')+' e usa os filtros de produto. Cobertura = estoque ÷ custo vendido por dia no período ('+rlDiasPer()+' dias).')+'</p>';
   if(RL.tipo!=='tabela'){
     var vis = D.series.filter(function(s){ return !RL.oculto[s.id]; });
     var leg = D.series.length>1 ? '<div class="rl-leg">'+D.series.map(function(s){ return '<button type="button" data-rl-oc="'+s.id+'" aria-pressed="'+(!RL.oculto[s.id])+'"><i style="background:'+s.cor+'"></i>'+escapeHtml(s.nome)+(s.dir && RL.tipo!=='rosca' ? ' <small>(eixo à direita)</small>' : '')+'</button>'; }).join('')+'</div>' : '';
@@ -9445,6 +9475,8 @@ function rlCsv(){
     var b = e.target.closest('button,[data-rl-k]'); if(!b) return;
     if(b.hasAttribute('data-rl-per')){ rlPopPeriodo(b); return; }
     if(b.hasAttribute('data-rl-fed')){ rlPopFiltro(b.getAttribute('data-rl-fed'), b); return; }
+    if(b.hasAttribute('data-rl-elojas')){ e.stopPropagation(); rlPopFiltro('loja', b, 'est'); return; }
+    if(b.hasAttribute('data-rl-ctira')){ var ct = b.getAttribute('data-rl-ctira'), tinhaC = rlCondVale(ct); delete RL.cond[ct]; RL.salvo = null; if(tinhaC) renderRelatorio(); else { rlZonaFiltros(); rlGuarda(); } return; }
     if(b.hasAttribute('data-rl-ftira')){ var fk = b.getAttribute('data-rl-ftira'), tinha = RL.f[fk] && RL.f[fk].length; delete RL.f[fk]; delete RL.fl[fk]; RL.salvo = null; rlPopFecha(); if(tinha) renderRelatorio(); else { rlZonaFiltros(); rlGuarda(); } return; }
     if(b.hasAttribute('data-rl-tira')){ rlTirar(b.getAttribute('data-rl-tira'), b.getAttribute('data-rl-k')); return; }
     if(b.classList.contains('rl-chip') && !b.hasAttribute('data-rl-de')){ rlAdicionar(b.getAttribute('data-rl-k'), b.getAttribute('data-rl-t')); return; }
@@ -9477,7 +9509,10 @@ function rlCsv(){
       if(ix>=0){ if(RL.y.indexOf(nv)>=0 && nv!==de) RL.y.splice(ix, 1); else RL.y[ix] = nv; } RL.salvo = null; RL.oculto = {}; renderRelatorio(); }
     else if(t.hasAttribute('data-rl-log')){ RL.log = t.checked; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-ord')){ RL.ord = t.value; rlGuarda(); desenharRelatorio(); }
-    else if(t.hasAttribute('data-rl-fadd')){ var fk2 = t.value; if(!fk2) return; rlSoltar(fk2, 'd', 'f'); }
+    else if(t.hasAttribute('data-rl-fadd')){ var fk2 = t.value; if(!fk2) return;
+      if(fk2.indexOf('cond:')===0){ var ck = fk2.slice(5); RL.cond[ck] = null; rlZonaFiltros(); var ci = document.querySelector('[data-rl-cond="'+ck+'"]'); if(ci){ ci.focus(); } if(!rlCondPode(ck)) toast(ck==='mg' ? 'Margem mínima vale com uma dimensão no eixo X.' : 'Saldo de estoque mínimo vale com Loja ou campo de produto no eixo X.'); return; }
+      rlSoltar(fk2, 'd', 'f'); }
+    else if(t.hasAttribute('data-rl-cond')){ var cv = t.value.trim().replace(',', '.'); RL.cond[t.getAttribute('data-rl-cond')] = cv==='' || isNaN(+cv) ? null : +cv; RL.salvo = null; renderRelatorio(); }
     else if(t.hasAttribute('data-rl-rot')){ RL.rot = t.checked; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-outros')){ RL.outros = t.checked; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-fil')){ RL.fil = t.checked; rlGuarda(); renderRelatorio(); }
@@ -9493,7 +9528,7 @@ function rlCsv(){
     var p = document.getElementById('rlPop'); if(!p) return;
     var b = e.target.closest('[data-rl-pop]');
     if(b && p.contains(b)){ var a = b.getAttribute('data-rl-pop'); if(a==='fechar') rlPopFecha(); else if(a==='per' || a==='filtro') rlPopAplicar(a); return; }
-    if(!p.contains(e.target) && !e.target.closest('[data-rl-per],[data-rl-fed]')) rlPopFecha();
+    if(!p.contains(e.target) && !e.target.closest('[data-rl-per],[data-rl-fed],[data-rl-elojas]')) rlPopFecha();
   });
   document.addEventListener('keydown', function(e){ if(e.key==='Escape' && document.getElementById('rlPop')){ rlPopFecha(); e.stopPropagation(); } }, true);
   document.addEventListener('fullscreenchange', function(){ var w = pn.querySelector('.rl-wrap'); if(!document.fullscreenElement && w.classList.contains('rl-cheia')) rlTelaCheia(false); });
