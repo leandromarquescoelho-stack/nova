@@ -3523,7 +3523,7 @@ body.cx-on{overflow:hidden;}
       <div id="vdConsult">
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-head">
-          <div><h2>Consultoria de Vendedor</h2><div class="psub">Compare um vendedor com os demais, dentro dos filtros aplicados acima</div></div>
+          <div><h2>Consultoria de Vendedor</h2><div class="psub">Compare um vendedor com os demais, dentro dos filtros aplicados acima</div><div class="psub vc-per" id="vcPer"></div></div>
         </div>
         <div class="pares-ctl" id="paresCtl"></div>
         <div id="vendConsultBody"></div>
@@ -7913,6 +7913,8 @@ function vpLigar(el){
 }
 function renderVendConsult(){
   vdExpLigar();
+  var vcp = document.getElementById('vcPer');
+  if(vcp){ var pp = painelPeriodo(), br = function(x){ var a = String(x).split('-'); return a[2]+'/'+a[1]+'/'+a[0]; }; vcp.innerHTML = '&#128197; Vendas de <b>'+br(pp.ini)+'</b> a <b>'+br(pp.fim)+'</b>'; }
   if(VD_ABA==='maratona'){ mrCarregar(); return; }
   var box = document.getElementById('vendConsultBody'), rankBox = document.getElementById('vendRankBody');
   rankBox.innerHTML = '';
