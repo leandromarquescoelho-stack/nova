@@ -8641,13 +8641,24 @@ function rlAplicarCfg(c, semDesenhar){
   RL.y = (Array.isArray(c.y) ? c.y : []).filter(function(m){ return RL_MED[m]; }).slice(0, 3);
   RL.tipo = RL_TIPOS.some(function(t){ return t.k===c.tipo; }) ? c.tipo : 'col';
   RL.lim = c.lim===0 ? 0 : [10,15,20,30,50].indexOf(+c.lim)>=0 ? +c.lim : 20; RL.limD = [20,30,50,100,200,300].indexOf(+c.limD)>=0 ? +c.limD : 50; RL.log = !!c.log; RL.ord = c.ord==='nome' ? 'nome' : 'valor'; RL.outros = !!c.outros; RL.rot = !!c.rot; RL.fil = !!c.fil; RL.oculto = {};
-  if(c.f && typeof c.f==='object'){ RL.f = {}; RL.fl = {}; Object.keys(c.f).forEach(function(k){ if((RL_DIM[k] || k==='dow') && Array.isArray(c.f[k])){ RL.f[k] = c.f[k].map(String); RL.fl[k] = (c.fl && c.fl[k]) || {}; } }); }
+  if(c.f && typeof c.f==='object'){ RL.f = {}; RL.fl = {}; Object.keys(c.f).forEach(function(k){ if((RL_DIM[k] || k==='dow' || k==='divgm') && Array.isArray(c.f[k])){ RL.f[k] = c.f[k].map(String); RL.fl[k] = (c.fl && c.fl[k]) || {}; } }); }
   if(c.pp && /^(30d|mes|mesant|3m|4mf|6m|12m|ano|topo|custom)$/.test(c.pp.k)) RL.pp = Object.assign({}, c.pp);
   if(!semDesenhar) renderRelatorio();
 }
 function rlGuarda(){ try{ localStorage.setItem('nc_rel_atual', JSON.stringify(rlCfg())); }catch(e){} }
 function rlSalvos(){ try{ var a = JSON.parse(localStorage.getItem('nc_rel_salvos') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
-function rlCampoNome(k){ return RL_MED[k] ? RL_MED[k].t : (RL_TEMPO[k] || RL_DIM[k] || k); }
+function rlCampoNome(k){ return RL_MED[k] ? RL_MED[k].t : (RL_TEMPO[k] || RL_DIM[k] || (k==='divgm' ? 'Região GM' : k)); }
+// Região GM (R1, R5, R9...): divisão de cada loja na planilha (aba lojas, coluna DIVISIONGM); vira filtro de emitente
+function rlDivCarregar(){
+  if(AC.div!==undefined || AC.divPend) return; AC.divPend = true;
+  window.__NC_rpc('bi_lojas_divisao', {}).then(function(L){ AC.div = L || []; }).catch(function(){ AC.div = []; })
+    .then(function(){ AC.divPend = false; if(state.currentView==='relatorios' && RL.f.divgm && RL.f.divgm.length) renderRelatorio(); });
+}
+function rlDivEmitentes(dvs){
+  var ix = DIMI.emitente || {}, ids = [], quer = {}; dvs.forEach(function(d){ quer[String(d).toUpperCase()] = 1; });
+  (AC.div || []).forEach(function(r){ var dv = r[2] ? String(r[2]).trim().toUpperCase() : '', id = ix[r[0]]; if(quer[dv] && id!==undefined && ids.indexOf(+id)<0) ids.push(+id); });
+  return ids;
+}
 function rlEhTempo(k){ return !!RL_TEMPO[k]; }
 
 // ---- valores: somas em centavos viram reais; razões saem das somas (nunca média de médias)
@@ -8737,6 +8748,8 @@ function rlPerRot(){ var pp = RL.pp || {k:'3m'}, x = RL_PER.filter(function(p){ 
 // valores de uma dimensão: [[id, nome]] em ordem alfabética (cliente e produto vêm de busca)
 function rlValores(dim){
   if(dim==='dow') return [1,2,3,4,5,6,7].map(function(i){ return [String(i), ['','Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'][i]]; });
+  if(dim==='divgm'){ rlDivCarregar(); var vs = {}; (AC.div || []).forEach(function(r){ var dv = r[2] ? String(r[2]).trim().toUpperCase() : ''; if(dv) vs[dv] = 1; });
+    return Object.keys(vs).sort(function(a, b){ return a.localeCompare(b, 'pt-BR', {numeric:true}); }).map(function(v){ return [v, v]; }); }
   var l = (META.dims && META.dims[dim]) || (META.dimTodas && META.dimTodas[dim]) || [];
   return l.map(function(x){ return [String(x[0]), String(x[1])]; }).sort(function(a, b){ return a[1].localeCompare(b[1], 'pt-BR'); });
 }
@@ -8755,7 +8768,12 @@ function rlEstLojasRot(){ var l = RL.estLojas; if(!l.length) return 'lojas do fi
   return l.length===1 ? nm(l[0]) : (l.length===2 ? nm(l[0])+', '+nm(l[1]) : nm(l[0])+' +'+(l.length-1)); }
 function rlFiltros(){
   var f = {};
-  Object.keys(RL.f).forEach(function(k){ if(k!=='dow' && RL.f[k] && RL.f[k].length) f[k] = RL.f[k].map(Number).sort(function(a, b){ return a-b; }); });
+  Object.keys(RL.f).forEach(function(k){ if(k!=='dow' && k!=='divgm' && RL.f[k] && RL.f[k].length) f[k] = RL.f[k].map(Number).sort(function(a, b){ return a-b; }); });
+  if(RL.f.divgm && RL.f.divgm.length){   // Região GM: emitentes das regiões escolhidas (junto com um filtro de emitente, vale o que estiver nos dois)
+    rlDivCarregar(); var em = rlDivEmitentes(RL.f.divgm);
+    if(f.emitente) em = em.filter(function(id){ return f.emitente.indexOf(id)>=0; });
+    f.emitente = em.length ? em.sort(function(a, b){ return a-b; }) : [-1];
+  }
   return f;
 }
 // dia da semana não é filtro do banco geral: vai na configuração da consulta (cfg.dow)
@@ -8773,7 +8791,7 @@ function rlZonaFiltros(){
         '<button type="button" class="rl-chip-x" data-rl-ctira="'+k+'" aria-label="Tirar a condição">&times;</button></span>';
     }).join('') + '<select class="rl-sel rl-fadd" data-rl-fadd aria-label="Adicionar filtro" title="Adicionar filtro (ou arraste um campo para cá)"><option value="">+ Filtro</option>' +
       Object.keys(RL_COND).filter(function(k){ return !(k in RL.cond); }).map(function(k){ return '<option value="cond:'+k+'">'+RL_COND[k].t+' X</option>'; }).join('') +
-      ['dow'].concat(Object.keys(RL_DIM)).filter(function(k){ return !RL.f[k]; }).map(function(k){ return '<option value="'+k+'">'+rlCampoNome(k)+'</option>'; }).join('') + '</select>';
+      ['dow','divgm'].concat(Object.keys(RL_DIM)).filter(function(k){ return !RL.f[k]; }).map(function(k){ return '<option value="'+k+'">'+rlCampoNome(k)+'</option>'; }).join('') + '</select>';
 }
 // popover de escolha (valores do filtro ou período)
 function rlPopFecha(){ var p = document.getElementById('rlPop'); if(p) p.remove(); }
@@ -8859,6 +8877,8 @@ function rlPopAplicar(tipo){
 function rlStatus(){ var el = document.getElementById('rlStatus'); if(el) el.hidden = !(state.currentView==='relatorios' && RL.carregando); }
 function renderRelatorio(){
   var pn = document.querySelector('[data-view-panel="relatorios"]'); if(!pn) return;
+  rlDivCarregar();
+  if(RL.f.divgm && RL.f.divgm.length && AC.div===undefined){ var gx = document.getElementById('rlGraf'); if(gx) gx.innerHTML = '<div class="rl-vazio"><span>Carregando as regiões GM das lojas…</span></div>'; return; }
   rlMontarCampos(); rlMontarConfig(); rlZonaFiltros(); rlGuarda(); setTimeout(rlAjustaCampos, 0);
   if(RL.esp==='faixas'){ rlFaixas(); return; }
   var box = document.getElementById('rlGraf');
