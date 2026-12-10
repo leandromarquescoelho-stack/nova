@@ -8638,7 +8638,7 @@ function rlAplicarCfg(c, semDesenhar){
   var ok = function(k){ return !!(RL_TEMPO[k] || RL_DIM[k]); };
   RL.esp = c.esp==='faixas' ? 'faixas' : null;
   RL.estLojas = Array.isArray(c.estLojas) ? c.estLojas.map(String) : [];
-  RL.cond = {}; if(c.cond && typeof c.cond==='object') ['mg','est'].forEach(function(k){ if(c.cond[k]!=null && c.cond[k]!=='' && !isNaN(+c.cond[k])) RL.cond[k] = +c.cond[k]; });
+  RL.cond = {}; if(c.cond && typeof c.cond==='object') ['fat','qtd','mg','est'].forEach(function(k){ if(c.cond[k]!=null && c.cond[k]!=='' && !isNaN(+c.cond[k])) RL.cond[k] = +c.cond[k]; });
   RL.x = ok(c.x) ? c.x : null; RL.s = ok(c.s) && c.s!==RL.x ? c.s : null;
   RL.y = (Array.isArray(c.y) ? c.y : []).filter(function(m){ return RL_MED[m]; }).slice(0, c.tipo==='tabela' ? RL_YMAX_TAB : 3);
   RL.tsort = c.tsort && typeof c.tsort==='object' ? {c:+c.tsort.c, d:c.tsort.d==='asc' ? 'asc' : 'desc'} : null;
@@ -8768,9 +8768,9 @@ function rlFiltroRot(dim){
   return ids.length===1 ? nm(ids[0]) : (ids.length===2 ? nm(ids[0])+', '+nm(ids[1]) : nm(ids[0])+' +'+(ids.length-1));
 }
 // condições sobre os itens do eixo X: margem % mínima (eixo de categoria) e saldo de estoque mínimo (eixo de loja ou de produto)
-var RL_COND = {mg:{t:'Margem % acima de', u:'%'}, est:{t:'Saldo de estoque acima de', u:'peças'}};
+var RL_COND = {fat:{t:'Faturamento acima de', u:'R$'}, qtd:{t:'Peças vendidas acima de', u:'peças'}, mg:{t:'Margem % acima de', u:'%'}, est:{t:'Saldo de estoque acima de', u:'peças'}};
 var RL_ECOLS = ['loja','produto','categoria','subcategoria','marca','montadora','linha','classificacao','grupo_peca','aplicacao','curva_gm'];
-function rlCondPode(k){ return !!RL.x && (k==='mg' ? !rlEhTempo(RL.x) : RL_ECOLS.indexOf(RL.x)>=0); }
+function rlCondPode(k){ return !!RL.x && (k!=='est' ? !rlEhTempo(RL.x) : RL_ECOLS.indexOf(RL.x)>=0); }
 function rlCondVale(k){ return RL.cond[k]!=null && RL.cond[k]!=='' && !isNaN(+RL.cond[k]) && rlCondPode(k); }
 function rlEstLojasRot(){ var l = RL.estLojas; if(!l.length) return (RL.f.emitente && RL.f.emitente.length) || (RL.f.divgm && RL.f.divgm.length) ? 'lojas do emitente' : 'todas as lojas'; var nm = function(id){ return dimNome('loja', id); };
   return l.length===1 ? nm(l[0]) : (l.length===2 ? nm(l[0])+', '+nm(l[1]) : nm(l[0])+' +'+(l.length-1)); }
@@ -8794,7 +8794,7 @@ function rlZonaFiltros(){
       return '<span class="rl-fchip'+(on ? ' on' : '')+'"><button type="button" data-rl-fed="'+k+'" title="Escolher os valores de '+rlCampoNome(k)+'"><b>'+rlCampoNome(k)+':</b> '+escapeHtml(rlFiltroRot(k))+' &#9662;</button><button type="button" class="rl-chip-x" data-rl-ftira="'+k+'" aria-label="Tirar o filtro de '+rlCampoNome(k)+'">&times;</button></span>';
     }).join('') + Object.keys(RL.cond).map(function(k){
       var pode = rlCondPode(k), v = RL.cond[k];
-      return '<span class="rl-fchip rl-fcond'+(pode && v!=null && v!=='' ? ' on' : '')+'" title="'+(pode ? 'Só entram os itens do eixo X que passam deste mínimo' : 'Não vale com o eixo X atual ('+(k==='mg' ? 'precisa de uma dimensão' : 'precisa de loja ou de campo de produto')+')')+'"><b>'+RL_COND[k].t+'</b>' +
+      return '<span class="rl-fchip rl-fcond'+(pode && v!=null && v!=='' ? ' on' : '')+'" title="'+(pode ? 'Só entram os itens do eixo X que passam deste mínimo' : 'Não vale com o eixo X atual ('+(k!=='est' ? 'precisa de uma dimensão' : 'precisa de loja ou de campo de produto')+')')+'"><b>'+RL_COND[k].t+'</b>' +
         '<input type="number" step="any" data-rl-cond="'+k+'" value="'+(v==null ? '' : v)+'" placeholder="0" aria-label="'+RL_COND[k].t+'"'+(pode ? '' : ' disabled')+'><span>'+RL_COND[k].u+'</span>' +
         '<button type="button" class="rl-chip-x" data-rl-ctira="'+k+'" aria-label="Tirar a condição">&times;</button></span>';
     }).join('') + '<select class="rl-sel rl-fadd" data-rl-fadd aria-label="Adicionar filtro" title="Adicionar filtro (ou arraste um campo para cá)"><option value="">+ Filtro</option>' +
@@ -8903,6 +8903,8 @@ function renderRelatorio(){
   if(RL.y.some(function(m){ return RL_MED[rlBase(m)].est; })) cfg.estoque = true;
   if(RL.y.some(function(m){ return RL_MED[rlBase(m)].est; }) && RL.estLojas.length) cfg.est_lojas = RL.estLojas.map(Number);
   if(rlCondVale('mg')) cfg.mg_min = RL.cond.mg;
+  if(rlCondVale('fat')) cfg.fat_min = RL.cond.fat;
+  if(rlCondVale('qtd')) cfg.qtd_min = RL.cond.qtd;
   if(rlCondVale('est')){ cfg.est_min = RL.cond.est; cfg.estoque = true; if(RL.estLojas.length) cfg.est_lojas = RL.estLojas.map(Number); }
   if(['nfs','pnotas','cesta'].indexOf(rlBase(RL.y[0]||''))>=0) cfg.rank = 'nn';
   if(['est_val','est_qtd','est_cm','cob'].indexOf(rlBase(RL.y[0]||''))>=0) cfg.rank = 'est';   // "maiores" = maior estoque a custo   // "maiores" = os que estão em mais notas
@@ -8915,8 +8917,8 @@ function renderRelatorio(){
   var meu = ++RL.req; RL.carregando = true; RL.erro = null; desenharRelatorio(); rlStatus();
   rpcMemo('bi_relatorio', {f:rlFiltros(), per:per, cfg:Object.assign({cont:cont}, cfg)}).then(function(d){
     if(meu!==RL.req) return;
-    if(d && ((!d.v && (cfg.est_lojas || cfg.mg_min!=null || cfg.est_min!=null)) || ((+d.v||0)<5 && RL.y.some(function(m){ return rlBase(m)==='est_cm'; })))){ RL.carregando = false; RL.d = null; RL.chave = null; rlStatus();
-      RL.erro = 'Falta rodar no banco o SQL relatorio_custo_medio (lojas do estoque seguindo o emitente e custo médio).'; if(state.currentView==='relatorios') desenharRelatorio(); return; }
+    if(d && ((!d.v && (cfg.est_lojas || cfg.mg_min!=null || cfg.est_min!=null)) || ((+d.v||0)<5 && RL.y.some(function(m){ return rlBase(m)==='est_cm'; })) || ((+d.v||0)<6 && (cfg.fat_min!=null || cfg.qtd_min!=null)))){ RL.carregando = false; RL.d = null; RL.chave = null; rlStatus();
+      RL.erro = 'Falta rodar no banco o SQL relatorio_cond_rapidas (faturamento e peças mínimos, custo médio e estoque pelo emitente).'; if(state.currentView==='relatorios') desenharRelatorio(); return; }
     RL.d = d; RL.chave = base; RL.per = per; RL.carregando = false; rlStatus();
     if(state.currentView==='relatorios') desenharRelatorio();
   }).catch(function(e){
@@ -8925,8 +8927,8 @@ function renderRelatorio(){
     var msg = String(e && (e.message||e));
     RL.erro = /bi_relatorio|schema cache|does not exist|Could not find/i.test(msg) ? 'A consulta de relatórios ainda não foi liberada no banco. Falta rodar o SQL da aba Relatórios.'
       : (/13 meses/.test(msg) ? 'Por dia, o período pode ter no máximo 13 meses. Use Semana ou Mês.'
-      : (/m[ií]nim|saldo de estoque/i.test(msg) && (RL.cond.mg!=null || RL.cond.est!=null) ? 'As condições de margem e saldo de estoque ainda não foram liberadas no banco (falta rodar o SQL relatorio_condicoes) ou não valem para este eixo.'
-      : (RL.estLojas.length || RL.cond.mg!=null || RL.cond.est!=null ? 'Não foi possível montar o relatório. Se acabou de usar lojas do estoque ou condições, falta rodar o SQL relatorio_condicoes.' : 'Não foi possível montar o relatório agora. Tente de novo.')));
+      : (/m[ií]nim|saldo de estoque/i.test(msg) && Object.keys(RL.cond).length ? 'As condições de margem e saldo de estoque ainda não foram liberadas no banco (falta rodar o SQL relatorio_condicoes) ou não valem para este eixo.'
+      : (RL.estLojas.length || Object.keys(RL.cond).length ? 'Não foi possível montar o relatório. Se acabou de usar lojas do estoque ou condições, falta rodar o SQL relatorio_condicoes.' : 'Não foi possível montar o relatório agora. Tente de novo.')));
     if(state.currentView==='relatorios') desenharRelatorio();
   });
 }
@@ -9066,7 +9068,7 @@ function desenharRelatorio(){
   var per = rlPeriodo(), pt = function(s){ var a = s.split('-'); return a[2]+'/'+a[1]+'/'+a[0]; };
   tit.textContent = RL.x && RL.y.length ? RL.y.map(function(m){ return RL_MED[m].t; }).join(', ')+' por '+rlCampoNome(RL.x).toLowerCase()+(RL.s ? ' e '+rlCampoNome(RL.s).toLowerCase() : '') : 'Monte seu gráfico';
   var fs = Object.keys(RL.f).filter(function(k){ return RL.f[k].length; }).map(function(k){ return rlCampoNome(k)+': '+rlFiltroRot(k); });
-  ['mg','est'].forEach(function(k){ if(rlCondVale(k)) fs.push(RL_COND[k].t+' '+String(RL.cond[k]).replace('.', ',')+' '+RL_COND[k].u); });
+  ['fat','qtd','mg','est'].forEach(function(k){ if(rlCondVale(k)) fs.push(RL_COND[k].t+' '+String(RL.cond[k]).replace('.', ',')+' '+RL_COND[k].u); });
   sub.textContent = 'De '+pt(per.ini)+' a '+pt(per.fim)+' · '+(fs.length ? fs.join(' · ') : 'sem filtros')+' (filtros próprios desta aba)';
   document.getElementById('rlCsv').hidden = !(RL.d && RL.x && RL.y.length);
   if(!RL.x || !RL.y.length){
@@ -9560,7 +9562,7 @@ function rlCsv(){
     else if(t.hasAttribute('data-rl-log')){ RL.log = t.checked; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-ord')){ RL.ord = t.value; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-fadd')){ var fk2 = t.value; if(!fk2) return;
-      if(fk2.indexOf('cond:')===0){ var ck = fk2.slice(5); RL.cond[ck] = null; rlZonaFiltros(); var ci = document.querySelector('[data-rl-cond="'+ck+'"]'); if(ci){ ci.focus(); } if(!rlCondPode(ck)) toast(ck==='mg' ? 'Margem mínima vale com uma dimensão no eixo X.' : 'Saldo de estoque mínimo vale com Loja ou campo de produto no eixo X.'); return; }
+      if(fk2.indexOf('cond:')===0){ var ck = fk2.slice(5); RL.cond[ck] = null; rlZonaFiltros(); var ci = document.querySelector('[data-rl-cond="'+ck+'"]'); if(ci){ ci.focus(); } if(!rlCondPode(ck)) toast(ck!=='est' ? RL_COND[ck].t+' vale com uma dimensão no eixo X.' : 'Saldo de estoque mínimo vale com Loja ou campo de produto no eixo X.'); return; }
       rlSoltar(fk2, 'd', 'f'); }
     else if(t.hasAttribute('data-rl-cond')){ var cv = t.value.trim().replace(',', '.'); RL.cond[t.getAttribute('data-rl-cond')] = cv==='' || isNaN(+cv) ? null : +cv; RL.salvo = null; renderRelatorio(); }
     else if(t.hasAttribute('data-rl-rot')){ RL.rot = t.checked; rlGuarda(); desenharRelatorio(); }
