@@ -9237,7 +9237,10 @@ function rlCartesiano(D, vis, W){
   var iw = W-pl-pr, ih = H-pt-pb, bw = iw/n;
   var empilha = RL.tipo==='pilha' || (RL.tipo==='area' && RL.s);
   // em Colunas, cada medida pode virar linha (escolha no chip do eixo Y); a linha usa o mesmo eixo das colunas
-  var barras = (RL.tipo==='col' || RL.tipo==='pilha') ? vis.filter(function(s){ return !s.dir && (RL.estilo||{})[s.m]!=='linha'; }) : [];
+  // com uma medida só (ou se todas ficariam em linha), o estilo salvo é ignorado e tudo vira coluna
+  var estL = RL.y.length > 1 ? (RL.estilo||{}) : {};
+  var barras = (RL.tipo==='col' || RL.tipo==='pilha') ? vis.filter(function(s){ return !s.dir && estL[s.m]!=='linha'; }) : [];
+  if(!barras.length && (RL.tipo==='col' || RL.tipo==='pilha')) barras = vis.filter(function(s){ return !s.dir; });
   var linhas = vis.filter(function(s){ return barras.indexOf(s)<0; });
   function faixa(lista, pilha){
     var mx = 0, mn = 0;
