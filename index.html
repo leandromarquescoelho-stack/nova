@@ -3610,7 +3610,7 @@ body.cx-on{overflow:hidden;}
             <option value="media">Maior média mensal</option>
             <option value="margem">Maior margem</option>
           </select></label>
-          <button type="button" class="clear-filters" id="cliLimpar">Limpar</button><button type="button" class="aplicar-filtros" id="cliAplicar" title="Atualiza a lista com todos os filtros escolhidos">Aplicar</button>
+          <button type="button" class="clear-filters" id="cliLimpar">Limpar</button><button type="button" class="aplicar-filtros" id="cliAplicar" title="Atualiza a lista com todos os filtros escolhidos">Aplicar</button><button type="button" class="aplicar-filtros cli-xls" id="cliXls" title="Baixa a lista inteira com os filtros desta tela em Excel">&#8615; Exportar Excel</button>
         </div>
         <div data-cliaba-painel="analise">
         <div class="cli-termo" id="cliTermo"></div>
@@ -12652,6 +12652,7 @@ function cliLigar(){
   document.getElementById('cliBusca').addEventListener('input', function(){ CLI.busca = this.value.trim(); cliPendente(true); });
   document.getElementById('cliBusca').addEventListener('keydown', function(e){ e.stopPropagation(); if(e.key==='Enter') renderClientes(); });
   document.getElementById('cliAplicar').addEventListener('click', function(){ renderClientes(); });
+  document.getElementById('cliXls').addEventListener('click', exportarAnaliseClientes);
   document.getElementById('cliLimpar').addEventListener('click', function(){
     CLI = {busca:'', tipo:[], grupo:[], pessoa:[], cidade:[], vend:[], equipe:[], termo:[], ordem:'fat'};
     Object.keys(MSEL).forEach(mselResumo);
@@ -12847,6 +12848,21 @@ function regiaoDe(uf, mun, zona){
   return '';
 }
 function regiaoCidadeDim(nomeDim, zona){ var s = String(nomeDim||''), m = s.match(/^([A-Z]{2})\s*-\s*(.*)$/); return m ? regiaoDe(m[1], m[2], zona) : ''; }
+// Análise de clientes em Excel: a lista inteira (não só as linhas na tela), com os filtros e a ordem escolhidos
+function exportarAnaliseClientes(){
+  var bt = document.getElementById('cliXls'); bt.disabled = true;
+  toast('Preparando a planilha da análise de clientes…');
+  var a = cliArgs({limite:50000}), pp = painelPeriodo();
+  Promise.all([rpcMemo('bi_clientes', a), carregarXlsx().catch(function(){ return null; })]).then(function(r){
+    var dl = ((r[0]||{}).linhas||[]).map(cliLinhaObj), X = r[1];
+    var cab = ['Termômetro','Código','Razão social','Cidade','Tipo de cliente','Grupo','Pessoa','Responsável','Equipe','Faturamento no período ('+cliData(pp.ini)+' a '+cliData(pp.fim)+')','Média mensal (12m)','Faturamento 12 meses','Margem %','Última compra','Dias sem compra','Dias com compra (12m)'];
+    var dados = dl.map(function(c){ return [(TERMO[c.termo]||{}).t || c.termo || '', c.cod, c.razao, c.cidade, c.tipo, c.grupo, c.pessoa, c.resp, c.equipe,
+      Math.round(c.fp*100)/100, Math.round(c.med*100)/100, Math.round(c.f12*100)/100, c.mg, cliData(c.ult), c.dias, c.ncomp]; });
+    baixarPlanilha(X, 'analise_clientes_'+isoDia(DAYS[N_DAYS-1]), 'Análise de clientes', cab, dados, [14,10,42,22,18,18,16,26,14,18,14,16,10,14,14,14]);
+    toast(fmtUn(dl.length)+' clientes exportados.');
+  }).catch(function(){ toast('Não foi possível exportar agora. Tente de novo.'); })
+    .then(function(){ bt.disabled = false; });
+}
 function exportarDisponiveis(){
   var bt = document.getElementById('cliExport'); bt.disabled = true;
   toast('Preparando a planilha de clientes disponíveis…');
