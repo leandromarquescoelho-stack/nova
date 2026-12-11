@@ -3847,7 +3847,7 @@ body.cx-on{overflow:hidden;}
                   <button type="button" id="rlLimpar" class="rl-mini rl-ico" title="Limpar: tira todos os campos do gráfico" aria-label="Limpar gráfico">&#8634;</button>
                 </div>
               </div>
-              <div class="rl-salvar" id="rlSalvarBox" hidden><input type="text" id="rlNome" maxlength="60" placeholder="Nome do relatório" aria-label="Nome do relatório"><button type="button" id="rlSalvar">Salvar</button></div>
+              <div class="rl-salvar" id="rlSalvarBox" hidden><input type="text" id="rlNome" maxlength="60" placeholder="Nome do relatório" aria-label="Nome do relatório"><label class="rl-tg" id="rlPubW" hidden title="O relatório aparece para todos os usuários em Modelos e salvos"><input type="checkbox" id="rlPub"> Compartilhar com todos</label><button type="button" id="rlSalvar">Salvar</button></div>
             </div>
             <div class="panel rl-res">
               <div class="panel-head">
@@ -8658,7 +8658,23 @@ function rlAplicarCfg(c, semDesenhar){
   if(!semDesenhar) renderRelatorio();
 }
 function rlGuarda(){ try{ localStorage.setItem('nc_rel_atual', JSON.stringify(rlCfg())); }catch(e){} }
-function rlSalvos(){ try{ var a = JSON.parse(localStorage.getItem('nc_rel_salvos') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+// relatórios salvos: no banco (qualquer computador; os compartilhados aparecem para todos). Sem o SQL, ficam neste navegador.
+var RL_SV = null, RL_SV_PEND = false;
+function rlSalvosLocal(){ try{ var a = JSON.parse(localStorage.getItem('nc_rel_salvos') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function rlSalvos(){ return Array.isArray(RL_SV) ? RL_SV : rlSalvosLocal(); }
+function rlSvCarregar(forcar){
+  if(RL_SV_PEND || (RL_SV!==null && !forcar)) return Promise.resolve();
+  RL_SV_PEND = true;
+  return window.__NC_rpc('bi_relatorios_salvos', {}).then(function(l){
+    RL_SV = (l||[]).map(function(x){ return {id:x[0], nome:x[1], cfg:x[2], meu:!!x[3], publico:!!x[4], quem:x[5]||''}; });
+    // os salvos antes só neste navegador sobem uma vez para o banco (como seus, não compartilhados)
+    var loc = rlSalvosLocal().filter(function(x){ return x && x.nome && x.cfg && !RL_SV.some(function(y){ return y.meu && y.nome===x.nome; }); });
+    if(!loc.length) return;
+    return Promise.all(loc.map(function(x){ return window.__NC_rpc('bi_relatorio_salvar', {p_nome:x.nome, p_cfg:x.cfg, p_publico:false}).catch(function(){}); }))
+      .then(function(){ try{ localStorage.removeItem('nc_rel_salvos'); }catch(e){} RL_SV_PEND = false; return rlSvCarregar(true); });
+  }).catch(function(){ if(!Array.isArray(RL_SV)) RL_SV = false; })
+    .then(function(){ RL_SV_PEND = false; if(state.currentView==='relatorios') rlMontarConfig(); });
+}
 // medidas no eixo Y: até 3 nos gráficos; na tabela, até 12 colunas
 var RL_YMAX_TAB = 12;
 function rlYMax(){ return RL.tipo==='tabela' ? RL_YMAX_TAB : 3; }
@@ -8901,7 +8917,7 @@ function rlPopAplicar(tipo){
 function rlStatus(){ var el = document.getElementById('rlStatus'); if(el) el.hidden = !(state.currentView==='relatorios' && RL.carregando); }
 function renderRelatorio(){
   var pn = document.querySelector('[data-view-panel="relatorios"]'); if(!pn) return;
-  rlDivCarregar();
+  rlDivCarregar(); rlSvCarregar();
   if(RL.f.divgm && RL.f.divgm.length && AC.div===undefined){ var gx = document.getElementById('rlGraf'); if(gx) gx.innerHTML = '<div class="rl-vazio"><span>Carregando as regiões GM das lojas…</span></div>'; return; }
   rlMontarCampos(); rlMontarConfig(); rlZonaFiltros(); rlGuarda(); setTimeout(rlAjustaCampos, 0);
   if(RL.esp==='faixas'){ rlFaixas(); return; }
@@ -8990,9 +9006,13 @@ function rlMontarConfig(){
   var sv = rlSalvos();
   document.getElementById('rlModelos').innerHTML = '<option value="">Modelos e salvos…</option><optgroup label="Modelos">' +
     RL_MODELOS.map(function(x, i){ return '<option value="m:'+i+'">'+x.nome+'</option>'; }).join('') + '</optgroup>' +
-    (sv.length ? '<optgroup label="Meus relatórios">'+sv.map(function(x, i){ return '<option value="s:'+i+'">'+escapeHtml(x.nome)+'</option>'; }).join('')+'</optgroup>' : '');
+    (function(){ var meus = [], comp = [];
+      sv.forEach(function(x, i){ var o = '<option value="s:'+i+'">'+escapeHtml(x.nome)+(x.publico && x.meu ? ' (compartilhado)' : '')+(x.meu===false ? ' · '+escapeHtml(x.quem) : '')+'</option>'; (x.meu===false ? comp : meus).push(o); });
+      return (meus.length ? '<optgroup label="Meus relatórios">'+meus.join('')+'</optgroup>' : '') + (comp.length ? '<optgroup label="Compartilhados">'+comp.join('')+'</optgroup>' : ''); })();
   document.getElementById('rlModelos').value = RL.salvo && (RL.salvo.charAt(0)==='m' || sv[+RL.salvo.slice(2)]) ? RL.salvo : '';
-  document.getElementById('rlApagar').hidden = !(RL.salvo && RL.salvo.charAt(0)==='s' && sv[+RL.salvo.slice(2)]);
+  var svA = RL.salvo && RL.salvo.charAt(0)==='s' ? sv[+RL.salvo.slice(2)] : null;
+  document.getElementById('rlApagar').hidden = !(svA && (svA.meu!==false || (CURRENT_PROFILE && CURRENT_PROFILE.role==='bi')));
+  var pw = document.getElementById('rlPubW'); if(pw) pw.hidden = !(Array.isArray(RL_SV) && CURRENT_PROFILE && (CURRENT_PROFILE.role==='bi' || CURRENT_PROFILE.role==='diretoria'));
 }
 // solta um campo numa zona; devolve falso (com aviso) quando o campo não cabe ali
 function rlSoltar(k, tipo, zona, de){
@@ -9549,14 +9569,27 @@ function rlCsv(){
     if(b.hasAttribute('data-rl-tipo')){ if(b.getAttribute('data-rl-tipo')!=='tabela' && RL.y.length>3){ RL.y = RL.y.slice(0, 3); RL.salvo = null; toast('Gráficos mostram até 3 medidas: ficaram as 3 primeiras.'); RL.tipo = b.getAttribute('data-rl-tipo'); renderRelatorio(); return; } if(RL.esp){ RL.esp = null; RL.salvo = null; RL.tipo = b.getAttribute('data-rl-tipo'); renderRelatorio(); return; } var era = RL.tipo; RL.tipo = b.getAttribute('data-rl-tipo'); RL.salvo = null; rlGuarda(); if((era==='disp') !== (RL.tipo==='disp') && RL.x && !rlEhTempo(RL.x)){ renderRelatorio(); return; } rlMontarConfig(); desenharRelatorio(); return; }
     if(b.hasAttribute('data-rl-oc')){ var id = b.getAttribute('data-rl-oc'); if(RL.oculto[id]) delete RL.oculto[id]; else RL.oculto[id] = 1; desenharRelatorio(); return; }
     if(b.hasAttribute('data-rl-troca')){ RL.salvo = null; var t = RL.x; RL.x = RL.s; RL.s = t; RL.oculto = {}; renderRelatorio(); return; }
-    if(b.id==='rlApagar'){ var l = rlSalvos(), i = +String(RL.salvo||'').slice(2), nm = (l[i]||{}).nome; if(!nm) return; l.splice(i, 1);
-      try{ localStorage.setItem('nc_rel_salvos', JSON.stringify(l)); }catch(x){} RL.salvo = null; rlMontarConfig(); toast('Relatório "'+escapeHtml(nm)+'" apagado.'); return; }
-    if(b.id==='rlSalvarAbre'){ var bx = document.getElementById('rlSalvarBox'); bx.hidden = !bx.hidden; if(!bx.hidden){ var nIn = document.getElementById('rlNome'); nIn.value = RL.salvo && RL.salvo.charAt(0)==='s' ? ((rlSalvos()[+RL.salvo.slice(2)]||{}).nome||'') : ''; nIn.focus(); } return; }
+    if(b.id==='rlApagar'){ var l = rlSalvos(), i = +String(RL.salvo||'').slice(2), it = l[i], nm = (it||{}).nome; if(!nm) return;
+      if(Array.isArray(RL_SV)){
+        window.__NC_rpc('bi_relatorio_apagar', {p_id:it.id}).then(function(){ RL.salvo = null; return rlSvCarregar(true); }).then(function(){ toast('Relatório "'+escapeHtml(nm)+'" apagado.'); })
+          .catch(function(){ toast('Não foi possível apagar agora.'); });
+        return;
+      }
+      l.splice(i, 1); try{ localStorage.setItem('nc_rel_salvos', JSON.stringify(l)); }catch(x){} RL.salvo = null; rlMontarConfig(); toast('Relatório "'+escapeHtml(nm)+'" apagado.'); return; }
+    if(b.id==='rlSalvarAbre'){ var bx = document.getElementById('rlSalvarBox'); bx.hidden = !bx.hidden; if(!bx.hidden){ var nIn = document.getElementById('rlNome'); var svI = RL.salvo && RL.salvo.charAt(0)==='s' ? (rlSalvos()[+RL.salvo.slice(2)]||{}) : {}; nIn.value = svI.meu!==false ? (svI.nome||'') : ''; var pb = document.getElementById('rlPub'); if(pb) pb.checked = !!(svI.meu!==false && svI.publico); nIn.focus(); } return; }
     if(b.id==='rlCsv'){ if(RL.esp==='faixas') rlFaixasCsv(); else rlCsv(); return; }
     if(b.id==='rlCheia'){ rlTelaCheia(); return; }
     if(b.id==='rlSalvar'){
       if(!RL.x || !RL.y.length){ toast('Monte o gráfico antes de salvar.'); return; }
       var inp = document.getElementById('rlNome'), nome = (inp.value||'').trim() || document.getElementById('rlTit').textContent;
+      if(Array.isArray(RL_SV)){
+        var pub = !!(document.getElementById('rlPub') && document.getElementById('rlPub').checked && !document.getElementById('rlPubW').hidden), nm2 = nome.slice(0, 60).trim();
+        window.__NC_rpc('bi_relatorio_salvar', {p_nome:nm2, p_cfg:rlCfg(), p_publico:pub}).then(function(){ return rlSvCarregar(true); }).then(function(){
+          var ix = -1; RL_SV.forEach(function(x, i){ if(x.meu && x.nome===nm2) ix = i; }); RL.salvo = ix>=0 ? 's:'+ix : null; rlMontarConfig();
+          toast(pub ? 'Relatório salvo e compartilhado com todos.' : 'Relatório salvo (vale em qualquer computador).');
+        }).catch(function(e){ toast(/limite/.test(String(e && (e.message||e))) ? 'Limite de 50 relatórios salvos: apague algum antes.' : 'Não foi possível salvar agora.'); });
+        inp.value = ''; document.getElementById('rlSalvarBox').hidden = true; return;
+      }
       var lst = rlSalvos().filter(function(x){ return x.nome!==nome; }); lst.unshift({nome:nome.slice(0, 60), cfg:rlCfg()});
       try{ localStorage.setItem('nc_rel_salvos', JSON.stringify(lst.slice(0, 30))); toast('Relatório salvo neste navegador.'); }catch(x){ toast('Não foi possível salvar neste navegador.'); }
       inp.value = ''; document.getElementById('rlSalvarBox').hidden = true; RL.salvo = 's:0'; rlMontarConfig(); return;
