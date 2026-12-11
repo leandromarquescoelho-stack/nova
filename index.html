@@ -228,6 +228,7 @@ body.rl-cheia-on{ overflow:hidden; }
 @media (max-width:720px){ .rl-tbl td:first-child{ max-width:150px; } }
 .rl-tbl tfoot td{ font-weight:800; border-top:1.5px solid var(--border-strong); position:sticky; bottom:0; background:var(--surface-2); }
 .rl-tbl tbody tr:hover td{ background:rgba(34,211,238,.05); }
+.cli-xls-cnpj{ display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--text-2); cursor:pointer; margin-left:6px; white-space:nowrap; }
 .fun-fil{ margin-left:auto; display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text-2); cursor:pointer; white-space:nowrap; }
 .rl-tbl th.rl-ths{ cursor:pointer; user-select:none; } .rl-tbl th.rl-ths:hover, .rl-tbl th.rl-ths.on{ color:var(--accent); }
 @media (max-width:980px){ .rl-wrap{ grid-template-columns:minmax(0,1fr); } .rl-campos-box summary .psub{ display:block; } .rl-campos-box{ position:static; max-height:none; } .rl-campos-box summary{ cursor:pointer; } .rl-campos-box summary h2::after{ content:' ▾'; color:var(--text-muted); font-size:11px; } #rlCampos{ max-height:240px; overflow:auto; } }
@@ -3610,7 +3611,7 @@ body.cx-on{overflow:hidden;}
             <option value="media">Maior média mensal</option>
             <option value="margem">Maior margem</option>
           </select></label>
-          <button type="button" class="clear-filters" id="cliLimpar">Limpar</button><button type="button" class="aplicar-filtros" id="cliAplicar" title="Atualiza a lista com todos os filtros escolhidos">Aplicar</button><button type="button" class="aplicar-filtros cli-xls" id="cliXls" title="Baixa a lista inteira com os filtros desta tela em Excel">&#8615; Exportar Excel</button>
+          <button type="button" class="clear-filters" id="cliLimpar">Limpar</button><button type="button" class="aplicar-filtros" id="cliAplicar" title="Atualiza a lista com todos os filtros escolhidos">Aplicar</button><button type="button" class="aplicar-filtros cli-xls" id="cliXls" title="Baixa a lista inteira com os filtros desta tela em Excel">&#8615; Exportar Excel</button><label class="cli-xls-cnpj" title="Inclui a coluna CNPJ na planilha"><input type="checkbox" id="cliXlsCnpj"> com CNPJ</label>
         </div>
         <div data-cliaba-painel="analise">
         <div class="cli-termo" id="cliTermo"></div>
@@ -12853,13 +12854,26 @@ function exportarAnaliseClientes(){
   var bt = document.getElementById('cliXls'); bt.disabled = true;
   toast('Preparando a planilha da análise de clientes…');
   var a = cliArgs({limite:50000}), pp = painelPeriodo();
+  var comCnpj = document.getElementById('cliXlsCnpj').checked, semCnpjFn = false;
+  // CNPJ (opcional): busca só dos clientes da lista, em partes de até 20 mil
+  function cnpjs(dl){
+    if(!comCnpj) return Promise.resolve({});
+    var ids = dl.map(function(c){ return c.id; }), partes = [];
+    for(var i=0; i<ids.length; i+=20000) partes.push(ids.slice(i, i+20000));
+    return Promise.all(partes.map(function(pt){ return window.__NC_rpc('bi_clientes_cnpj', {p_ids: pt}); })).then(function(rs){
+      var m = {}; rs.forEach(function(l){ (l||[]).forEach(function(x){ var d = String(x[1]||''); m[x[0]] = d.length===14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : d; }); }); return m;
+    }).catch(function(){ semCnpjFn = true; return {}; });
+  }
   Promise.all([rpcMemo('bi_clientes', a), carregarXlsx().catch(function(){ return null; })]).then(function(r){
-    var dl = ((r[0]||{}).linhas||[]).map(cliLinhaObj), X = r[1];
-    var cab = ['Termômetro','Código','Razão social','Cidade','Tipo de cliente','Grupo','Pessoa','Responsável','Equipe','Faturamento no período ('+cliData(pp.ini)+' a '+cliData(pp.fim)+')','Média mensal (12m)','Faturamento 12 meses','Margem %','Última compra','Dias sem compra','Dias com compra (12m)'];
-    var dados = dl.map(function(c){ return [(TERMO[c.termo]||{}).t || c.termo || '', c.cod, c.razao, c.cidade, c.tipo, c.grupo, c.pessoa, c.resp, c.equipe,
-      Math.round(c.fp*100)/100, Math.round(c.med*100)/100, Math.round(c.f12*100)/100, c.mg, cliData(c.ult), c.dias, c.ncomp]; });
-    baixarPlanilha(X, 'analise_clientes_'+isoDia(DAYS[N_DAYS-1]), 'Análise de clientes', cab, dados, [14,10,42,22,18,18,16,26,14,18,14,16,10,14,14,14]);
-    toast(fmtUn(dl.length)+' clientes exportados.');
+    var dl = ((r[0]||{}).linhas||[]).map(cliLinhaObj);
+    return cnpjs(dl).then(function(cn){ return [r[0], r[1], cn]; });
+  }).then(function(r){
+    var dl = ((r[0]||{}).linhas||[]).map(cliLinhaObj), X = r[1], cn = r[2];
+    var cab = ['Termômetro','Código'].concat(comCnpj ? ['CNPJ'] : []).concat(['Razão social','Cidade','Tipo de cliente','Grupo','Pessoa','Responsável','Equipe','Faturamento no período ('+cliData(pp.ini)+' a '+cliData(pp.fim)+')','Média mensal (12m)','Faturamento 12 meses','Margem %','Última compra','Dias sem compra','Dias com compra (12m)']);
+    var dados = dl.map(function(c){ return [(TERMO[c.termo]||{}).t || c.termo || '', c.cod].concat(comCnpj ? [cn[c.id] || ''] : []).concat([c.razao, c.cidade, c.tipo, c.grupo, c.pessoa, c.resp, c.equipe,
+      Math.round(c.fp*100)/100, Math.round(c.med*100)/100, Math.round(c.f12*100)/100, c.mg, cliData(c.ult), c.dias, c.ncomp]); });
+    baixarPlanilha(X, 'analise_clientes_'+isoDia(DAYS[N_DAYS-1]), 'Análise de clientes', cab, dados, [14,10].concat(comCnpj ? [20] : []).concat([42,22,18,18,16,26,14,18,14,16,10,14,14,14]));
+    toast(semCnpjFn ? 'Exportado sem CNPJ: falta rodar o SQL clientes_cnpj no banco.' : fmtUn(dl.length)+' clientes exportados.');
   }).catch(function(){ toast('Não foi possível exportar agora. Tente de novo.'); })
     .then(function(){ bt.disabled = false; });
 }
