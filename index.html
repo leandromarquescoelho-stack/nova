@@ -8638,13 +8638,14 @@ var RL_MODELOS = [
   {nome:'Faixa de consumo por cliente (médias mensais, PJ e PF, por canal)', cfg:{esp:'faixas', x:'mes', s:null, y:['fat'], tipo:'tabela', pp:{k:'4mf'}}}
 ];
 var RL_TODOS = 5000, RL_TODOS_GRAF = 50;   // "Todos": a tabela traz tudo (até 5.000); o gráfico mostra só os 50 maiores para continuar legível
-var RL = {estLojas:[], cond:{}, x:'mes', s:null, y:['fat'], tipo:'col', lim:20, limD:50, log:false, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
+var RL = {estilo:{}, estLojas:[], cond:{}, x:'mes', s:null, y:['fat'], tipo:'col', lim:20, limD:50, log:false, ord:'valor', outros:false, oculto:{}, tabela:false, salvo:null, f:{}, fl:{}, pp:{k:'3m'}, req:0, d:null, chave:null, carregando:false, erro:null, busca:''};
 try{ RL.tabela = localStorage.getItem('nc_rel_det')==='1'; }catch(e){}
 try{ var rlIni = JSON.parse(localStorage.getItem('nc_rel_atual') || 'null'); if(rlIni && rlIni.x) rlAplicarCfg(rlIni, true); }catch(e){}
-function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, limD:RL.limD, log:RL.log, ord:RL.ord, outros:RL.outros, rot:RL.rot, fil:RL.fil, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp), esp:RL.esp||null, tsort:RL.tsort||null, estLojas:RL.estLojas.slice(), cond:Object.assign({}, RL.cond)}; }
+function rlCfg(){ return {x:RL.x, s:RL.s, y:RL.y.slice(), tipo:RL.tipo, lim:RL.lim, limD:RL.limD, log:RL.log, ord:RL.ord, outros:RL.outros, rot:RL.rot, fil:RL.fil, f:JSON.parse(JSON.stringify(RL.f)), fl:JSON.parse(JSON.stringify(RL.fl)), pp:Object.assign({}, RL.pp), esp:RL.esp||null, estilo:Object.assign({}, RL.estilo), tsort:RL.tsort||null, estLojas:RL.estLojas.slice(), cond:Object.assign({}, RL.cond)}; }
 function rlAplicarCfg(c, semDesenhar){
   var ok = function(k){ return !!(RL_TEMPO[k] || RL_DIM[k]); };
   RL.esp = c.esp==='faixas' ? 'faixas' : null;
+  RL.estilo = {}; if(c.estilo && typeof c.estilo==='object') Object.keys(c.estilo).forEach(function(m){ if(c.estilo[m]==='linha') RL.estilo[m] = 'linha'; });
   RL.estLojas = Array.isArray(c.estLojas) ? c.estLojas.map(String) : [];
   RL.cond = {}; if(c.cond && typeof c.cond==='object') ['fat','qtd','mg','est'].forEach(function(k){ if(c.cond[k]!=null && c.cond[k]!=='' && !isNaN(+c.cond[k])) RL.cond[k] = +c.cond[k]; });
   RL.x = ok(c.x) ? c.x : null; RL.s = ok(c.s) && c.s!==RL.x ? c.s : null;
@@ -8951,6 +8952,7 @@ function rlChip(k, tipo, zona){
     '<span class="rl-chip-ic">'+(tipo==='m' ? '#' : (rlEhTempo(k) ? '&#128197;' : 'Aa'))+'</span><span class="rl-chip-n">'+nome+'</span>' +
     (zona==='y' && RL_AG_DE[rlBase(k)] ? '<select class="rl-ag" data-rl-ag="'+k+'" title="Como agregar: soma (ou contagem), média por nota, cliente, produto ou dia com venda, ou % do total" aria-label="Agregação de '+escapeHtml(RL_MED[rlBase(k)].t)+'"><option value="">'+(RL_MED[rlBase(k)].cont ? 'Contagem' : 'Soma')+'</option>' +
       RL_AG_DE[rlBase(k)].map(function(a){ return '<option value="'+a+'"'+(RL_MED[k].ag===a?' selected':'')+' title="'+RL_AG[a]+'">'+RL_AG_CURTO[a]+'</option>'; }).join('')+'</select>' : '') +
+    (zona==='y' && (RL.tipo==='col' || RL.tipo==='pilha') && RL.y.length>1 ? '<select class="rl-ag rl-est" data-rl-est="'+k+'" title="Desenhar esta medida em colunas ou em linha" aria-label="Estilo de '+escapeHtml(RL_MED[k].t)+'"><option value="col">Coluna</option><option value="linha"'+((RL.estilo||{})[k]==='linha'?' selected':'')+'>Linha</option></select>' : '') +
     (zona==='y' && RL_MED[rlBase(k)].est ? '<button type="button" class="rl-elj" data-rl-elojas title="Quais lojas somar no estoque (não muda os filtros de venda)">'+escapeHtml(rlEstLojasRot())+' &#9662;</button>' : '') +
     (zona ? '<button type="button" class="rl-chip-x" data-rl-tira="'+zona+'" data-rl-k="'+k+'" aria-label="Tirar '+nome+'">&times;</button>' : '') + '</span>';
 }
@@ -9214,7 +9216,8 @@ function rlCartesiano(D, vis, W){
   var pl = 58, pr = temDir ? 54 : 14, pt = 16, rotGira = n > (mob ? 6 : 14), pb = rotGira ? 62 : 28;
   var iw = W-pl-pr, ih = H-pt-pb, bw = iw/n;
   var empilha = RL.tipo==='pilha' || (RL.tipo==='area' && RL.s);
-  var barras = (RL.tipo==='col' || RL.tipo==='pilha') ? vis.filter(function(s){ return !s.dir; }) : [];
+  // em Colunas, cada medida pode virar linha (escolha no chip do eixo Y); a linha usa o mesmo eixo das colunas
+  var barras = (RL.tipo==='col' || RL.tipo==='pilha') ? vis.filter(function(s){ return !s.dir && (RL.estilo||{})[s.m]!=='linha'; }) : [];
   var linhas = vis.filter(function(s){ return barras.indexOf(s)<0; });
   function faixa(lista, pilha){
     var mx = 0, mn = 0;
@@ -9570,6 +9573,7 @@ function rlCsv(){
     else if(t.hasAttribute('data-rl-limd')){ RL.limD = +t.value; renderRelatorio(); }
     else if(t.hasAttribute('data-rl-ag')){ var de = t.getAttribute('data-rl-ag'), nv = rlBase(de)+(t.value ? '~'+t.value : ''), ix = RL.y.indexOf(de);
       if(ix>=0){ if(RL.y.indexOf(nv)>=0 && nv!==de) RL.y.splice(ix, 1); else RL.y[ix] = nv; } RL.salvo = null; RL.oculto = {}; renderRelatorio(); }
+    else if(t.hasAttribute('data-rl-est')){ var em = t.getAttribute('data-rl-est'); if(t.value==='linha') RL.estilo[em] = 'linha'; else delete RL.estilo[em]; RL.salvo = null; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-log')){ RL.log = t.checked; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-ord')){ RL.ord = t.value; rlGuarda(); desenharRelatorio(); }
     else if(t.hasAttribute('data-rl-fadd')){ var fk2 = t.value; if(!fk2) return;
