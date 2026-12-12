@@ -241,6 +241,12 @@ body.rl-cheia-on{ overflow:hidden; }
 .cc-cab h3{ margin:0; font-size:16px; }
 .cc-cab .note-muted{ font-size:12px; }
 .cc-tab td.pos{ color:var(--good); } .cc-tab td.neg{ color:var(--critical); }
+.cc-rap{ display:flex; flex-direction:column; gap:6px; margin:0 0 12px; }
+.cc-rap-g{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.cc-rap-g > span{ font-size:10.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; min-width:92px; }
+.cc-rap-g button{ border:1px solid var(--border); background:var(--surface); color:var(--text-2); border-radius:999px; padding:4px 10px; font:inherit; font-size:11.5px; cursor:pointer; }
+.cc-rap-g button[aria-pressed="true"]{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.cc-abrir{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 10px; font-size:12.5px; }
 .cc-ins{ margin:0; padding-left:18px; display:grid; gap:7px; font-size:13px; line-height:1.45; }
 .fun-fil{ margin-left:auto; display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text-2); cursor:pointer; white-space:nowrap; }
 .rl-tbl th.rl-ths{ cursor:pointer; user-select:none; } .rl-tbl th.rl-ths:hover, .rl-tbl th.rl-ths.on{ color:var(--accent); }
@@ -3616,6 +3622,15 @@ body.cx-on{overflow:hidden;}
         </div>
         <div id="ccInfo"></div>
       </div>
+      <div class="panel" style="margin-bottom:14px;" id="ccTopPanel">
+        <div class="panel-head">
+          <div><h2>Maiores clientes: clientes, marcas, categorias e produtos</h2><div class="psub">Período e filtros do painel, mais os botões abaixo &middot; clique num cliente para filtrar os outros funis e abrir a consultoria dele</div></div>
+          <label class="cli-xls-cnpj">Mostrar os <select class="fsel" id="ccTopN" aria-label="Quantidade de clientes"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="50">50</option><option value="100">100</option></select> maiores</label>
+        </div>
+        <div class="cc-rap" id="ccRapidos"></div>
+        <div id="ccTopFunil"></div>
+      </div>
+      <div id="ccCliente">
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-head">
           <div><h2>Funil do cliente: vendedores, marcas, categorias e produtos</h2><div class="psub">Clique em um vendedor, marca, categoria ou produto para filtrar os outros funis, os indicadores e o gráfico &middot; "grupo" = participação nos clientes do mesmo tipo</div></div>
@@ -3633,6 +3648,7 @@ body.cx-on{overflow:hidden;}
           <div><h2>Oportunidades: o que clientes do mesmo tipo compram e ele não</h2><div class="psub">Produtos comprados pelo maior número de clientes do grupo no período que este cliente não comprou &middot; respeita as marcas e categorias escolhidas no funil</div></div>
         </div>
         <div class="table-scroll scroll-limit" id="ccGap"></div>
+      </div>
       </div>
       </div>
       <div class="panel" style="margin-bottom:14px;" id="cliPainelFiltros">
@@ -8608,7 +8624,7 @@ function serieFunil(s, hPdf, S){
   return '<div class="fun-serie">'+cab+leg+'<div class="chart-scroll"><div class="chart-wrap"><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Vendas no período">'+out+'</svg></div></div></div>';
 }
 function cliqueFunil(ev){
-  var S = this && this.id==='ccFunil' ? CCL : FUN, refaz = S.render || renderVendFunil, caixa = function(){ return document.getElementById(S===CCL ? 'ccFunil' : 'vendFunilBody'); };
+  var S = this && this.id==='ccFunil' ? CCL : (this && this.id==='ccTopFunil' ? CT : FUN), refaz = S.render || renderVendFunil, caixa = function(){ return document.getElementById(S.boxId || 'vendFunilBody'); };
   var b = ev.target.closest('[data-fun],[data-fun-tira],[data-fun-limpar],[data-fun-med],[data-fun-pk],[data-fun-grao],[data-fun-fds],[data-fun-mg],[data-fun-fil]'); if(!b) return;
   if(b.hasAttribute('data-fun-fil') && S===FUN){ S.fil = b.checked; S.sel.cliente = []; if(S===FUN) funGuardaPref(); refaz(); return; }
   if(b.hasAttribute('data-fun-med')){ S.med = b.getAttribute('data-fun-med'); desenharFunil(caixa(), S); return; }
@@ -8638,13 +8654,74 @@ var CC_DIMS = [
 ];
 function ccVazio(){ return {vendedor:[], marca:[], categoria:[], produto:[]}; }
 var CCL = {dims:CC_DIMS, vazio:ccVazio, semFil:true, sel:ccVazio(), pk:null, nomes:{}, req:0, d:null, chave:null, base:null, med:'fat', grao:null,
-          margem:FUN.margem, fds:FUN.fds, cli:null, fil:false, info:null, render:function(){ renderCliCons(); }};
-try{ CCL.fil = localStorage.getItem('nc_cc_fil')==='1'; var cc0 = JSON.parse(localStorage.getItem('nc_cc_cli') || 'null'); if(cc0 && cc0.id) CCL.cli = cc0; }catch(e){}
+          margem:FUN.margem, fds:FUN.fds, cli:null, fil:false, info:null, boxId:'ccFunil', render:function(){ renderCliCons(); }};
+try{ CCL.fil = localStorage.getItem('nc_cc_fil')==='1'; }catch(e){}
+// visão inicial da aba: funil dos maiores clientes (quantidade escolhida) com botões de filtro rápido (bi_clientes_funil)
+function ctVazio(){ return {cliente:[], marca:[], categoria:[], produto:[]}; }
+var CC_RAP = [{k:'tipo_cliente', t:'Tipo de cliente'}, {k:'pessoa', t:'Pessoa'}, {k:'canal', t:'Canal'}, {k:'equipe', t:'Equipe'}, {k:'grupo_cliente', t:'Grupo'}];
+var CT = {dims:FUN_DIMS, vazio:ctVazio, semFil:true, sel:ctVazio(), pk:null, nomes:{}, req:0, d:null, chave:null, base:null, med:'fat', grao:null,
+          margem:FUN.margem, fds:FUN.fds, n:10, rap:{}, boxId:'ccTopFunil', render:function(){ renderCliTop(); }};
+try{ var ctn = +localStorage.getItem('nc_ct_n'); if([10,20,30,50,100].indexOf(ctn)>=0) CT.n = ctn; }catch(e){}
+function ccDimLista(t){
+  var m = (DIMN[t] && Object.keys(DIMN[t]).length ? DIMN[t] : DIMT[t]) || {};
+  return Object.keys(m).map(function(id){ return [+id, m[id]]; }).filter(function(x){ return x[1] && x[1]!=='N/D'; })
+    .sort(function(a,b){ return String(a[1]).localeCompare(String(b[1]), 'pt-BR'); });
+}
+function ccRapNome(t, nm){ if(t==='pessoa'){ var u = String(nm).toUpperCase(); if(u==='F' || u.indexOf('FIS')===0) return 'PF'; if(u==='J' || u.indexOf('JUR')===0) return 'PJ'; } return nm; }
+function renderCliTop(){
+  var box = document.getElementById('ccTopFunil'); if(!box) return;
+  var rb = document.getElementById('ccRapidos');
+  rb.innerHTML = CC_RAP.map(function(g){
+    var ls = ccDimLista(g.k); if(!ls.length || ls.length > 40) return '';
+    var sel = CT.rap[g.k] || [];
+    return '<div class="cc-rap-g"><span>'+g.t+'</span>'+ls.map(function(x){
+      return '<button type="button" data-cc-rap="'+g.k+'" data-id="'+x[0]+'" aria-pressed="'+(sel.indexOf(x[0])>=0)+'">'+escapeHtml(ccRapNome(g.k, x[1]))+'</button>'; }).join('') + '</div>';
+  }).join('');
+  var pp = painelPeriodo(), per = {ini:pp.ini, fim:pp.fim};
+  var fv = JSON.parse(JSON.stringify(PAINEL_F || painelFiltros(null)));
+  Object.keys(CT.rap).forEach(function(k){ if(CT.rap[k].length) fv[k] = CT.rap[k].slice().sort(function(a,b){ return a-b; }); });
+  var base = JSON.stringify([fv, per, CCL.fil, CT.n]);
+  if(CT.base!==base){ CT.base = base; CT.sel = ctVazio(); CT.pk = null; }
+  var f = JSON.parse(JSON.stringify(fv));
+  FUN_DIMS.forEach(function(D){ if(CT.sel[D.k].length) f[D.k] = CT.sel[D.k].slice().sort(function(a,b){ return a-b; }); });
+  var perF = funPerColuna(CT.pk, per);
+  var g = CT.grao || ((new Date(per.fim+'T12:00:00') - new Date(per.ini+'T12:00:00'))/864e5 <= 62 ? 'dia' : 'mes');
+  var chave = JSON.stringify([f, per, perF, g, CCL.fil, CT.n]);
+  if(CT.chave===chave && CT.d){ ctDesenhar(); return; }
+  var meu = ++CT.req, grid = box.querySelector('.fun-grid');
+  if(grid) grid.classList.add('carregando'); else box.innerHTML = '<p class="note-muted status-txt">Carregando os maiores clientes…</p>';
+  var xf = CCL.fil ? {grao:g, fil:true} : {grao:g};
+  var pedidos = [rpcMemo('bi_clientes_funil', {f:f, per:Object.assign({}, xf, perF), lim:CT.n})];
+  if(CT.pk) pedidos.push(rpcMemo('bi_clientes_funil', {f:f, per:Object.assign({}, xf, per), lim:CT.n}));
+  Promise.all(pedidos).then(function(rs){
+    if(meu!==CT.req) return;
+    var d = Object.assign({}, rs[0] || {}); if(rs[1]) d.serie = rs[1].serie;
+    CT.d = d; CT.chave = chave; CT.per = per;
+    if(state.currentView==='clientes' && CLI_ABA==='cons' && !CCL.cli) ctDesenhar();
+  }).catch(function(e){
+    if(meu!==CT.req) return;
+    CT.chave = null;
+    var falta = /bi_clientes_funil|schema cache|does not exist/i.test(String(e && (e.message||e)));
+    box.innerHTML = '<p class="note-muted">'+(falta ? 'O funil dos maiores clientes ainda não foi liberado no banco (falta o SQL clientes_funil).' : 'Não foi possível carregar o funil. Tente de novo.')+'</p>';
+  });
+}
+function ctDesenhar(){
+  var box = document.getElementById('ccTopFunil');
+  desenharFunil(box, CT);
+  var sc = CT.sel.cliente;
+  if(sc.length===1){
+    var nm = CT.nomes['cliente'+sc[0]] || ('Cliente '+sc[0]), it = ((CT.d.cliente||{}).itens||[]).filter(function(r){ return r[0]===sc[0]; })[0];
+    var bar = document.createElement('div'); bar.className = 'cc-abrir';
+    bar.innerHTML = '<button type="button" class="aplicar-filtros" data-cc-id="'+sc[0]+'" data-cc-cod="'+escapeHtml(it && it[2] ? String(it[2]) : '')+'" data-cc-nm="'+escapeHtml(nm)+'">Abrir consultoria de '+escapeHtml(nm)+'</button>' +
+      '<span class="note-muted">ficha, indicadores contra os clientes do mesmo tipo, análises e oportunidades</span>';
+    box.insertBefore(bar, box.firstChild);
+  }
+}
 var CC_LIG = false, CC_BUSCA_T = null, CC_BUSCA_SEQ = 0;
 function ccEscolher(c, fil){
   CCL.cli = {id:+c.id, cod:c.cod||'', razao:c.razao||''};
   if(fil!==undefined){ CCL.fil = !!fil; var cb = document.getElementById('ccFil'); if(cb) cb.checked = CCL.fil; }
-  try{ localStorage.setItem('nc_cc_cli', JSON.stringify(CCL.cli)); localStorage.setItem('nc_cc_fil', CCL.fil?'1':'0'); }catch(e){}
+  try{ localStorage.setItem('nc_cc_fil', CCL.fil?'1':'0'); }catch(e){}
   var inp = document.getElementById('ccBusca'); if(inp) inp.value = '';
   var sug = document.getElementById('ccSug'); if(sug) sug.hidden = true;
 }
@@ -8676,6 +8753,23 @@ function ccLigar(){
   });
   document.addEventListener('click', function(ev){ if(!ev.target.closest('.cc-busca-w')) sug.hidden = true; });
   document.getElementById('ccFunil').addEventListener('click', cliqueFunil);
+  document.getElementById('ccTopFunil').addEventListener('click', function(ev){
+    var a = ev.target.closest('.cc-abrir [data-cc-id]');
+    if(a){ ccEscolher({id:a.getAttribute('data-cc-id'), cod:a.getAttribute('data-cc-cod'), razao:a.getAttribute('data-cc-nm')}); renderCliCons(); window.scrollTo(0, 0); return; }
+    cliqueFunil.call(this, ev);
+  });
+  document.getElementById('ccRapidos').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-cc-rap]'); if(!b) return;
+    var k = b.getAttribute('data-cc-rap'), id = +b.getAttribute('data-id'), a = CT.rap[k] = CT.rap[k] || [], i = a.indexOf(id);
+    if(i>=0) a.splice(i,1); else a.push(id);
+    renderCliTop();
+  });
+  var tn = document.getElementById('ccTopN'); tn.value = String(CT.n);
+  tn.addEventListener('change', function(){ CT.n = +tn.value; try{ localStorage.setItem('nc_ct_n', String(CT.n)); }catch(e){} renderCliTop(); });
+  document.getElementById('ccInfo').addEventListener('click', function(ev){
+    if(!ev.target.closest('[data-cc-voltar]')) return;
+    CCL.cli = null; renderCliCons();
+  });
 }
 function renderCliCons(){
   var box = document.getElementById('ccFunil'); if(!box) return;
@@ -8683,9 +8777,11 @@ function renderCliCons(){
   var pp = painelPeriodo(), br = function(x){ var a = String(x).split('-'); return a[2]+'/'+a[1]+'/'+a[0]; };
   document.getElementById('ccPer').innerHTML = '&#128197; Vendas de <b>'+br(pp.ini)+'</b> a <b>'+br(pp.fim)+'</b>';
   var info = document.getElementById('ccInfo'), gap = document.getElementById('ccGap'), ins = document.getElementById('ccIns');
+  document.getElementById('ccTopPanel').style.display = CCL.cli ? 'none' : '';
+  document.getElementById('ccCliente').style.display = CCL.cli ? '' : 'none';
   if(!CCL.cli){
-    info.innerHTML = '<p class="note-muted">Digite ao menos 3 letras do nome ou o código do cliente, ou clique no nome de um cliente na Análise de clientes.</p>';
-    box.innerHTML = gap.innerHTML = ins.innerHTML = ''; return;
+    info.innerHTML = '<p class="note-muted" style="margin:0">Busque um cliente pelo nome ou código, ou clique num cliente do funil abaixo.</p>';
+    renderCliTop(); return;
   }
   var fv = JSON.parse(JSON.stringify(PAINEL_F || painelFiltros(null))); delete fv.cliente;
   var per = {ini:pp.ini, fim:pp.fim};
@@ -8724,7 +8820,7 @@ function ccDesenhar(){
   var d = CCL.d || {}, k = d.kpi || {}, cl = k.cli || [], gr = k.grp || [], c = CCL.info;
   var tipoNm = d.tipo!=null ? dimNome('tipo_cliente', d.tipo) : 'todos os tipos', ng = +gr[0] || 0;
   var nome = c ? c.razao : CCL.cli.razao, nids = (d.ids||[]).length;
-  var cab = '<div class="cc-cab"><h3>'+escapeHtml(nome)+'</h3><span class="note-muted">cód. '+escapeHtml(c ? c.cod : CCL.cli.cod)+(CCL.fil && nids>1 ? ' · '+nids+' códigos com a mesma raiz de CNPJ somados' : '')+'</span>' +
+  var cab = '<div class="cc-cab"><button type="button" class="clear-filters" data-cc-voltar="1">&lsaquo; Maiores clientes</button><h3>'+escapeHtml(nome)+'</h3><span class="note-muted">cód. '+escapeHtml(c ? c.cod : CCL.cli.cod)+(CCL.fil && nids>1 ? ' · '+nids+' códigos com a mesma raiz de CNPJ somados' : '')+'</span>' +
     (c ? termoHtml(c) : '') + '</div>';
   var fixos = c ? '<div class="sim-kpis">' +
       '<div class="k"><div class="l">Responsável</div><div class="v" style="font-size:14px">'+escapeHtml(c.resp)+'</div><div class="s">'+escapeHtml(c.equipe || ' ')+'</div></div>' +
