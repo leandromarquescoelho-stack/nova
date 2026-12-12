@@ -242,6 +242,9 @@ body.rl-cheia-on{ overflow:hidden; }
 .cc-cab .note-muted{ font-size:12px; }
 .cc-tab td.pos{ color:var(--good); } .cc-tab td.neg{ color:var(--critical); }
 .cc-rap{ display:flex; flex-direction:column; gap:6px; margin:0 0 12px; }
+.cc-rap-tog{ align-self:flex-start; display:inline-flex; align-items:center; gap:6px; background:none; border:0; padding:2px 0; color:var(--text-2); font:inherit; font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; cursor:pointer; }
+.cc-rap-tog b{ color:var(--accent); } .cc-rap-tog .note-muted{ text-transform:none; letter-spacing:0; font-weight:400; }
+.cc-rap-ch{ display:inline-block; width:12px; }
 .cc-rap-g{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
 .cc-rap-g > span{ font-size:10.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; min-width:92px; }
 .cc-rap-g button{ border:1px solid var(--border); background:var(--surface); color:var(--text-2); border-radius:999px; padding:4px 10px; font:inherit; font-size:11.5px; cursor:pointer; }
@@ -8665,6 +8668,7 @@ var CC_RAP = [{k:'tipo_cliente', t:'Tipo de cliente'}, {k:'pessoa', t:'Pessoa'},
 var CT_DIMS = [FUN_DIMS[0], {k:'vendedor', t:'2º Vendedores', nome:'Vendedor', un:'vendedores', cor:'var(--cat-b)'}].concat(FUN_DIMS.slice(1).map(function(D, i){ return Object.assign({}, D, {t:(i+3)+'º '+D.t.replace(/^\S+ /, '')}); }));
 var CT = {dims:CT_DIMS, vazio:ctVazio, semFil:true, sel:ctVazio(), pk:null, nomes:{}, req:0, d:null, chave:null, base:null, med:'fat', grao:null,
           margem:FUN.margem, fds:FUN.fds, n:10, rap:{}, boxId:'ccTopFunil', render:function(){ renderCliTop(); }};
+try{ CT.rapMin = localStorage.getItem('nc_ct_rapmin')==='1'; }catch(e){}
 try{ var ctn = +localStorage.getItem('nc_ct_n'); if([10,20,30,50,100].indexOf(ctn)>=0) CT.n = ctn; }catch(e){}
 function ccDimLista(t){
   var m = (DIMN[t] && Object.keys(DIMN[t]).length ? DIMN[t] : DIMT[t]) || {};
@@ -8675,12 +8679,17 @@ function ccRapNome(t, nm){ if(t==='pessoa'){ var u = String(nm).toUpperCase(); i
 function renderCliTop(){
   var box = document.getElementById('ccTopFunil'); if(!box) return;
   var rb = document.getElementById('ccRapidos');
-  rb.innerHTML = CC_RAP.map(function(g){
+  var nAt = 0, resumo = [];
+  CC_RAP.forEach(function(g){ (CT.rap[g.k]||[]).forEach(function(id){ nAt++; resumo.push(ccRapNome(g.k, dimNome(g.k, id))); }); });
+  var tog = '<button type="button" class="cc-rap-tog" data-cc-rap-tog aria-expanded="'+(!CT.rapMin)+'" title="'+(CT.rapMin ? 'Mostrar' : 'Minimizar')+' os filtros rápidos">' +
+    '<span class="cc-rap-ch">'+(CT.rapMin ? '&#9656;' : '&#9662;')+'</span>Filtros rápidos' +
+    (nAt ? ' <b>'+nAt+' ativo'+(nAt>1?'s':'')+'</b>'+(CT.rapMin ? ' <span class="note-muted">'+escapeHtml(resumo.join(' · '))+'</span>' : '') : '') + '</button>';
+  rb.innerHTML = tog + (CT.rapMin ? '' : CC_RAP.map(function(g){
     var ls = ccDimLista(g.k); if(!ls.length || ls.length > 40) return '';
     var sel = CT.rap[g.k] || [];
     return '<div class="cc-rap-g"><span>'+g.t+'</span>'+ls.map(function(x){
       return '<button type="button" data-cc-rap="'+g.k+'" data-id="'+x[0]+'" aria-pressed="'+(sel.indexOf(x[0])>=0)+'">'+escapeHtml(ccRapNome(g.k, x[1]))+'</button>'; }).join('') + '</div>';
-  }).join('');
+  }).join(''));
   var pp = painelPeriodo(), per = {ini:pp.ini, fim:pp.fim};
   var fv = JSON.parse(JSON.stringify(PAINEL_F || painelFiltros(null)));
   Object.keys(CT.rap).forEach(function(k){ if(CT.rap[k].length) fv[k] = CT.rap[k].slice().sort(function(a,b){ return a-b; }); });
@@ -8763,6 +8772,7 @@ function ccLigar(){
     cliqueFunil.call(this, ev);
   });
   document.getElementById('ccRapidos').addEventListener('click', function(ev){
+    if(ev.target.closest('[data-cc-rap-tog]')){ CT.rapMin = !CT.rapMin; try{ localStorage.setItem('nc_ct_rapmin', CT.rapMin?'1':'0'); }catch(e){} renderCliTop(); return; }
     var b = ev.target.closest('[data-cc-rap]'); if(!b) return;
     var k = b.getAttribute('data-cc-rap'), id = +b.getAttribute('data-id'), a = CT.rap[k] = CT.rap[k] || [], i = a.indexOf(id);
     if(i>=0) a.splice(i,1); else a.push(id);
