@@ -8603,6 +8603,14 @@ function serieFunil(s, hPdf, S){
     if(rotulos && p.v>0) out += '<text x="'+(x+w/2).toFixed(1)+'" y="'+(y-5).toFixed(1)+'" text-anchor="middle" font-size="'+(n>20?8:9.5)+'" fill="var(--text-2)" font-family="JetBrains Mono, monospace">'+fv(p.v)+'</text>';
     if(i%passo===0) out += '<text x="'+(x+w/2).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">'+rot(p.k)+'</text>';
   });
+  // por dia: marca os eventos que afetaram a venda (aba eventos do arquivo), com o texto ao passar o mouse
+  var evLeg = '';
+  if(dia){
+    if(EV_MAPA===null) eventosCarregar().then(function(){ var bx = document.getElementById(S.boxId || 'vendFunilBody'); if(EV_MAPA && Object.keys(EV_MAPA).length && bx && S.d && !hPdf) desenharFunil(bx, S); });
+    pts.forEach(function(p, i){ var evs = EV_MAPA && EV_MAPA[p.k]; if(evs) out += eventoMarca(pl+i*bw+bw/2, 4, pt+ih, evs); });
+    var evl = eventosEntre(String(pts[0].k), String(pts[pts.length-1].k));
+    if(evl.length) evLeg = '<div class="fun-leg" title="'+escapeHtml(evl.join('\n'))+'"><span style="display:inline-block;width:8px;height:8px;background:#f59e0b;border-radius:2px;margin-right:5px"></span>Eventos: '+escapeHtml(evl.slice(0,4).join(' · '))+(evl.length>4 ? ' e mais '+(evl.length-4) : '')+'</div>';
+  }
   var ym = pt+ih-ihB*med/mx;
   out = '<line x1="'+pl+'" y1="'+(pt+ih)+'" x2="'+(W-pr)+'" y2="'+(pt+ih)+'" stroke="var(--border-strong)"/>' + out +
     '<line x1="'+pl+'" y1="'+ym.toFixed(1)+'" x2="'+(W-pr)+'" y2="'+ym.toFixed(1)+'" stroke="var(--text-muted)" stroke-dasharray="4 4"/>' +
@@ -8627,7 +8635,7 @@ function serieFunil(s, hPdf, S){
       leg = '<div class="fun-leg"><span class="fun-leg-l"></span>Margem bruta'+(mmed!=null ? ' · '+fmtPct1(mmed)+' no período mostrado' : '')+(ms.length>1 ? ' · mín. '+fmtPct1(mn)+' · máx. '+fmtPct1(mxm) : '')+'</div>';
     }
   }
-  return '<div class="fun-serie">'+cab+leg+'<div class="chart-scroll"><div class="chart-wrap"><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Vendas no período">'+out+'</svg></div></div></div>';
+  return '<div class="fun-serie">'+cab+leg+evLeg+'<div class="chart-scroll"><div class="chart-wrap"><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Vendas no período">'+out+'</svg></div></div></div>';
 }
 function cliqueFunil(ev){
   var S = this && this.id==='ccFunil' ? CCL : (this && this.id==='ccTopFunil' ? CT : FUN), refaz = S.render || renderVendFunil, caixa = function(){ return document.getElementById(S.boxId || 'vendFunilBody'); };
