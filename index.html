@@ -8601,7 +8601,9 @@ function serieFunil(s, hPdf, S){
       '<rect x="'+(pl+i*bw).toFixed(1)+'" y="'+pt+'" width="'+bw.toFixed(1)+'" height="'+ih+'" fill="transparent"/>' +
       '<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(0,h).toFixed(1)+'" rx="3" fill="'+(sel?'var(--warning)':'var(--accent)')+'" opacity="'+op+'"/></g>';
     if(rotulos && p.v>0) out += '<text x="'+(x+w/2).toFixed(1)+'" y="'+(y-5).toFixed(1)+'" text-anchor="middle" font-size="'+(n>20?8:9.5)+'" fill="var(--text-2)" font-family="JetBrains Mono, monospace">'+fv(p.v)+'</text>';
-    if(i%passo===0) out += '<text x="'+(x+w/2).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">'+rot(p.k)+'</text>';
+    // por dia, com espaço (até 16 colunas): o dia da semana ao lado da data, discreto
+    var dsem = dia && n <= 16 ? '<tspan opacity=".55" font-size="8.5"> '+['dom','seg','ter','qua','qui','sex','sáb'][new Date(String(p.k)+'T12:00:00').getDay()]+'</tspan>' : '';
+    if(i%passo===0) out += '<text x="'+(x+w/2).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">'+rot(p.k)+dsem+'</text>';
   });
   // por dia: marca os eventos que afetaram a venda (aba eventos do arquivo), com o texto ao passar o mouse
   var evLeg = '';
