@@ -18241,7 +18241,18 @@ function fsLigar(){
     fsAplicar(id);
   });
 }
+// atalho de período que passa do limite do cadastro (fica escondido); "Todo o histórico" vira "todo o período liberado"
+function perForaDoLimite(k){
+  if(!perTrava() || !k || k==='tudo' || k==='custom' || String(k).indexOf('fs:')===0) return false;
+  return periodRangeLivre(k).start < perTravaIni() - 3;
+}
 function syncPeriodChips(){
+  var mt0 = perTrava();
+  if(perForaDoLimite(state.globalPeriod)) state.globalPeriod = 'tudo';
+  Array.prototype.forEach.call(document.querySelectorAll('#periodChips .period-chip, #periodSelect option'), function(el){
+    var k = el.getAttribute('data-p') || el.value; el.hidden = perForaDoLimite(k); if(el.tagName==='OPTION') el.disabled = el.hidden;
+    if(k==='tudo' && el.tagName==='OPTION') el.textContent = mt0 ? 'Todo o período liberado ('+mt0+(mt0>1?' meses':' mês')+')' : 'Todo o histórico';
+  });
   Array.prototype.forEach.call(document.querySelectorAll('#periodChips .period-chip'), function(c){
     c.setAttribute('aria-pressed', c.getAttribute('data-p')===state.globalPeriod ? 'true':'false');
   });
