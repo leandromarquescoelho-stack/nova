@@ -2690,7 +2690,10 @@ table.data-table.vp-tbl{min-width:720px;}
 .fun-vazio{ font-size:11.5px; color:var(--text-muted); padding:10px 0; }
 .fun-rodape{ font-size:10.5px; color:var(--text-muted); margin-top:6px; border-top:1px dashed var(--border); padding-top:6px; }
 @media (max-width:1500px){ .fun-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
-@media (max-width:760px){ .fun-grid{ grid-template-columns:1fr; } }
+/* 5 funis (Clientes > Consultoria): marcas e categorias mais estreitas para caber numa linha */
+.fun-grid.fun-grid5{ grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.85fr) minmax(0,1.15fr); gap:10px; }
+@media (max-width:1300px){ .fun-grid.fun-grid5{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
+@media (max-width:760px){ .fun-grid, .fun-grid.fun-grid5{ grid-template-columns:1fr; } }
 
 /* ---- radar de consultoria de vendedor ---- */
 [data-view-panel="vendedores"] .chart-wrap, [data-view-panel="vendedores"] .vd-diario{cursor:zoom-in;}
@@ -2867,7 +2870,7 @@ body.cx-on{overflow:hidden;}
           <h1 id="viewTitle">Dashboard</h1>
           <div class="sub" id="viewSub">Vendas do dia ao vivo · atualiza sozinho a cada carga nova</div>
           <div class="updated"><span class="dot-live" id="liveDot"></span><span id="updatedText">Atualizado agora</span></div>
-          <div class="sub-abas" id="cliAbas" hidden><button type="button" data-cliaba="cons" aria-pressed="false">Consultoria</button><button type="button" data-cliaba="analise" aria-pressed="true">Análise de clientes</button><button type="button" data-cliaba="disp" aria-pressed="false">Clientes Disponíveis</button><button type="button" data-cliaba="cidades" aria-pressed="false">Cidades que mais compram</button><button type="button" data-cliaba="cidmov" aria-pressed="false">Cidades que mais mudaram</button></div>
+          <div class="sub-abas" id="cliAbas" hidden><button type="button" data-cliaba="cons" aria-pressed="true">Consultoria</button><button type="button" data-cliaba="analise" aria-pressed="false">Análise de clientes</button><button type="button" data-cliaba="disp" aria-pressed="false">Clientes Disponíveis</button><button type="button" data-cliaba="cidades" aria-pressed="false">Cidades que mais compram</button><button type="button" data-cliaba="cidmov" aria-pressed="false">Cidades que mais mudaram</button></div>
         </div>
       </div>
       <!-- seletor do vendedor: fixo no topo enquanto a aba Vendedores está aberta -->
@@ -3610,7 +3613,7 @@ body.cx-on{overflow:hidden;}
 
       <!-- ============ CLIENTES ============ -->
       <section class="view-panel" data-view-panel="clientes" style="display:none;">
-      <div data-cliaba-painel="cons" style="display:none;">
+      <div data-cliaba-painel="cons">
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-head">
           <div><h2>Consultoria de Cliente</h2><div class="psub">Compare um cliente com os clientes do mesmo tipo, dentro do período e dos filtros do painel</div><div class="psub vc-per" id="ccPer"></div></div>
@@ -3651,7 +3654,7 @@ body.cx-on{overflow:hidden;}
       </div>
       </div>
       </div>
-      <div class="panel" style="margin-bottom:14px;" id="cliPainelFiltros">
+      <div class="panel" style="margin-bottom:14px; display:none;" id="cliPainelFiltros">
         <div class="panel-head">
           <div><h2 id="cliTitulo">Análise de clientes</h2><div class="psub">Responsável = vendedor que mais faturou para o cliente nos últimos 12 meses &middot; filtros do painel valem aqui (o de vendedor vira responsável)</div></div>
         </div>
@@ -8554,7 +8557,7 @@ function desenharFunil(box, S){
     return '<div class="fun-col'+(S.sel[D.k].length?' tem-sel':'')+'"><h3>'+D.t+' <b>'+fmtUn(p.n||0)+'</b></h3>' +
       '<div class="fun-sub">'+fmtMoney(tot)+(S.pk ? ' em '+funRotColuna(S.pk).replace(/^\S+ /,'') : ' no período')+'</div>' + (linhas ? '<div class="fun-lista">'+linhas+'</div>' : '<div class="fun-vazio">Sem vendas com esta combinação.</div>') + rod + '</div>';
   }).join('');
-  box.innerHTML = topo + '<div class="fun-grid">' + cols + '</div>' + serieFunil(d.serie, null, S);
+  box.innerHTML = topo + '<div class="fun-grid'+(DIMS.length===5 ? ' fun-grid5' : '')+'">' + cols + '</div>' + serieFunil(d.serie, null, S);
 }
 // vendas do período em colunas (por dia ou por mês, à escolha), já com as seleções dos funis, com linha de margem opcional
 function serieFunil(s, hPdf, S){
@@ -8657,9 +8660,10 @@ var CCL = {dims:CC_DIMS, vazio:ccVazio, semFil:true, sel:ccVazio(), pk:null, nom
           margem:FUN.margem, fds:FUN.fds, cli:null, fil:false, info:null, boxId:'ccFunil', render:function(){ renderCliCons(); }};
 try{ CCL.fil = localStorage.getItem('nc_cc_fil')==='1'; }catch(e){}
 // visão inicial da aba: funil dos maiores clientes (quantidade escolhida) com botões de filtro rápido (bi_clientes_funil)
-function ctVazio(){ return {cliente:[], marca:[], categoria:[], produto:[]}; }
+function ctVazio(){ return {cliente:[], vendedor:[], marca:[], categoria:[], produto:[]}; }
 var CC_RAP = [{k:'tipo_cliente', t:'Tipo de cliente'}, {k:'pessoa', t:'Pessoa'}, {k:'canal', t:'Canal'}, {k:'equipe', t:'Equipe'}, {k:'grupo_cliente', t:'Grupo'}];
-var CT = {dims:FUN_DIMS, vazio:ctVazio, semFil:true, sel:ctVazio(), pk:null, nomes:{}, req:0, d:null, chave:null, base:null, med:'fat', grao:null,
+var CT_DIMS = [FUN_DIMS[0], {k:'vendedor', t:'2º Vendedores', nome:'Vendedor', un:'vendedores', cor:'var(--cat-b)'}].concat(FUN_DIMS.slice(1).map(function(D, i){ return Object.assign({}, D, {t:(i+3)+'º '+D.t.replace(/^\S+ /, '')}); }));
+var CT = {dims:CT_DIMS, vazio:ctVazio, semFil:true, sel:ctVazio(), pk:null, nomes:{}, req:0, d:null, chave:null, base:null, med:'fat', grao:null,
           margem:FUN.margem, fds:FUN.fds, n:10, rap:{}, boxId:'ccTopFunil', render:function(){ renderCliTop(); }};
 try{ var ctn = +localStorage.getItem('nc_ct_n'); if([10,20,30,50,100].indexOf(ctn)>=0) CT.n = ctn; }catch(e){}
 function ccDimLista(t){
@@ -8683,7 +8687,7 @@ function renderCliTop(){
   var base = JSON.stringify([fv, per, CCL.fil, CT.n]);
   if(CT.base!==base){ CT.base = base; CT.sel = ctVazio(); CT.pk = null; }
   var f = JSON.parse(JSON.stringify(fv));
-  FUN_DIMS.forEach(function(D){ if(CT.sel[D.k].length) f[D.k] = CT.sel[D.k].slice().sort(function(a,b){ return a-b; }); });
+  CT_DIMS.forEach(function(D){ if(CT.sel[D.k].length) f[D.k] = CT.sel[D.k].slice().sort(function(a,b){ return a-b; }); });
   var perF = funPerColuna(CT.pk, per);
   var g = CT.grao || ((new Date(per.fim+'T12:00:00') - new Date(per.ini+'T12:00:00'))/864e5 <= 62 ? 'dia' : 'mes');
   var chave = JSON.stringify([f, per, perF, g, CCL.fil, CT.n]);
@@ -13038,7 +13042,7 @@ function cliLigar(){
     if(aba==='cons') renderCliCons();
   });
 }
-var CLI_ABA = 'analise';
+var CLI_ABA = 'cons';   // a guia Clientes abre na Consultoria
 function cliOpts(extra){
   var o = {ordem: CLI.ordem};
   if(CLI.busca) o.busca = CLI.busca;
