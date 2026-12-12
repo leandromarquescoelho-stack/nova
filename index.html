@@ -2685,6 +2685,12 @@ table.data-table.vp-tbl{min-width:720px;}
 .fun-bar{ position:absolute; top:0; bottom:0; left:50%; transform:translateX(-50%); border-radius:6px; opacity:.32; transition:width .25s, opacity .15s; }
 .fun-nome{ position:relative; font-size:11px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; padding:0 6px; }
 .fun-val{ text-align:right; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; color:var(--text); line-height:1.25; }
+.fun-tend{ display:inline-block; width:0; height:0; margin:0 5px 1px 0; vertical-align:middle; }
+.fun-tend.t-q{ border-left:4px solid transparent; border-right:4px solid transparent; border-bottom:6px solid #f97316; }
+.fun-tend.t-f{ border-left:4px solid transparent; border-right:4px solid transparent; border-top:6px solid #38bdf8; }
+.fun-tend.t-e{ width:6px; height:6px; border-radius:50%; background:#94a3b8; opacity:.8; }
+.fun-tres{ margin-left:6px; white-space:nowrap; font-size:10.5px; color:var(--text-muted); }
+.fun-tres .fun-tend{ margin:0 2px 1px 4px; }
 .fun-val small{ display:block; white-space:nowrap; font-size:9.5px; font-weight:600; color:var(--text-muted); }
 .fun-val small i{ font-style:normal; }
 .fun-val small .acima{ color:var(--good); } .fun-val small .abaixo{ color:var(--critical); }
@@ -8537,7 +8543,7 @@ function desenharFunil(box, S){
     (S.fil && d.cliente && !d.cliente.fil ? '<span class="note-muted" style="font-size:11px">Agrupar filiais ainda não foi liberado no banco (falta o SQL funil_filiais).</span>' : '') + '</div>';
   var cols = DIMS.map(function(D){
     var p = d[D.k] || {}, itens = p.itens || [], tot = c2(p.tot), gtot = c2(p.gtot), mx = itens.length ? c2(itens[0][3]) : 0;
-    var selK = toSet(S.sel[D.k]), soma = 0;
+    var selK = toSet(S.sel[D.k]), soma = 0, tc = {q:0, e:0, f:0};
     var linhas = itens.map(function(r){
       var id = r[0], nm = r[1] || '—', ft = c2(r[3]);
       // produto: só a descrição (tira o PN do começo quando o cadastro já traz "PN - descrição")
@@ -8552,13 +8558,23 @@ function desenharFunil(box, S){
       }
       var dica = nm+' · '+fmtMoney(ft)+' · '+fmtUn(qt)+' un · margem '+(ft>0?(lb/ft*100).toFixed(1):'0')+'%' +
         (D.k==='cliente' && r[6] ? ' · '+r[6]+' notas' : '') + (r[2] ? (D.k==='produto' ? ' · PN ' : ' · cód. ')+r[2] : '');
+      // tendência (só onde o banco manda o período anterior de mesmo tamanho): esquentando, estável ou esfriando
+      var tico = '';
+      if(r[7]!==undefined && r[7]!==null){
+        var fa = c2(r[7]), vr = fa>0 ? (ft/fa-1)*100 : null, tt = fa<=0 || vr>=15 ? 'q' : (vr<=-15 ? 'f' : 'e'); tc[tt]++;
+        var tn = {q:'Esquentando', e:'Estável', f:'Esfriando'}[tt];
+        tico = '<span class="fun-tend t-'+tt+'" aria-label="'+tn+'"></span>';
+        dica += '\n'+tn+': '+(fa>0 ? (vr>0?'+':'')+vr.toFixed(0)+'% contra o período anterior de mesmo tamanho ('+fmtMoney(fa)+')' : 'sem compras no período anterior de mesmo tamanho');
+      }
       return '<button type="button" class="fun-row'+(selK[id]?' sel':'')+'" data-fun="'+D.k+'" data-fid="'+id+'" title="'+escapeHtml(dica)+'">' +
         '<div class="fun-barra"><div class="fun-bar" style="width:'+larg.toFixed(1)+'%; background:'+D.cor+'"></div><span class="fun-nome">'+escapeHtml(nm)+'</span></div>' +
-        '<div class="fun-val">'+(ft>=1e5 ? fmtCurto(ft) : fmtMoney(ft))+'<small>'+sub+'</small></div></button>';
+        '<div class="fun-val">'+tico+(ft>=1e5 ? fmtCurto(ft) : fmtMoney(ft))+'<small>'+sub+'</small></div></button>';
     }).join('');
+    var tres = tc.q+tc.e+tc.f ? ' <span class="fun-tres" title="Contra o período anterior de mesmo tamanho: esquentando (+15% ou mais), estável, esfriando (-15% ou menos)">' +
+      '<span class="fun-tend t-q"></span>'+tc.q+' <span class="fun-tend t-e"></span>'+tc.e+' <span class="fun-tend t-f"></span>'+tc.f+'</span>' : '';
     var rod = p.n>itens.length && tot>0 ? '<div class="fun-rodape">Os '+itens.length+' primeiros somam '+(soma/tot*100).toFixed(0)+'% do faturamento de '+fmtUn(p.n)+' '+D.un+'.</div>' : '';
     return '<div class="fun-col'+(S.sel[D.k].length?' tem-sel':'')+'"><h3>'+D.t+' <b>'+fmtUn(p.n||0)+'</b></h3>' +
-      '<div class="fun-sub">'+fmtMoney(tot)+(S.pk ? ' em '+funRotColuna(S.pk).replace(/^\S+ /,'') : ' no período')+'</div>' + (linhas ? '<div class="fun-lista">'+linhas+'</div>' : '<div class="fun-vazio">Sem vendas com esta combinação.</div>') + rod + '</div>';
+      '<div class="fun-sub">'+fmtMoney(tot)+(S.pk ? ' em '+funRotColuna(S.pk).replace(/^\S+ /,'') : ' no período')+tres+'</div>' + (linhas ? '<div class="fun-lista">'+linhas+'</div>' : '<div class="fun-vazio">Sem vendas com esta combinação.</div>') + rod + '</div>';
   }).join('');
   box.innerHTML = topo + '<div class="fun-grid'+(DIMS.length===5 ? ' fun-grid5' : '')+'">' + cols + '</div>' + serieFunil(d.serie, null, S);
 }
@@ -8713,7 +8729,7 @@ function renderCliTop(){
   if(CT.chave===chave && CT.d){ ctDesenhar(); return; }
   var meu = ++CT.req, grid = box.querySelector('.fun-grid');
   if(grid) grid.classList.add('carregando'); else box.innerHTML = '<p class="note-muted status-txt">Carregando os maiores clientes…</p>';
-  var xf = CCL.fil ? {grao:g, fil:true, v:2} : {grao:g, v:2};   // v: versão da resposta (com vendedores), para não usar o que ficou guardado da versão anterior
+  var xf = CCL.fil ? {grao:g, fil:true, v:3} : {grao:g, v:3};   // v: versão da resposta (com vendedores), para não usar o que ficou guardado da versão anterior
   var pedidos = [rpcMemo('bi_clientes_funil', {f:f, per:Object.assign({}, xf, perF), lim:CT.n})];
   if(CT.pk) pedidos.push(rpcMemo('bi_clientes_funil', {f:f, per:Object.assign({}, xf, per), lim:CT.n}));
   Promise.all(pedidos).then(function(rs){
