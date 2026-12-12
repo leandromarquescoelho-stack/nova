@@ -248,6 +248,7 @@ body.rl-cheia-on{ overflow:hidden; }
 .cc-rap-g{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
 .cc-rap-g > span{ font-size:10.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; min-width:92px; }
 .cc-rap-g button{ border:1px solid var(--border); background:var(--surface); color:var(--text-2); border-radius:999px; padding:4px 10px; font:inherit; font-size:11.5px; cursor:pointer; }
+.cc-rap-g .cc-rap-mais{ border-style:dashed; color:var(--accent); }
 .cc-rap-g button[aria-pressed="true"]{ background:var(--accent); border-color:var(--accent); color:#fff; }
 .cc-abrir{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 10px; font-size:12.5px; }
 .cc-ins{ margin:0; padding-left:18px; display:grid; gap:7px; font-size:13px; line-height:1.45; }
@@ -8711,10 +8712,13 @@ function renderCliTop(){
     '<span class="cc-rap-ch">'+(CT.rapMin ? '&#9656;' : '&#9662;')+'</span>Filtros rápidos' +
     (nAt ? ' <b>'+nAt+' ativo'+(nAt>1?'s':'')+'</b>'+(CT.rapMin ? ' <span class="note-muted">'+escapeHtml(resumo.join(' · '))+'</span>' : '') : '') + '</button>';
   rb.innerHTML = tog + (CT.rapMin ? '' : CC_RAP.map(function(g){
-    var ls = ccDimLista(g.k); if(!ls.length || ls.length > 40) return '';
-    var sel = CT.rap[g.k] || [];
-    return '<div class="cc-rap-g"><span>'+g.t+'</span>'+ls.map(function(x){
-      return '<button type="button" data-cc-rap="'+g.k+'" data-id="'+x[0]+'" aria-pressed="'+(sel.indexOf(x[0])>=0)+'">'+escapeHtml(ccRapNome(g.k, x[1]))+'</button>'; }).join('') + '</div>';
+    var ls = ccDimLista(g.k); if(!ls.length) return '';
+    var sel = CT.rap[g.k] || [], todos = (CT.rapTodos||{})[g.k], LIM = 12;
+    // listas longas (ex.: grupos): mostra 12 e o botão "+N" abre o resto; os marcados aparecem sempre
+    var vis = todos || ls.length <= LIM + 2 ? ls : ls.filter(function(x, i){ return i < LIM || sel.indexOf(x[0])>=0; });
+    return '<div class="cc-rap-g"><span>'+g.t+'</span>'+vis.map(function(x){
+      return '<button type="button" data-cc-rap="'+g.k+'" data-id="'+x[0]+'" aria-pressed="'+(sel.indexOf(x[0])>=0)+'">'+escapeHtml(ccRapNome(g.k, x[1]))+'</button>'; }).join('') +
+      (ls.length > LIM + 2 ? '<button type="button" class="cc-rap-mais" data-cc-rap-mais="'+g.k+'">'+(todos ? 'mostrar menos' : '+'+(ls.length - vis.length)+' mais')+'</button>' : '') + '</div>';
   }).join(''));
   var pp = painelPeriodo(), per = {ini:pp.ini, fim:pp.fim};
   var fv = JSON.parse(JSON.stringify(PAINEL_F || painelFiltros(null)));
@@ -8729,7 +8733,7 @@ function renderCliTop(){
   if(CT.chave===chave && CT.d){ ctDesenhar(); return; }
   var meu = ++CT.req, grid = box.querySelector('.fun-grid');
   if(grid) grid.classList.add('carregando'); else box.innerHTML = '<p class="note-muted status-txt">Carregando os maiores clientes…</p>';
-  var xf = CCL.fil ? {grao:g, fil:true, v:3} : {grao:g, v:3};   // v: versão da resposta (com vendedores), para não usar o que ficou guardado da versão anterior
+  var xf = CCL.fil ? {grao:g, fil:true, v:4} : {grao:g, v:4};   // v: versão da resposta (com vendedores), para não usar o que ficou guardado da versão anterior
   var pedidos = [rpcMemo('bi_clientes_funil', {f:f, per:Object.assign({}, xf, perF), lim:CT.n})];
   if(CT.pk) pedidos.push(rpcMemo('bi_clientes_funil', {f:f, per:Object.assign({}, xf, per), lim:CT.n}));
   Promise.all(pedidos).then(function(rs){
@@ -8798,6 +8802,8 @@ function ccLigar(){
     cliqueFunil.call(this, ev);
   });
   document.getElementById('ccRapidos').addEventListener('click', function(ev){
+    var mais = ev.target.closest('[data-cc-rap-mais]');
+    if(mais){ var km = mais.getAttribute('data-cc-rap-mais'); CT.rapTodos = CT.rapTodos || {}; CT.rapTodos[km] = !CT.rapTodos[km]; renderCliTop(); return; }
     if(ev.target.closest('[data-cc-rap-tog]')){ CT.rapMin = !CT.rapMin; try{ localStorage.setItem('nc_ct_rapmin', CT.rapMin?'1':'0'); }catch(e){} renderCliTop(); return; }
     var b = ev.target.closest('[data-cc-rap]'); if(!b) return;
     var k = b.getAttribute('data-cc-rap'), id = +b.getAttribute('data-id'), a = CT.rap[k] = CT.rap[k] || [], i = a.indexOf(id);
@@ -13076,6 +13082,7 @@ function cliLigar(){
     CLI_ABA = aba;
     if(cid) renderCidades();
     if(aba==='cons') renderCliCons();
+    if((aba==='analise' || aba==='disp') && CLI_PEND){ CLI_PEND = false; renderClientes(); }
   });
 }
 var CLI_ABA = 'cons';   // a guia Clientes abre na Consultoria
@@ -13148,9 +13155,11 @@ function cliPendente(on){
   var b = document.getElementById('cliAplicar'); if(!b) return;
   b.classList.toggle('pendente', !!on); b.textContent = on ? 'Aplicar filtros' : 'Aplicar';
 }
+var CLI_PEND = false;   // Análise/Disponíveis ficam para quando a aba for aberta (na Consultoria, não pesam o banco à toa)
 function renderClientes(){
   var tab = document.getElementById('cliTabela'); if(!tab) return;
-  if(CLI_ABA==='cons') renderCliCons();
+  if(CLI_ABA==='cons'){ cliLigar(); CLI_PEND = true; renderCliCons(); return; }
+  if(CLI_ABA==='cidades' || CLI_ABA==='cidmov') CLI_PEND = true;
   cliLigar(); cliPendente(false);
   var seq = ++CLI_SEQ;
   tab.innerHTML = '<p class="note-muted status-txt">Carregando clientes…</p>';
