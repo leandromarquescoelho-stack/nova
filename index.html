@@ -229,6 +229,19 @@ body.rl-cheia-on{ overflow:hidden; }
 .rl-tbl tfoot td{ font-weight:800; border-top:1.5px solid var(--border-strong); position:sticky; bottom:0; background:var(--surface-2); }
 .rl-tbl tbody tr:hover td{ background:rgba(34,211,238,.05); }
 .cli-xls-cnpj{ display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--text-2); cursor:pointer; margin-left:6px; white-space:nowrap; }
+.cc-busca-w{ position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:2px 0 12px; }
+.cc-busca-w .cli-busca{ flex:1 1 280px; max-width:460px; }
+.cc-sug{ position:absolute; top:42px; left:0; z-index:30; width:min(560px, 100%); max-height:340px; overflow:auto; background:var(--surface); border:1px solid var(--border-strong); border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+.cc-sug button{ display:block; width:100%; text-align:left; padding:8px 12px; border:0; border-bottom:1px solid var(--border); background:none; color:var(--text); font:inherit; font-size:12.5px; cursor:pointer; }
+.cc-sug button:hover, .cc-sug button:focus{ background:var(--surface-2); }
+.cc-sug small{ display:block; color:var(--text-muted); font-size:11px; margin-top:2px; }
+.cc-link{ background:none; border:0; padding:0; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.cc-link:hover{ color:var(--accent); text-decoration:underline; }
+.cc-cab{ display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; margin-bottom:10px; }
+.cc-cab h3{ margin:0; font-size:16px; }
+.cc-cab .note-muted{ font-size:12px; }
+.cc-tab td.pos{ color:var(--good); } .cc-tab td.neg{ color:var(--critical); }
+.cc-ins{ margin:0; padding-left:18px; display:grid; gap:7px; font-size:13px; line-height:1.45; }
 .fun-fil{ margin-left:auto; display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text-2); cursor:pointer; white-space:nowrap; }
 .rl-tbl th.rl-ths{ cursor:pointer; user-select:none; } .rl-tbl th.rl-ths:hover, .rl-tbl th.rl-ths.on{ color:var(--accent); }
 @media (max-width:980px){ .rl-wrap{ grid-template-columns:minmax(0,1fr); } .rl-campos-box summary .psub{ display:block; } .rl-campos-box{ position:static; max-height:none; } .rl-campos-box summary{ cursor:pointer; } .rl-campos-box summary h2::after{ content:' ▾'; color:var(--text-muted); font-size:11px; } #rlCampos{ max-height:240px; overflow:auto; } }
@@ -2848,7 +2861,7 @@ body.cx-on{overflow:hidden;}
           <h1 id="viewTitle">Dashboard</h1>
           <div class="sub" id="viewSub">Vendas do dia ao vivo · atualiza sozinho a cada carga nova</div>
           <div class="updated"><span class="dot-live" id="liveDot"></span><span id="updatedText">Atualizado agora</span></div>
-          <div class="sub-abas" id="cliAbas" hidden><button type="button" data-cliaba="analise" aria-pressed="true">Análise de clientes</button><button type="button" data-cliaba="disp" aria-pressed="false">Clientes Disponíveis</button><button type="button" data-cliaba="cidades" aria-pressed="false">Cidades que mais compram</button><button type="button" data-cliaba="cidmov" aria-pressed="false">Cidades que mais mudaram</button></div>
+          <div class="sub-abas" id="cliAbas" hidden><button type="button" data-cliaba="cons" aria-pressed="false">Consultoria</button><button type="button" data-cliaba="analise" aria-pressed="true">Análise de clientes</button><button type="button" data-cliaba="disp" aria-pressed="false">Clientes Disponíveis</button><button type="button" data-cliaba="cidades" aria-pressed="false">Cidades que mais compram</button><button type="button" data-cliaba="cidmov" aria-pressed="false">Cidades que mais mudaram</button></div>
         </div>
       </div>
       <!-- seletor do vendedor: fixo no topo enquanto a aba Vendedores está aberta -->
@@ -3591,6 +3604,37 @@ body.cx-on{overflow:hidden;}
 
       <!-- ============ CLIENTES ============ -->
       <section class="view-panel" data-view-panel="clientes" style="display:none;">
+      <div data-cliaba-painel="cons" style="display:none;">
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <div><h2>Consultoria de Cliente</h2><div class="psub">Compare um cliente com os clientes do mesmo tipo, dentro do período e dos filtros do painel</div><div class="psub vc-per" id="ccPer"></div></div>
+        </div>
+        <div class="cc-busca-w">
+          <input type="text" class="cli-busca" id="ccBusca" placeholder="Buscar cliente por razão social ou código" autocomplete="off" aria-label="Buscar cliente">
+          <label class="cli-xls-cnpj" title="Soma as filiais (mesma raiz de CNPJ) na matriz"><input type="checkbox" id="ccFil"> Agrupar filiais (CNPJ)</label>
+          <div class="cc-sug" id="ccSug" hidden></div>
+        </div>
+        <div id="ccInfo"></div>
+      </div>
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <div><h2>Funil do cliente: vendedores, marcas, categorias e produtos</h2><div class="psub">Clique em um vendedor, marca, categoria ou produto para filtrar os outros funis, os indicadores e o gráfico &middot; "grupo" = participação nos clientes do mesmo tipo</div></div>
+        </div>
+        <div id="ccFunil"></div>
+      </div>
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <div><h2>Análises não óbvias</h2><div class="psub">Leituras do cliente que não aparecem à primeira vista, comparando com os clientes do mesmo tipo</div></div>
+        </div>
+        <div id="ccIns"></div>
+      </div>
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <div><h2>Oportunidades: o que clientes do mesmo tipo compram e ele não</h2><div class="psub">Produtos comprados pelo maior número de clientes do grupo no período que este cliente não comprou &middot; respeita as marcas e categorias escolhidas no funil</div></div>
+        </div>
+        <div class="table-scroll scroll-limit" id="ccGap"></div>
+      </div>
+      </div>
       <div class="panel" style="margin-bottom:14px;" id="cliPainelFiltros">
         <div class="panel-head">
           <div><h2 id="cliTitulo">Análise de clientes</h2><div class="psub">Responsável = vendedor que mais faturou para o cliente nos últimos 12 meses &middot; filtros do painel valem aqui (o de vendedor vira responsável)</div></div>
@@ -3611,7 +3655,7 @@ body.cx-on{overflow:hidden;}
             <option value="media">Maior média mensal</option>
             <option value="margem">Maior margem</option>
           </select></label>
-          <button type="button" class="clear-filters" id="cliLimpar">Limpar</button><button type="button" class="aplicar-filtros" id="cliAplicar" title="Atualiza a lista com todos os filtros escolhidos">Aplicar</button><button type="button" class="aplicar-filtros cli-xls" id="cliXls" title="Baixa a lista inteira com os filtros desta tela em Excel">&#8615; Exportar Excel</button><label class="cli-xls-cnpj" title="Inclui a coluna CNPJ na planilha"><input type="checkbox" id="cliXlsCnpj"> com CNPJ</label>
+          <button type="button" class="clear-filters" id="cliLimpar">Limpar</button><button type="button" class="aplicar-filtros" id="cliAplicar" title="Atualiza a lista com todos os filtros escolhidos">Aplicar</button><button type="button" class="aplicar-filtros cli-xls" id="cliXls" title="Baixa a lista inteira com os filtros desta tela em Excel">&#8615; Exportar Excel</button><label class="cli-xls-cnpj" title="Inclui a coluna CNPJ na planilha"><input type="checkbox" id="cliXlsCnpj"> com CNPJ</label><label class="cli-xls-cnpj" title="Soma as filiais (mesma raiz de CNPJ) na matriz, com o número de filiais no nome"><input type="checkbox" id="cliFil"> Agrupar filiais (CNPJ)</label>
         </div>
         <div data-cliaba-painel="analise">
         <div class="cli-termo" id="cliTermo"></div>
@@ -8455,28 +8499,29 @@ function renderVendFunil(){
     box.innerHTML = '<p class="note-muted">'+(falta ? 'O funil ainda não foi liberado no banco.' : 'Não foi possível carregar o funil. Tente de novo.')+'</p>';
   });
 }
-function desenharFunil(box){
-  var d = FUN.d, temSel = !!FUN.pk || FUN_DIMS.some(function(D){ return FUN.sel[D.k].length; });
+function desenharFunil(box, S){
+  S = S || FUN; var DIMS = S.dims || FUN_DIMS;
+  var d = S.d, temSel = !!S.pk || DIMS.some(function(D){ return S.sel[D.k].length; });
   var chips = [];
-  if(FUN.pk) chips.push('<span class="fun-chip"><span>'+funRotColuna(FUN.pk)+'</span><button type="button" data-fun-tira="periodo" aria-label="Tirar filtro">&times;</button></span>');
-  FUN_DIMS.forEach(function(D){ FUN.sel[D.k].forEach(function(id){
-    var nm = FUN.nomes[D.k+id] || String(id);
+  if(S.pk) chips.push('<span class="fun-chip"><span>'+funRotColuna(S.pk)+'</span><button type="button" data-fun-tira="periodo" aria-label="Tirar filtro">&times;</button></span>');
+  DIMS.forEach(function(D){ S.sel[D.k].forEach(function(id){
+    var nm = S.nomes[D.k+id] || String(id);
     chips.push('<span class="fun-chip" title="'+escapeHtml(nm)+'"><span>'+D.nome+': '+escapeHtml(nm)+'</span>' +
       '<button type="button" data-fun-tira="'+D.k+'" data-fid="'+id+'" aria-label="Tirar filtro">&times;</button></span>');
   }); });
   var topo = '<div class="fun-top">' + (temSel ? 'Filtrando: '+chips.join('')+'<button type="button" class="fun-limpar" data-fun-limpar="1">Limpar</button>'
     : 'Período e filtros do painel. Clique em um item ou numa coluna do gráfico para filtrar.') +
-    '<label class="fun-fil" title="Soma as filiais (mesma raiz de CNPJ) na matriz; clicar no cliente filtra o grupo inteiro"><input type="checkbox" data-fun-fil'+(FUN.fil?' checked':'')+'> Agrupar filiais (CNPJ)</label>' +
-    (FUN.fil && d.cliente && !d.cliente.fil ? '<span class="note-muted" style="font-size:11px">Agrupar filiais ainda não foi liberado no banco (falta o SQL funil_filiais).</span>' : '') + '</div>';
-  var cols = FUN_DIMS.map(function(D){
+    (S.semFil ? '' : '<label class="fun-fil" title="Soma as filiais (mesma raiz de CNPJ) na matriz; clicar no cliente filtra o grupo inteiro"><input type="checkbox" data-fun-fil'+(S.fil?' checked':'')+'> Agrupar filiais (CNPJ)</label>') +
+    (S.fil && d.cliente && !d.cliente.fil ? '<span class="note-muted" style="font-size:11px">Agrupar filiais ainda não foi liberado no banco (falta o SQL funil_filiais).</span>' : '') + '</div>';
+  var cols = DIMS.map(function(D){
     var p = d[D.k] || {}, itens = p.itens || [], tot = c2(p.tot), gtot = c2(p.gtot), mx = itens.length ? c2(itens[0][3]) : 0;
-    var selK = toSet(FUN.sel[D.k]), soma = 0;
+    var selK = toSet(S.sel[D.k]), soma = 0;
     var linhas = itens.map(function(r){
       var id = r[0], nm = r[1] || '—', ft = c2(r[3]);
       // produto: só a descrição (tira o PN do começo quando o cadastro já traz "PN - descrição")
       if(D.k==='produto'){ var pn = r[2] ? String(r[2]) : ''; if(pn && nm.indexOf(pn)===0) nm = nm.slice(pn.length).replace(/^\s*[-–]\s*/, '') || nm; nm = nm.replace(/^\d[\w.\/]*\s+-\s+/, '') || nm; }
       var qt = n0(r[4]), lb = c2(r[5]); soma += ft;
-      FUN.nomes[D.k+id] = nm;
+      S.nomes[D.k+id] = nm;
       var part = tot>0 ? ft/tot*100 : 0, larg = mx>0 ? Math.max(14, ft/mx*100) : 14;
       var sub = part.toFixed(1).replace('.',',')+'%';
       if(D.k!=='cliente' && gtot>0){ // participação do vendedor x do grupo (todos os vendedores, mesmos filtros)
@@ -8490,19 +8535,20 @@ function desenharFunil(box){
         '<div class="fun-val">'+(ft>=1e5 ? fmtCurto(ft) : fmtMoney(ft))+'<small>'+sub+'</small></div></button>';
     }).join('');
     var rod = p.n>itens.length && tot>0 ? '<div class="fun-rodape">Os '+itens.length+' primeiros somam '+(soma/tot*100).toFixed(0)+'% do faturamento de '+fmtUn(p.n)+' '+D.un+'.</div>' : '';
-    return '<div class="fun-col'+(FUN.sel[D.k].length?' tem-sel':'')+'"><h3>'+D.t+' <b>'+fmtUn(p.n||0)+'</b></h3>' +
-      '<div class="fun-sub">'+fmtMoney(tot)+(FUN.pk ? ' em '+funRotColuna(FUN.pk).replace(/^\S+ /,'') : ' no período')+'</div>' + (linhas ? '<div class="fun-lista">'+linhas+'</div>' : '<div class="fun-vazio">Sem vendas com esta combinação.</div>') + rod + '</div>';
+    return '<div class="fun-col'+(S.sel[D.k].length?' tem-sel':'')+'"><h3>'+D.t+' <b>'+fmtUn(p.n||0)+'</b></h3>' +
+      '<div class="fun-sub">'+fmtMoney(tot)+(S.pk ? ' em '+funRotColuna(S.pk).replace(/^\S+ /,'') : ' no período')+'</div>' + (linhas ? '<div class="fun-lista">'+linhas+'</div>' : '<div class="fun-vazio">Sem vendas com esta combinação.</div>') + rod + '</div>';
   }).join('');
-  box.innerHTML = topo + '<div class="fun-grid">' + cols + '</div>' + serieFunil(d.serie);
+  box.innerHTML = topo + '<div class="fun-grid">' + cols + '</div>' + serieFunil(d.serie, null, S);
 }
 // vendas do período em colunas (por dia ou por mês, à escolha), já com as seleções dos funis, com linha de margem opcional
-function serieFunil(s, hPdf){
+function serieFunil(s, hPdf, S){
+  S = S || FUN;
   if(!s || !s.pts) return '';
-  var dia = s.grao==='dia', fat = FUN.med==='fat', semFds = dia && !FUN.fds;
-  var temLb = !s.pts.length || s.pts[0].length > 3, mgOn = FUN.margem && temLb; // sem o 4º número, o banco ainda não foi atualizado
+  var dia = s.grao==='dia', fat = S.med==='fat', semFds = dia && !S.fds;
+  var temLb = !s.pts.length || s.pts[0].length > 3, mgOn = S.margem && temLb; // sem o 4º número, o banco ainda não foi atualizado
   // completa os dias/meses sem venda com zero, para o eixo seguir o calendário do período
   var tem = {}; s.pts.forEach(function(p){ tem[p[0]] = p; });
-  var chaves = [], a = new Date(FUN.per.ini+'T12:00:00'), b = new Date(FUN.per.fim+'T12:00:00');
+  var chaves = [], a = new Date(S.per.ini+'T12:00:00'), b = new Date(S.per.fim+'T12:00:00');
   if(dia){ for(var t = new Date(a); t <= b; t.setDate(t.getDate()+1)) if(diaSemanaOk(t) && !(semFds && (t.getDay()===0 || t.getDay()===6))) chaves.push(t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')); }
   else for(var m = new Date(a.getFullYear(), a.getMonth(), 1); m <= b; m.setMonth(m.getMonth()+1)) chaves.push((m.getFullYear()-2000)*100+m.getMonth()+1);
   var pts = chaves.map(function(k){ var p = tem[k] || [k,0,0,0]; var f = c2(p[1]), l = c2(p[3]||0);
@@ -8524,7 +8570,7 @@ function serieFunil(s, hPdf){
   var mx = Math.max.apply(null, pts.map(function(p){ return p.v; }).concat([1])), med = pts.reduce(function(a,p){ return a+p.v; },0)/n;
   var passo = Math.max(1, Math.ceil(n/(dia?16:24))), rotulos = n <= (dia?31:24);
   var out = '';
-  var pk = FUN.pk ? String(FUN.pk) : null;
+  var pk = S.pk ? String(S.pk) : null;
   pts.forEach(function(p, i){
     var h = ihB*p.v/mx, x = pl+i*bw+bw*0.14, w = bw*0.72, y = pt+ih-h, sel = pk===String(p.k);
     var op = pk ? (sel ? 1 : 0.22) : (p.v>=med ? 0.9 : 0.55);
@@ -8562,21 +8608,187 @@ function serieFunil(s, hPdf){
   return '<div class="fun-serie">'+cab+leg+'<div class="chart-scroll"><div class="chart-wrap"><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Vendas no período">'+out+'</svg></div></div></div>';
 }
 function cliqueFunil(ev){
+  var S = this && this.id==='ccFunil' ? CC : FUN, refaz = S.render || renderVendFunil, caixa = function(){ return document.getElementById(S===CC ? 'ccFunil' : 'vendFunilBody'); };
   var b = ev.target.closest('[data-fun],[data-fun-tira],[data-fun-limpar],[data-fun-med],[data-fun-pk],[data-fun-grao],[data-fun-fds],[data-fun-mg],[data-fun-fil]'); if(!b) return;
-  if(b.hasAttribute('data-fun-fil')){ FUN.fil = b.checked; FUN.sel.cliente = []; funGuardaPref(); renderVendFunil(); return; }
-  if(b.hasAttribute('data-fun-med')){ FUN.med = b.getAttribute('data-fun-med'); desenharFunil(document.getElementById('vendFunilBody')); return; }
-  if(b.hasAttribute('data-fun-mg')){ FUN.margem = !FUN.margem; funGuardaPref(); desenharFunil(document.getElementById('vendFunilBody')); return; }
-  if(b.hasAttribute('data-fun-fds')){ FUN.fds = !FUN.fds; funGuardaPref(); desenharFunil(document.getElementById('vendFunilBody')); return; }
-  if(b.hasAttribute('data-fun-grao')){ var g0 = b.getAttribute('data-fun-grao'); if(FUN.d && FUN.d.serie && FUN.d.serie.grao===g0) return;
-    FUN.grao = g0; funGuardaPref(); if(FUN.pk && (String(FUN.pk).indexOf('-')>0) !== (g0==='dia')) FUN.pk = null; renderVendFunil(); return; }
-  if(b.hasAttribute('data-fun-pk')){ var k0 = b.getAttribute('data-fun-pk'); FUN.pk = FUN.pk===k0 ? null : k0; renderVendFunil(); return; }
-  if(b.getAttribute('data-fun-tira')==='periodo'){ FUN.pk = null; renderVendFunil(); return; }
-  if(b.hasAttribute('data-fun-limpar')){ FUN.sel = funVazio(); FUN.pk = null; }
+  if(b.hasAttribute('data-fun-fil') && S===FUN){ S.fil = b.checked; S.sel.cliente = []; if(S===FUN) funGuardaPref(); refaz(); return; }
+  if(b.hasAttribute('data-fun-med')){ S.med = b.getAttribute('data-fun-med'); desenharFunil(caixa(), S); return; }
+  if(b.hasAttribute('data-fun-mg')){ S.margem = !S.margem; if(S===FUN) funGuardaPref(); desenharFunil(caixa(), S); return; }
+  if(b.hasAttribute('data-fun-fds')){ S.fds = !S.fds; if(S===FUN) funGuardaPref(); desenharFunil(caixa(), S); return; }
+  if(b.hasAttribute('data-fun-grao')){ var g0 = b.getAttribute('data-fun-grao'); if(S.d && S.d.serie && S.d.serie.grao===g0) return;
+    S.grao = g0; if(S===FUN) funGuardaPref(); if(S.pk && (String(S.pk).indexOf('-')>0) !== (g0==='dia')) S.pk = null; refaz(); return; }
+  if(b.hasAttribute('data-fun-pk')){ var k0 = b.getAttribute('data-fun-pk'); S.pk = S.pk===k0 ? null : k0; refaz(); return; }
+  if(b.getAttribute('data-fun-tira')==='periodo'){ S.pk = null; refaz(); return; }
+  if(b.hasAttribute('data-fun-limpar')){ S.sel = S.vazio ? S.vazio() : funVazio(); S.pk = null; }
   else {
-    var k = b.getAttribute('data-fun') || b.getAttribute('data-fun-tira'), id = +b.getAttribute('data-fid'), a = FUN.sel[k], i = a.indexOf(id);
+    var k = b.getAttribute('data-fun') || b.getAttribute('data-fun-tira'), id = +b.getAttribute('data-fid'), a = S.sel[k], i = a.indexOf(id);
     if(i>=0) a.splice(i,1); else if(b.hasAttribute('data-fun')) a.push(id);
   }
-  renderVendFunil();
+  refaz();
+}
+
+/* ============================================================
+   CONSULTORIA DE CLIENTE (Clientes > Consultoria): o mesmo funil da consultoria de vendedor, com vendedores no lugar de
+   clientes, indicadores do cliente x clientes do mesmo tipo, produtos que o grupo compra e ele não (bi_cliente_consultoria)
+   ============================================================ */
+var CC_DIMS = [
+  {k:'vendedor',  t:'1º Vendedores', nome:'Vendedor',  un:'vendedores', cor:'var(--accent)'},
+  {k:'marca',     t:'2º Marcas',     nome:'Marca',     un:'marcas',     cor:'var(--accent-2)'},
+  {k:'categoria', t:'3º Categorias', nome:'Categoria', un:'categorias', cor:'var(--warning)'},
+  {k:'produto',   t:'4º Produtos',   nome:'Produto',   un:'produtos',   cor:'var(--cat-c)'}
+];
+function ccVazio(){ return {vendedor:[], marca:[], categoria:[], produto:[]}; }
+var CC = {dims:CC_DIMS, vazio:ccVazio, semFil:true, sel:ccVazio(), pk:null, nomes:{}, req:0, d:null, chave:null, base:null, med:'fat', grao:null,
+          margem:FUN.margem, fds:FUN.fds, cli:null, fil:false, info:null, render:function(){ renderCliCons(); }};
+try{ CC.fil = localStorage.getItem('nc_cc_fil')==='1'; var cc0 = JSON.parse(localStorage.getItem('nc_cc_cli') || 'null'); if(cc0 && cc0.id) CC.cli = cc0; }catch(e){}
+var CC_LIG = false, CC_BUSCA_T = null, CC_BUSCA_SEQ = 0;
+function ccEscolher(c, fil){
+  CC.cli = {id:+c.id, cod:c.cod||'', razao:c.razao||''};
+  if(fil!==undefined){ CC.fil = !!fil; var cb = document.getElementById('ccFil'); if(cb) cb.checked = CC.fil; }
+  try{ localStorage.setItem('nc_cc_cli', JSON.stringify(CC.cli)); localStorage.setItem('nc_cc_fil', CC.fil?'1':'0'); }catch(e){}
+  var inp = document.getElementById('ccBusca'); if(inp) inp.value = '';
+  var sug = document.getElementById('ccSug'); if(sug) sug.hidden = true;
+}
+function ccLigar(){
+  if(CC_LIG) return; CC_LIG = true;
+  var inp = document.getElementById('ccBusca'), sug = document.getElementById('ccSug'), fil = document.getElementById('ccFil');
+  fil.checked = CC.fil;
+  fil.addEventListener('change', function(){ CC.fil = fil.checked; try{ localStorage.setItem('nc_cc_fil', CC.fil?'1':'0'); }catch(e){} renderCliCons(); });
+  function busca(){
+    var q = inp.value.trim(), seq = ++CC_BUSCA_SEQ;
+    if(q.length < 3){ sug.hidden = true; return; }
+    var per = painelPeriodo();
+    sug.hidden = false; sug.innerHTML = '<p class="note-muted" style="padding:8px 12px; margin:0;">Buscando…</p>';
+    rpcMemo('bi_clientes', {f:{}, per:{ini:per.ini, fim:per.fim}, o:{busca:q, ordem:'f12', limite:12, fil:CC.fil}}).then(function(d){
+      if(seq!==CC_BUSCA_SEQ) return;
+      var ls = ((d && d.linhas) || []).map(cliLinhaObj);
+      sug.innerHTML = ls.length ? ls.map(function(c){
+        return '<button type="button" data-cc-id="'+c.id+'" data-cc-cod="'+escapeHtml(c.cod)+'" data-cc-nm="'+escapeHtml(c.razao)+'">'+escapeHtml(c.razao) +
+          '<small>cód. '+escapeHtml(c.cod)+' · '+escapeHtml(c.cidade)+' · '+escapeHtml(c.tipo)+' · '+fmtMoney(c.f12)+' em 12 meses</small></button>';
+      }).join('') : '<p class="note-muted" style="padding:8px 12px; margin:0;">Nenhum cliente encontrado.</p>';
+    }).catch(function(){ if(seq===CC_BUSCA_SEQ) sug.innerHTML = '<p class="note-muted" style="padding:8px 12px; margin:0;">Não foi possível buscar. Tente de novo.</p>'; });
+  }
+  inp.addEventListener('input', function(){ clearTimeout(CC_BUSCA_T); CC_BUSCA_T = setTimeout(busca, 350); });
+  inp.addEventListener('keydown', function(e){ e.stopPropagation(); if(e.key==='Enter'){ clearTimeout(CC_BUSCA_T); busca(); } if(e.key==='Escape') sug.hidden = true; });
+  sug.addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-cc-id]'); if(!b) return;
+    ccEscolher({id:b.getAttribute('data-cc-id'), cod:b.getAttribute('data-cc-cod'), razao:b.getAttribute('data-cc-nm')});
+    renderCliCons();
+  });
+  document.addEventListener('click', function(ev){ if(!ev.target.closest('.cc-busca-w')) sug.hidden = true; });
+  document.getElementById('ccFunil').addEventListener('click', cliqueFunil);
+}
+function renderCliCons(){
+  var box = document.getElementById('ccFunil'); if(!box) return;
+  ccLigar();
+  var pp = painelPeriodo(), br = function(x){ var a = String(x).split('-'); return a[2]+'/'+a[1]+'/'+a[0]; };
+  document.getElementById('ccPer').innerHTML = '&#128197; Vendas de <b>'+br(pp.ini)+'</b> a <b>'+br(pp.fim)+'</b>';
+  var info = document.getElementById('ccInfo'), gap = document.getElementById('ccGap'), ins = document.getElementById('ccIns');
+  if(!CC.cli){
+    info.innerHTML = '<p class="note-muted">Digite ao menos 3 letras do nome ou o código do cliente, ou clique no nome de um cliente na Análise de clientes.</p>';
+    box.innerHTML = gap.innerHTML = ins.innerHTML = ''; return;
+  }
+  var fv = JSON.parse(JSON.stringify(PAINEL_F || painelFiltros(null))); delete fv.cliente;
+  var per = {ini:pp.ini, fim:pp.fim};
+  var base = JSON.stringify([CC.cli.id, CC.fil, fv, per]);
+  if(CC.base!==base){ CC.base = base; CC.sel = ccVazio(); CC.pk = null; }
+  var f = JSON.parse(JSON.stringify(fv)); f.cliente = [CC.cli.id];
+  CC_DIMS.forEach(function(D){ if(CC.sel[D.k].length) f[D.k] = CC.sel[D.k].slice().sort(function(a,b){ return a-b; }); });
+  var perF = funPerColuna(CC.pk, per);
+  var g = CC.grao || ((new Date(per.fim+'T12:00:00') - new Date(per.ini+'T12:00:00'))/864e5 <= 62 ? 'dia' : 'mes');
+  var chave = JSON.stringify([f, per, perF, g, CC.fil]);
+  if(CC.chave===chave && CC.d){ ccDesenhar(); return; }
+  var meu = ++CC.req, grid = box.querySelector('.fun-grid');
+  if(grid) grid.classList.add('carregando'); else box.innerHTML = '<p class="note-muted status-txt">Carregando a consultoria do cliente…</p>';
+  var xf = {grao:g, fil:CC.fil};
+  var pedidos = [rpcMemo('bi_cliente_consultoria', {f:f, per:Object.assign({}, xf, perF), lim:20})];
+  pedidos.push(CC.pk ? rpcMemo('bi_cliente_consultoria', {f:f, per:Object.assign({}, xf, per), lim:20}) : Promise.resolve(null));
+  // cadastro e termômetro do cliente (resumo dos últimos 12 meses, sem os filtros do painel)
+  pedidos.push(rpcMemo('bi_clientes', {f:{}, per:per, o:{busca:CC.cli.cod || CC.cli.razao, ordem:'f12', limite:20, fil:CC.fil}}).catch(function(){ return null; }));
+  Promise.all(pedidos).then(function(rs){
+    if(meu!==CC.req) return;
+    var d = Object.assign({}, rs[0] || {}); if(rs[1]) d.serie = rs[1].serie;
+    var ls = ((rs[2] && rs[2].linhas) || []).map(cliLinhaObj);
+    CC.info = ls.filter(function(c){ return c.id===CC.cli.id; })[0] || ls.filter(function(c){ return (d.ids||[]).indexOf(c.id)>=0; })[0] || null;
+    CC.d = d; CC.chave = chave; CC.per = per;
+    if(state.currentView==='clientes' && CLI_ABA==='cons') ccDesenhar();
+  }).catch(function(e){
+    if(meu!==CC.req) return;
+    CC.chave = null;
+    var falta = /bi_cliente_consultoria|schema cache|does not exist/i.test(String(e && (e.message||e)));
+    box.innerHTML = '<p class="note-muted">'+(falta ? 'A consultoria de cliente ainda não foi liberada no banco (falta o SQL cliente_consultoria).' : 'Não foi possível carregar a consultoria. Tente de novo.')+'</p>';
+    info.innerHTML = gap.innerHTML = ins.innerHTML = '';
+  });
+}
+function ccPct(v){ return v==null || !isFinite(v) ? '—' : fmtPct1(v); }
+function ccDesenhar(){
+  var d = CC.d || {}, k = d.kpi || {}, cl = k.cli || [], gr = k.grp || [], c = CC.info;
+  var tipoNm = d.tipo!=null ? dimNome('tipo_cliente', d.tipo) : 'todos os tipos', ng = +gr[0] || 0;
+  var nome = c ? c.razao : CC.cli.razao, nids = (d.ids||[]).length;
+  var cab = '<div class="cc-cab"><h3>'+escapeHtml(nome)+'</h3><span class="note-muted">cód. '+escapeHtml(c ? c.cod : CC.cli.cod)+(CC.fil && nids>1 ? ' · '+nids+' códigos com a mesma raiz de CNPJ somados' : '')+'</span>' +
+    (c ? termoHtml(c) : '') + '</div>';
+  var fixos = c ? '<div class="sim-kpis">' +
+      '<div class="k"><div class="l">Responsável</div><div class="v" style="font-size:14px">'+escapeHtml(c.resp)+'</div><div class="s">'+escapeHtml(c.equipe || ' ')+'</div></div>' +
+      '<div class="k"><div class="l">Tipo e cidade</div><div class="v" style="font-size:14px">'+escapeHtml(c.tipo)+'</div><div class="s">'+escapeHtml(c.cidade)+'</div></div>' +
+      '<div class="k"><div class="l">Compras 12 meses</div><div class="v">'+fmtCurto(c.f12)+'</div><div class="s">média '+fmtCurto(c.med)+'/mês · margem '+(c.mg==null?'—':fmtPct1(c.mg))+'</div></div>' +
+      '<div class="k"><div class="l">Última compra</div><div class="v" style="font-size:15px">'+cliData(c.ult)+'</div><div class="s">há '+fmtUn(c.dias)+' dias · '+fmtUn(c.ncomp)+' dias com compra em 12m</div></div></div>' : '';
+  // indicadores do período x clientes do mesmo tipo (média por cliente comprador)
+  var ft = c2(cl[0]), lt = c2(cl[1]), nn = +cl[3]||0, nd = +cl[4]||0, np = +cl[5]||0;
+  var gft = c2(gr[1]), gmed = c2(gr[2]), gmg = gr[3]!=null ? +gr[3]*100 : null, gnn = +gr[4]||0, gnd = +gr[5]||0, gnp = +gr[6]||0, gtk = c2(gr[7]);
+  var mg = ft>0 ? lt/ft*100 : null, tk = nn>0 ? ft/nn : 0;
+  function lin(t, v, gv, fmt, pp){
+    var dif = pp ? (v!=null && gv!=null ? v-gv : null) : (gv>0 ? (v/gv-1)*100 : null);
+    var cls = dif==null || Math.abs(dif) < (pp ? 1 : 5) ? '' : (dif>0 ? 'pos' : 'neg');
+    return '<tr><td>'+t+'</td><td class="mono">'+fmt(v)+'</td><td class="mono">'+fmt(gv)+'</td><td class="mono '+cls+'">'+(dif==null ? '—' : (dif>0?'+':'')+(pp ? dif.toFixed(1).replace('.',',')+' p.p.' : dif.toFixed(0)+'%'))+'</td></tr>';
+  }
+  var un = function(v){ return v==null ? '—' : (Math.abs(v)<10 && v%1 ? v.toFixed(1).replace('.',',') : fmtUn(v)); };
+  var tab = ft>0 ? '<div class="table-scroll"><table class="data-table cc-tab"><thead><tr><th>No período</th><th>Cliente</th><th>Média do grupo</th><th>Diferença</th></tr></thead><tbody>' +
+      lin('Faturamento', ft, gft, fmtMoney) + lin('Margem', mg, gmg, ccPct, true) + lin('Notas fiscais', nn, gnn, un) + lin('Ticket médio por nota', tk, gtk, fmtMoney) +
+      lin('Dias com compra', nd, gnd, un) + lin('Produtos diferentes', np, gnp, un) + '</tbody></table></div>' +
+      '<p class="note-muted" style="margin:6px 0 0; font-size:11.5px;">Grupo = '+fmtUn(ng)+' outros clientes '+(d.tipo!=null ? 'do tipo <b>'+escapeHtml(tipoNm)+'</b>' : '')+' que compraram no período, com os mesmos filtros e seleções do funil' +
+      (ng ? ' · posição dele: <b>'+fmtUn(+gr[8]||1)+'º de '+fmtUn(ng+1)+'</b> em faturamento · mediana do grupo '+fmtMoney(gmed) : '')+'.</p>'
+    : '<p class="note-muted">Sem compras deste cliente no período e nos filtros escolhidos.</p>';
+  document.getElementById('ccInfo').innerHTML = cab + fixos + tab;
+  desenharFunil(document.getElementById('ccFunil'), CC);
+  // oportunidades
+  var gp = d.gap || {}, gi = gp.itens || [], nc = +gp.ncli || 0;
+  document.getElementById('ccGap').innerHTML = gi.length ? '<table class="data-table"><thead><tr><th>Produto</th><th>PN</th><th>Clientes do grupo que compram</th><th>Faturamento no grupo</th></tr></thead><tbody>' +
+      gi.map(function(r){ var nm = r[1] || '—', pn = r[2] ? String(r[2]) : ''; if(pn && nm.indexOf(pn)===0) nm = nm.slice(pn.length).replace(/^\s*[-–]\s*/, '') || nm;
+        return '<tr><td class="prodcell" title="'+escapeHtml(nm)+'">'+escapeHtml(nm)+'</td><td class="mono">'+escapeHtml(pn)+'</td><td class="mono">'+fmtUn(+r[3])+(nc ? ' ('+fmtPct1(+r[3]/nc*100)+')' : '')+'</td><td class="mono">'+fmtMoney(c2(r[4]))+'</td></tr>'; }).join('') + '</tbody></table>'
+    : '<p class="note-muted">'+(ft>0 ? 'Ele já compra os produtos mais comuns do grupo neste recorte.' : 'Sem dados para comparar.')+'</p>';
+  document.getElementById('ccIns').innerHTML = ccInsights(d, {ft:ft, mg:mg, nn:nn, nd:nd, np:np, tk:tk, gft:gft, gmed:gmed, gmg:gmg, gnn:gnn, gnd:gnd, gnp:gnp, gtk:gtk, ng:ng, pos:+gr[8]||1, nv:+cl[7]||0}, c, gi, nc);
+}
+function ccInsights(d, m, c, gi, nc){
+  var L = [];
+  if(!(m.ft>0)) return '<p class="note-muted">Sem compras no período para analisar.</p>';
+  if(m.ng >= 10){ var top = m.pos/(m.ng+1)*100;
+    if(top <= 10) L.push('Está entre os <b>'+Math.max(1, Math.ceil(top))+'% maiores</b> clientes do grupo em faturamento ('+m.pos+'º de '+fmtUn(m.ng+1)+'). Perder este cliente pesa: vale acompanhamento próximo.');
+    else if(m.gmed > 0 && m.ft < m.gmed*0.5) L.push('Compra menos da metade da mediana do grupo ('+fmtMoney(m.ft)+' contra '+fmtMoney(m.gmed)+'). Há espaço para crescer se o porte dele for parecido com o dos pares.'); }
+  if(m.gtk>0 && m.gnd>0){
+    if(m.tk > m.gtk*1.3 && m.nd < m.gnd*0.7) L.push('Compra <b>pouco e muito de uma vez</b>: ticket '+fmtMoney(m.tk)+' (grupo '+fmtMoney(m.gtk)+') em '+fmtUn(m.nd)+' dias (grupo '+m.gnd.toFixed(1).replace('.',',')+'). Provavelmente estoca ou compra também de outro fornecedor nos intervalos. Visitas mais frequentes podem capturar as reposições.');
+    else if(m.tk < m.gtk*0.7 && m.nd > m.gnd*1.3) L.push('Compra <b>picado</b>: muitos dias com compra ('+fmtUn(m.nd)+') e ticket baixo ('+fmtMoney(m.tk)+' contra '+fmtMoney(m.gtk)+'). Um pedido programado reduz frete e custo de atendimento.');
+  }
+  if(m.mg!=null && m.gmg!=null){ var dm = m.mg-m.gmg;
+    if(dm <= -3) L.push('Margem <b>'+Math.abs(dm).toFixed(1).replace('.',',')+' p.p. abaixo</b> dos clientes do mesmo tipo ('+fmtPct1(m.mg)+' contra '+fmtPct1(m.gmg)+'). Vale revisar descontos e condição comercial.');
+    else if(dm >= 3) L.push('Margem <b>'+dm.toFixed(1).replace('.',',')+' p.p. acima</b> do grupo. É um cliente rentável; cuidado com concorrência por preço.'); }
+  if(m.gnp>0 && m.np < m.gnp*0.6) L.push('Mix estreito: <b>'+fmtUn(m.np)+' produtos diferentes</b> contra '+m.gnp.toFixed(0)+' em média no grupo. As oportunidades abaixo mostram o que os pares compram e ele não.');
+  var v = (d.vendedor||{}), vi = v.itens||[];
+  if(vi.length===1 && m.ft>0) L.push('Atendido por <b>um só vendedor</b> ('+escapeHtml(vi[0][1]||'—')+'). Se esse vendedor sair ou se afastar, o relacionamento fica exposto.');
+  else if(vi.length>1 && c2(v.tot)>0 && c2(vi[0][3])/c2(v.tot) < 0.6) L.push('Compras divididas entre <b>'+vi.length+' vendedores</b> (o principal tem '+fmtPct1(c2(vi[0][3])/c2(v.tot)*100)+'). Sem um dono claro, ninguém cuida do cliente como um todo.');
+  var cat = d.categoria||{}, ct = c2(cat.tot), cg = c2(cat.gtot);
+  if(ct>0 && cg>0){
+    var dif = (cat.itens||[]).map(function(r){ return {nm:r[1], p:c2(r[3])/ct*100, g:c2(r[6])/cg*100}; });
+    var ac = dif.filter(function(x){ return x.p - x.g >= 10; }).slice(0,2), ab = dif.filter(function(x){ return x.g - x.p >= 5; }).sort(function(a,b){ return (b.g-b.p)-(a.g-a.p); }).slice(0,3);
+    if(ac.length) L.push('Concentra as compras em '+ac.map(function(x){ return '<b>'+escapeHtml(x.nm)+'</b> ('+fmtPct1(x.p)+' dele, '+fmtPct1(x.g)+' no grupo)'; }).join(' e ')+'. Pode ser especialista nisso ou comprar o resto em outro lugar.');
+    if(ab.length) L.push('Compra proporcionalmente menos '+ab.map(function(x){ return '<b>'+escapeHtml(x.nm)+'</b> ('+fmtPct1(x.p)+' contra '+fmtPct1(x.g)+')'; }).join(', ')+' do que os pares.');
+  }
+  var s = d.serie, pts = s && s.grao==='mes' ? (s.pts||[]) : [];
+  if(pts.length >= 6){
+    var u3 = pts.slice(-3).reduce(function(a,p){ return a+c2(p[1]); },0), a3 = pts.slice(-6,-3).reduce(function(a,p){ return a+c2(p[1]); },0);
+    if(a3>0){ var vr = (u3/a3-1)*100; if(Math.abs(vr) >= 20) L.push('Nos últimos 3 meses comprou <b>'+(vr>0?'+':'')+vr.toFixed(0)+'%</b> em relação aos 3 meses anteriores ('+fmtMoney(u3)+' contra '+fmtMoney(a3)+').'); }
+  }
+  if(c && (c.termo==='esfriando' || c.termo==='disponivel')) L.push('Termômetro: '+escapeHtml(termoMotivo(c)));
+  if(gi.length && nc) L.push('<b>'+fmtPct1(+gi[0][3]/nc*100)+'</b> dos clientes do grupo compram '+escapeHtml(gi[0][1]||'—')+' e ele não comprou no período.');
+  return L.length ? '<ul class="cc-ins">'+L.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul>' : '<p class="note-muted">Nada fora do comum em relação aos clientes do mesmo tipo.</p>';
 }
 
 /* ============================================================
@@ -12693,6 +12905,15 @@ function cliLigar(){
   document.getElementById('cliBusca').addEventListener('input', function(){ CLI.busca = this.value.trim(); cliPendente(true); });
   document.getElementById('cliBusca').addEventListener('keydown', function(e){ e.stopPropagation(); if(e.key==='Enter') renderClientes(); });
   document.getElementById('cliAplicar').addEventListener('click', function(){ renderClientes(); });
+  var cfil = document.getElementById('cliFil'); try{ CLI.fil = localStorage.getItem('nc_cli_fil')==='1'; }catch(e){} cfil.checked = !!CLI.fil;
+  cfil.addEventListener('change', function(){ CLI.fil = cfil.checked; try{ localStorage.setItem('nc_cli_fil', CLI.fil?'1':'0'); }catch(e){} renderClientes(); });
+  document.getElementById('cliTabela').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-cc-id]'); if(!b) return;
+    ccEscolher({id:+b.getAttribute('data-cc-id'), cod:b.getAttribute('data-cc-cod')||'', razao:b.getAttribute('data-cc-nm')||''}, !!CLI.fil);
+    var bt = document.querySelector('#cliAbas [data-cliaba="cons"]'); if(bt && bt.style.display!=='none') bt.click();
+    window.scrollTo(0, 0);
+  });
+  ccLigar();
   document.getElementById('cliXls').addEventListener('click', exportarAnaliseClientes);
   document.getElementById('cliLimpar').addEventListener('click', function(){
     CLI = {busca:'', tipo:[], grupo:[], pessoa:[], cidade:[], vend:[], equipe:[], termo:[], ordem:'fat'};
@@ -12715,9 +12936,10 @@ function cliLigar(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-cliaba-painel]'), function(p){ p.style.display = p.getAttribute('data-cliaba-painel')===aba ? '' : 'none'; });
     document.getElementById('cliTitulo').textContent = aba==='disp' ? 'Filtros dos clientes' : 'Análise de clientes';
     var cid = aba==='cidades' || aba==='cidmov';
-    document.getElementById('cliPainelFiltros').style.display = cid ? 'none' : '';
+    document.getElementById('cliPainelFiltros').style.display = cid || aba==='cons' ? 'none' : '';
     CLI_ABA = aba;
     if(cid) renderCidades();
+    if(aba==='cons') renderCliCons();
   });
 }
 var CLI_ABA = 'analise';
@@ -12727,6 +12949,7 @@ function cliOpts(extra){
   [['tipo','tipo'],['grupo','grupo'],['pessoa','pessoa'],['cidade','cidade'],['vend','vend']].forEach(function(x){ if(CLI[x[0]].length) o[x[1]] = CLI[x[0]].map(Number); });
   if(CLI.equipe.length) o.equipe = CLI.equipe.slice();
   if(CLI.termo.length) o.termo = CLI.termo.slice().sort();
+  if(CLI.fil) o.fil = true;
   Object.keys(extra||{}).forEach(function(k){ o[k] = extra[k]; });
   return o;
 }
@@ -12739,7 +12962,7 @@ function cliLinhaObj(r){
   return {id:r[0], cod:r[1]||'', razao:r[2]||String(r[0]), resp: r[3]===-1||r[3]===null ? 'SEM VENDEDOR' : dimNome('vendedor', r[3]), equipe:r[4]||'',
     tipo:dimNome('tipo_cliente', r[5]), grupo:dimNome('grupo_cliente', r[6]), pessoa:dimNome('pessoa', r[7]), cidade:dimNome('cidade', r[8]),
     fp:c2(r[9]), lp:c2(r[10]), f12:c2(r[11]), med:c2(r[12]), mg: r[13]===null ? null : +r[13], ult:r[14], dias:+r[15], ncomp:+r[16]||0,
-    intv: r[17]===null ? null : +r[17], termo:r[18], f90:c2(r[19]), f180:c2(r[20])};
+    intv: r[17]===null ? null : +r[17], termo:r[18], f90:c2(r[19]), f180:c2(r[20]), nfil:+r[21]||1};
 }
 // motivo do termômetro para este cliente (mesma regra do banco: 90 dias vs. 90 anteriores, intervalo normal de compra)
 function termoMotivo(c){
@@ -12791,6 +13014,7 @@ function cliPendente(on){
 }
 function renderClientes(){
   var tab = document.getElementById('cliTabela'); if(!tab) return;
+  if(CLI_ABA==='cons') renderCliCons();
   cliLigar(); cliPendente(false);
   var seq = ++CLI_SEQ;
   tab.innerHTML = '<p class="note-muted status-txt">Carregando clientes…</p>';
@@ -12808,7 +13032,7 @@ function renderClientes(){
     if(!linhas.length){ tab.innerHTML = '<p class="note-muted">Nenhum cliente com esses filtros.</p>'; }
     else tab.innerHTML = '<table class="data-table cli-tab"><thead><tr><th>Termômetro</th><th>Cliente</th><th>Cidade</th><th>Tipo</th><th>Responsável</th><th>Período</th><th>Média/mês</th><th>Margem</th><th>Última compra</th><th>Dias sem compra</th><th>Compras 12m</th></tr></thead><tbody>' +
       linhas.map(function(c){
-        return '<tr><td>'+termoHtml(c)+'</td><td class="prodcell" title="'+escapeHtml(c.grupo+' · '+c.pessoa)+'">'+escapeHtml(c.razao)+'</td><td class="cli-cid" title="'+escapeHtml(c.cidade)+'">'+escapeHtml(c.cidade)+'</td><td>'+escapeHtml(c.tipo)+'</td>' +
+        return '<tr><td>'+termoHtml(c)+'</td><td class="prodcell" title="'+escapeHtml(c.grupo+' · '+c.pessoa+' · clique para abrir a consultoria do cliente')+'"><button type="button" class="cc-link" data-cc-id="'+c.id+'" data-cc-cod="'+escapeHtml(c.cod)+'" data-cc-nm="'+escapeHtml(c.razao)+'">'+escapeHtml(c.razao)+'</button></td><td class="cli-cid" title="'+escapeHtml(c.cidade)+'">'+escapeHtml(c.cidade)+'</td><td>'+escapeHtml(c.tipo)+'</td>' +
           '<td class="cli-resp" title="'+escapeHtml(c.resp+(c.equipe?' · '+c.equipe:''))+'">'+escapeHtml(c.resp)+(c.equipe ? '<div class="note-muted" style="font-size:10.5px;">'+escapeHtml(c.equipe)+'</div>' : '')+'</td>' +
           '<td class="mono">'+fmtMoney(c.fp)+'</td><td class="mono">'+fmtMoney(c.med)+'</td><td class="mono">'+(c.mg===null?'—':c.mg.toFixed(1).replace('.',',')+'%')+'</td>' +
           '<td class="mono">'+cliData(c.ult)+'</td><td class="mono">'+fmtUn(c.dias)+'</td><td class="mono" title="dias com compra nos últimos 12 meses">'+fmtUn(c.ncomp)+'</td></tr>';
@@ -18091,7 +18315,7 @@ var SUBABAS = {
   vendas: [{k:'lojas', t:'Lojas'}, {k:'marcas', t:'Marcas'}, {k:'grupos', t:'Grupos'}, {k:'produtos', t:'Produtos'}, {k:'insights', t:'Insights'},
            {k:'regioes', t:'Regiões'}, {k:'lojames', t:'Loja × Mês'}, {k:'mes', t:'Vendas Mês'}, {k:'hoje', t:'Vendas Hoje'}, {k:'onepage', t:'OnePage'}],
   vendedores: [{k:'consult', t:'Consultoria'}, {k:'planos', t:'Planos em andamento'}, {k:'maratona', t:'Maratona de Pontos'}],
-  clientes: [{k:'analise', t:'Análise de clientes'}, {k:'disp', t:'Clientes Disponíveis'}, {k:'cidades', t:'Cidades que mais compram'}, {k:'cidmov', t:'Cidades que mais mudaram'}],
+  clientes: [{k:'cons', t:'Consultoria'}, {k:'analise', t:'Análise de clientes'}, {k:'disp', t:'Clientes Disponíveis'}, {k:'cidades', t:'Cidades que mais compram'}, {k:'cidmov', t:'Cidades que mais mudaram'}],
   concorrencia: [{k:'conc', t:'Concorrência'}, {k:'cad', t:'Sugestão Cadastro'}],
   gm: [{k:'campanhas', t:'Campanhas GM'}, {k:'nova', t:'Campanhas Nova'}],
   precos: [{k:'simulador', t:'Simulador (custo e margem)'}, {k:'orcamento', t:'Orçamento (preço e saldo)'}],
