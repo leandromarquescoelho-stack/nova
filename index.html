@@ -8608,7 +8608,7 @@ function serieFunil(s, hPdf, S){
   return '<div class="fun-serie">'+cab+leg+'<div class="chart-scroll"><div class="chart-wrap"><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Vendas no período">'+out+'</svg></div></div></div>';
 }
 function cliqueFunil(ev){
-  var S = this && this.id==='ccFunil' ? CC : FUN, refaz = S.render || renderVendFunil, caixa = function(){ return document.getElementById(S===CC ? 'ccFunil' : 'vendFunilBody'); };
+  var S = this && this.id==='ccFunil' ? CCL : FUN, refaz = S.render || renderVendFunil, caixa = function(){ return document.getElementById(S===CCL ? 'ccFunil' : 'vendFunilBody'); };
   var b = ev.target.closest('[data-fun],[data-fun-tira],[data-fun-limpar],[data-fun-med],[data-fun-pk],[data-fun-grao],[data-fun-fds],[data-fun-mg],[data-fun-fil]'); if(!b) return;
   if(b.hasAttribute('data-fun-fil') && S===FUN){ S.fil = b.checked; S.sel.cliente = []; if(S===FUN) funGuardaPref(); refaz(); return; }
   if(b.hasAttribute('data-fun-med')){ S.med = b.getAttribute('data-fun-med'); desenharFunil(caixa(), S); return; }
@@ -8637,28 +8637,28 @@ var CC_DIMS = [
   {k:'produto',   t:'4º Produtos',   nome:'Produto',   un:'produtos',   cor:'var(--cat-c)'}
 ];
 function ccVazio(){ return {vendedor:[], marca:[], categoria:[], produto:[]}; }
-var CC = {dims:CC_DIMS, vazio:ccVazio, semFil:true, sel:ccVazio(), pk:null, nomes:{}, req:0, d:null, chave:null, base:null, med:'fat', grao:null,
+var CCL = {dims:CC_DIMS, vazio:ccVazio, semFil:true, sel:ccVazio(), pk:null, nomes:{}, req:0, d:null, chave:null, base:null, med:'fat', grao:null,
           margem:FUN.margem, fds:FUN.fds, cli:null, fil:false, info:null, render:function(){ renderCliCons(); }};
-try{ CC.fil = localStorage.getItem('nc_cc_fil')==='1'; var cc0 = JSON.parse(localStorage.getItem('nc_cc_cli') || 'null'); if(cc0 && cc0.id) CC.cli = cc0; }catch(e){}
+try{ CCL.fil = localStorage.getItem('nc_cc_fil')==='1'; var cc0 = JSON.parse(localStorage.getItem('nc_cc_cli') || 'null'); if(cc0 && cc0.id) CCL.cli = cc0; }catch(e){}
 var CC_LIG = false, CC_BUSCA_T = null, CC_BUSCA_SEQ = 0;
 function ccEscolher(c, fil){
-  CC.cli = {id:+c.id, cod:c.cod||'', razao:c.razao||''};
-  if(fil!==undefined){ CC.fil = !!fil; var cb = document.getElementById('ccFil'); if(cb) cb.checked = CC.fil; }
-  try{ localStorage.setItem('nc_cc_cli', JSON.stringify(CC.cli)); localStorage.setItem('nc_cc_fil', CC.fil?'1':'0'); }catch(e){}
+  CCL.cli = {id:+c.id, cod:c.cod||'', razao:c.razao||''};
+  if(fil!==undefined){ CCL.fil = !!fil; var cb = document.getElementById('ccFil'); if(cb) cb.checked = CCL.fil; }
+  try{ localStorage.setItem('nc_cc_cli', JSON.stringify(CCL.cli)); localStorage.setItem('nc_cc_fil', CCL.fil?'1':'0'); }catch(e){}
   var inp = document.getElementById('ccBusca'); if(inp) inp.value = '';
   var sug = document.getElementById('ccSug'); if(sug) sug.hidden = true;
 }
 function ccLigar(){
   if(CC_LIG) return; CC_LIG = true;
   var inp = document.getElementById('ccBusca'), sug = document.getElementById('ccSug'), fil = document.getElementById('ccFil');
-  fil.checked = CC.fil;
-  fil.addEventListener('change', function(){ CC.fil = fil.checked; try{ localStorage.setItem('nc_cc_fil', CC.fil?'1':'0'); }catch(e){} renderCliCons(); });
+  fil.checked = CCL.fil;
+  fil.addEventListener('change', function(){ CCL.fil = fil.checked; try{ localStorage.setItem('nc_cc_fil', CCL.fil?'1':'0'); }catch(e){} renderCliCons(); });
   function busca(){
     var q = inp.value.trim(), seq = ++CC_BUSCA_SEQ;
     if(q.length < 3){ sug.hidden = true; return; }
     var per = painelPeriodo();
     sug.hidden = false; sug.innerHTML = '<p class="note-muted" style="padding:8px 12px; margin:0;">Buscando…</p>';
-    rpcMemo('bi_clientes', {f:{}, per:{ini:per.ini, fim:per.fim}, o:{busca:q, ordem:'f12', limite:12, fil:CC.fil}}).then(function(d){
+    rpcMemo('bi_clientes', {f:{}, per:{ini:per.ini, fim:per.fim}, o:{busca:q, ordem:'f12', limite:12, fil:CCL.fil}}).then(function(d){
       if(seq!==CC_BUSCA_SEQ) return;
       var ls = ((d && d.linhas) || []).map(cliLinhaObj);
       sug.innerHTML = ls.length ? ls.map(function(c){
@@ -8683,37 +8683,37 @@ function renderCliCons(){
   var pp = painelPeriodo(), br = function(x){ var a = String(x).split('-'); return a[2]+'/'+a[1]+'/'+a[0]; };
   document.getElementById('ccPer').innerHTML = '&#128197; Vendas de <b>'+br(pp.ini)+'</b> a <b>'+br(pp.fim)+'</b>';
   var info = document.getElementById('ccInfo'), gap = document.getElementById('ccGap'), ins = document.getElementById('ccIns');
-  if(!CC.cli){
+  if(!CCL.cli){
     info.innerHTML = '<p class="note-muted">Digite ao menos 3 letras do nome ou o código do cliente, ou clique no nome de um cliente na Análise de clientes.</p>';
     box.innerHTML = gap.innerHTML = ins.innerHTML = ''; return;
   }
   var fv = JSON.parse(JSON.stringify(PAINEL_F || painelFiltros(null))); delete fv.cliente;
   var per = {ini:pp.ini, fim:pp.fim};
-  var base = JSON.stringify([CC.cli.id, CC.fil, fv, per]);
-  if(CC.base!==base){ CC.base = base; CC.sel = ccVazio(); CC.pk = null; }
-  var f = JSON.parse(JSON.stringify(fv)); f.cliente = [CC.cli.id];
-  CC_DIMS.forEach(function(D){ if(CC.sel[D.k].length) f[D.k] = CC.sel[D.k].slice().sort(function(a,b){ return a-b; }); });
-  var perF = funPerColuna(CC.pk, per);
-  var g = CC.grao || ((new Date(per.fim+'T12:00:00') - new Date(per.ini+'T12:00:00'))/864e5 <= 62 ? 'dia' : 'mes');
-  var chave = JSON.stringify([f, per, perF, g, CC.fil]);
-  if(CC.chave===chave && CC.d){ ccDesenhar(); return; }
-  var meu = ++CC.req, grid = box.querySelector('.fun-grid');
+  var base = JSON.stringify([CCL.cli.id, CCL.fil, fv, per]);
+  if(CCL.base!==base){ CCL.base = base; CCL.sel = ccVazio(); CCL.pk = null; }
+  var f = JSON.parse(JSON.stringify(fv)); f.cliente = [CCL.cli.id];
+  CC_DIMS.forEach(function(D){ if(CCL.sel[D.k].length) f[D.k] = CCL.sel[D.k].slice().sort(function(a,b){ return a-b; }); });
+  var perF = funPerColuna(CCL.pk, per);
+  var g = CCL.grao || ((new Date(per.fim+'T12:00:00') - new Date(per.ini+'T12:00:00'))/864e5 <= 62 ? 'dia' : 'mes');
+  var chave = JSON.stringify([f, per, perF, g, CCL.fil]);
+  if(CCL.chave===chave && CCL.d){ ccDesenhar(); return; }
+  var meu = ++CCL.req, grid = box.querySelector('.fun-grid');
   if(grid) grid.classList.add('carregando'); else box.innerHTML = '<p class="note-muted status-txt">Carregando a consultoria do cliente…</p>';
-  var xf = {grao:g, fil:CC.fil};
+  var xf = {grao:g, fil:CCL.fil};
   var pedidos = [rpcMemo('bi_cliente_consultoria', {f:f, per:Object.assign({}, xf, perF), lim:20})];
-  pedidos.push(CC.pk ? rpcMemo('bi_cliente_consultoria', {f:f, per:Object.assign({}, xf, per), lim:20}) : Promise.resolve(null));
+  pedidos.push(CCL.pk ? rpcMemo('bi_cliente_consultoria', {f:f, per:Object.assign({}, xf, per), lim:20}) : Promise.resolve(null));
   // cadastro e termômetro do cliente (resumo dos últimos 12 meses, sem os filtros do painel)
-  pedidos.push(rpcMemo('bi_clientes', {f:{}, per:per, o:{busca:CC.cli.cod || CC.cli.razao, ordem:'f12', limite:20, fil:CC.fil}}).catch(function(){ return null; }));
+  pedidos.push(rpcMemo('bi_clientes', {f:{}, per:per, o:{busca:CCL.cli.cod || CCL.cli.razao, ordem:'f12', limite:20, fil:CCL.fil}}).catch(function(){ return null; }));
   Promise.all(pedidos).then(function(rs){
-    if(meu!==CC.req) return;
+    if(meu!==CCL.req) return;
     var d = Object.assign({}, rs[0] || {}); if(rs[1]) d.serie = rs[1].serie;
     var ls = ((rs[2] && rs[2].linhas) || []).map(cliLinhaObj);
-    CC.info = ls.filter(function(c){ return c.id===CC.cli.id; })[0] || ls.filter(function(c){ return (d.ids||[]).indexOf(c.id)>=0; })[0] || null;
-    CC.d = d; CC.chave = chave; CC.per = per;
+    CCL.info = ls.filter(function(c){ return c.id===CCL.cli.id; })[0] || ls.filter(function(c){ return (d.ids||[]).indexOf(c.id)>=0; })[0] || null;
+    CCL.d = d; CCL.chave = chave; CCL.per = per;
     if(state.currentView==='clientes' && CLI_ABA==='cons') ccDesenhar();
   }).catch(function(e){
-    if(meu!==CC.req) return;
-    CC.chave = null;
+    if(meu!==CCL.req) return;
+    CCL.chave = null;
     var falta = /bi_cliente_consultoria|schema cache|does not exist/i.test(String(e && (e.message||e)));
     box.innerHTML = '<p class="note-muted">'+(falta ? 'A consultoria de cliente ainda não foi liberada no banco (falta o SQL cliente_consultoria).' : 'Não foi possível carregar a consultoria. Tente de novo.')+'</p>';
     info.innerHTML = gap.innerHTML = ins.innerHTML = '';
@@ -8721,10 +8721,10 @@ function renderCliCons(){
 }
 function ccPct(v){ return v==null || !isFinite(v) ? '—' : fmtPct1(v); }
 function ccDesenhar(){
-  var d = CC.d || {}, k = d.kpi || {}, cl = k.cli || [], gr = k.grp || [], c = CC.info;
+  var d = CCL.d || {}, k = d.kpi || {}, cl = k.cli || [], gr = k.grp || [], c = CCL.info;
   var tipoNm = d.tipo!=null ? dimNome('tipo_cliente', d.tipo) : 'todos os tipos', ng = +gr[0] || 0;
-  var nome = c ? c.razao : CC.cli.razao, nids = (d.ids||[]).length;
-  var cab = '<div class="cc-cab"><h3>'+escapeHtml(nome)+'</h3><span class="note-muted">cód. '+escapeHtml(c ? c.cod : CC.cli.cod)+(CC.fil && nids>1 ? ' · '+nids+' códigos com a mesma raiz de CNPJ somados' : '')+'</span>' +
+  var nome = c ? c.razao : CCL.cli.razao, nids = (d.ids||[]).length;
+  var cab = '<div class="cc-cab"><h3>'+escapeHtml(nome)+'</h3><span class="note-muted">cód. '+escapeHtml(c ? c.cod : CCL.cli.cod)+(CCL.fil && nids>1 ? ' · '+nids+' códigos com a mesma raiz de CNPJ somados' : '')+'</span>' +
     (c ? termoHtml(c) : '') + '</div>';
   var fixos = c ? '<div class="sim-kpis">' +
       '<div class="k"><div class="l">Responsável</div><div class="v" style="font-size:14px">'+escapeHtml(c.resp)+'</div><div class="s">'+escapeHtml(c.equipe || ' ')+'</div></div>' +
@@ -8748,7 +8748,7 @@ function ccDesenhar(){
       (ng ? ' · posição dele: <b>'+fmtUn(+gr[8]||1)+'º de '+fmtUn(ng+1)+'</b> em faturamento · mediana do grupo '+fmtMoney(gmed) : '')+'.</p>'
     : '<p class="note-muted">Sem compras deste cliente no período e nos filtros escolhidos.</p>';
   document.getElementById('ccInfo').innerHTML = cab + fixos + tab;
-  desenharFunil(document.getElementById('ccFunil'), CC);
+  desenharFunil(document.getElementById('ccFunil'), CCL);
   // oportunidades
   var gp = d.gap || {}, gi = gp.itens || [], nc = +gp.ncli || 0;
   document.getElementById('ccGap').innerHTML = gi.length ? '<table class="data-table"><thead><tr><th>Produto</th><th>PN</th><th>Clientes do grupo que compram</th><th>Faturamento no grupo</th></tr></thead><tbody>' +
