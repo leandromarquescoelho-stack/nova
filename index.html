@@ -4685,7 +4685,8 @@ function monthLabel(d){ return ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago',
    PERÍODO -> ÍNDICES
    ============================================================ */
 var TODAY_IDX = N_DAYS-1;
-// período travado no cadastro (últimos N meses): o banco já limita as vendas; aqui o painel fica preso ao mesmo intervalo
+// período travado no cadastro (últimos N meses): é o limite máximo. O banco já corta as vendas antes dele; aqui o usuário escolhe
+// qualquer período, e o que passar do limite é cortado no início (comparação com o anterior só dentro do limite)
 function perTrava(){ var p = CURRENT_PROFILE; return p && p.role!=='bi' && +p.meses_max > 0 ? +p.meses_max : 0; }
 function perTravaIni(){
   var mt = perTrava(); if(!mt) return 0;
@@ -4693,7 +4694,14 @@ function perTravaIni(){
   var s = 0; while(s < TODAY_IDX && DAYS[s] < lim) s++; return s;
 }
 function periodRange(key){
-  if(perTrava()) return {start:perTravaIni(), end:TODAY_IDX, prevStart:0, prevEnd:-1};
+  var r = periodRangeLivre(key), t0 = perTrava() ? perTravaIni() : 0;
+  if(!t0) return r;
+  r.start = Math.max(r.start, t0); r.end = Math.max(r.end, r.start);
+  if(r.prevEnd < t0){ r.prevStart = 0; r.prevEnd = -1; }
+  else { var len = r.end-r.start+1; r.prevStart = Math.max(t0, r.prevEnd-len+1); }
+  return r;
+}
+function periodRangeLivre(key){
   var end = TODAY_IDX, start, prevEnd, prevStart;
   switch(key){
     case 'hoje': start=end; break;
@@ -18240,19 +18248,16 @@ function syncPeriodChips(){
   var sel = document.getElementById('periodSelect'); if(sel) sel.value = FS.ativo && fsAchar(FS.ativo) ? 'fs:'+FS.ativo : state.globalPeriod;
   var pr = periodRange(state.globalPeriod), de = document.getElementById('fDe'), ate = document.getElementById('fAte');
   if(de && ate){
-    de.min = ate.min = isoDia(DAYS[0]); de.max = ate.max = isoDia(DAYS[N_DAYS-1]);
+    de.min = ate.min = isoDia(DAYS[perTrava() ? perTravaIni() : 0]); de.max = ate.max = isoDia(DAYS[N_DAYS-1]);
     de.value = isoDia(DAYS[pr.start]); ate.value = isoDia(DAYS[pr.end]);
   }
   var info = document.getElementById('perInfo'), mt = perTrava();
-  ['periodChips','periodSelect'].forEach(function(id){ var el = document.getElementById(id); if(el) el.style.display = mt ? 'none' : ''; });
-  var fdt = document.querySelector('.frp-datas'); if(fdt) fdt.style.display = mt ? 'none' : '';
-  if(info && mt){
-    info.innerHTML = '<b>Período definido pelo administrador: últimos '+mt+(mt>1?' meses':' mês')+'</b><br>'+fmtDateFull(DAYS[pr.start])+' a '+fmtDateFull(DAYS[pr.end])+'<br><span style="color:var(--text-muted)">Dados até '+fmtDateFull(DAYS[N_DAYS-1])+'</span>';
-  } else if(info){
+  if(info){
     var n = pr.end-pr.start+1;
     info.innerHTML = '<b>'+fmtDateFull(DAYS[pr.start])+'</b> a <b>'+fmtDateFull(DAYS[pr.end])+'</b> · '+n+(n>1?' dias corridos':' dia')+'<br>' +
       (pr.prevEnd>=0 ? 'Comparado com '+fmtDateFull(DAYS[pr.prevStart])+' a '+fmtDateFull(DAYS[pr.prevEnd]) : 'Sem período anterior para comparar') +
-      '<br><span style="color:var(--text-muted)">Dados até '+fmtDateFull(DAYS[N_DAYS-1])+'</span>';
+      '<br><span style="color:var(--text-muted)">Dados até '+fmtDateFull(DAYS[N_DAYS-1])+'</span>' +
+      (mt ? '<br><span style="color:var(--text-muted)">Limite do administrador: últimos '+mt+(mt>1?' meses':' mês')+' (desde '+fmtDateFull(DAYS[perTravaIni()])+')</span>' : '');
     if(sel) sel.title = fmtDateFull(DAYS[pr.start])+' a '+fmtDateFull(DAYS[pr.end]);
   }
 }
