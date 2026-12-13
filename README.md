@@ -1,4 +1,4 @@
-# Nova Chevrolet BI
+# BIN · Business Intelligence Nova (Nova Chevrolet)
 
 Painel de vendas e estoque da Nova Chevrolet (peças), com login e acesso por perfil.
 
