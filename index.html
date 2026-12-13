@@ -8701,7 +8701,7 @@ var CCL = {dims:CC_DIMS, vazio:ccVazio, semFil:true, sel:ccVazio(), pk:null, nom
 try{ CCL.fil = localStorage.getItem('nc_cc_fil')==='1'; }catch(e){}
 // visão inicial da aba: funil dos maiores clientes (quantidade escolhida) com botões de filtro rápido (bi_clientes_funil)
 function ctVazio(){ return {cliente:[], vendedor:[], marca:[], categoria:[], produto:[]}; }
-var CC_RAP = [{k:'tipo_cliente', t:'Tipo de cliente'}, {k:'pessoa', t:'Pessoa'}, {k:'canal', t:'Canal'}, {k:'equipe', t:'Equipe'}, {k:'grupo_cliente', t:'Grupo'}];
+var CC_RAP = [{k:'tipo_cliente', t:'Tipo de cliente'}, {k:'pessoa', t:'Pessoa'}, {k:'canal', t:'Canal'}, {k:'equipe', t:'Equipe'}];
 var CT_DIMS = [FUN_DIMS[0], {k:'vendedor', t:'2º Vendedores', nome:'Vendedor', un:'vendedores', cor:'var(--cat-b)'}].concat(FUN_DIMS.slice(1).map(function(D, i){ return Object.assign({}, D, {t:(i+3)+'º '+D.t.replace(/^\S+ /, '')}); }));
 var CT = {dims:CT_DIMS, vazio:ctVazio, semFil:true, sel:ctVazio(), pk:null, nomes:{}, req:0, d:null, chave:null, base:null, med:'fat', grao:null,
           margem:FUN.margem, fds:FUN.fds, n:10, rap:{}, boxId:'ccTopFunil', render:function(){ renderCliTop(); }};
