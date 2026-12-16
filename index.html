@@ -11706,7 +11706,7 @@ function blqRender(){
 
 /* Estoque > Remanejamentos: parâmetros na tela, cálculo no banco (bi_estoque_remanejar) */
 var RM = {par:null, res:null, k:null, carregando:false};
-var RM_PADRAO = {sem_mov:180, excesso:120, alvo:45, janela:90, min_valor:150};
+var RM_PADRAO = {sem_mov:180, excesso:120, alvo:45, janela:90, min_valor:150};   // pend (pedido pendente) começa ligado
 function rmLojasDisp(){
   return Object.keys(DIMI.loja||{}).filter(function(l){ return LOJA_INFO[l] ? LOJA_INFO[l].fisica : !!LOJA_COORD[l]; }).sort();
 }
@@ -11730,6 +11730,7 @@ function rmRender(){
       campo('alvo', 'Cobertura desejada no destino (dias)', 'quem recebe: vendeu em 2 dias ou mais e o estoque cobre menos que isso') +
       campo('janela', 'Janela de venda (dias)', 'período usado para medir a venda de cada loja (30 a 365)') +
       campo('min_valor', 'Valor mínimo por sugestão (R$)', 'abaixo disso o frete não compensa') +
+      '<label><span><input type="checkbox" id="rm_pend"'+(P.pend!==false?' checked':'')+' style="margin-right:6px">Utilizar o pedido pendente</span><small>o que já foi comprado e não chegou conta como estoque: quem recebe pede menos e quem cede pode ceder mais (só o que tem fisicamente). PEND de 1000 ou mais é bloqueio e não conta</small></label>' +
     '</div>' +
     '<div class="rm-acoes"><button type="button" class="tbtn primary" id="rmGerar">Gerar análise</button>' +
       '<button type="button" class="tbtn" id="rmPadrao">Restaurar padrão</button>' +
@@ -11740,6 +11741,7 @@ function rmParDaTela(){
   var P = {lojas:[]};
   Array.prototype.forEach.call(document.querySelectorAll('#rmPar [data-rml]'), function(c){ if(c.checked) P.lojas.push(c.getAttribute('data-rml')); });
   Object.keys(RM_PADRAO).forEach(function(k){ var v = parseFloat(String((document.getElementById('rm_'+k)||{}).value||'').replace(',','.')); P[k] = isFinite(v) && v>=0 ? Math.round(v) : RM_PADRAO[k]; });
+  P.pend = !!(document.getElementById('rm_pend')||{}).checked;
   P.janela = Math.min(365, Math.max(30, P.janela)); P.sem_mov = Math.max(1, P.sem_mov); P.excesso = Math.max(1, P.excesso); P.alvo = Math.max(1, Math.min(P.alvo, P.excesso));
   return P;
 }
@@ -11749,7 +11751,7 @@ function rmGerar(){
   var m = DIMI.loja || {}, coord = {}, ids = [];
   P.lojas.forEach(function(l){ var id = m[l]; if(id===undefined) return; ids.push(id); if(LOJA_COORD[l]) coord[id] = LOJA_COORD[l]; });
   var f = painelFiltros(null); ['loja','canal','emitente','vendedor','equipe','semana','feriados','cliente','origem','tipo_cliente'].forEach(function(k){ delete f[k]; });
-  var arg = {p:{lojas:ids.sort(function(a,b){ return a-b; }), sem_mov:P.sem_mov, excesso:P.excesso, alvo:P.alvo, janela:P.janela, min_valor:P.min_valor, coord:coord, f:f}};
+  var arg = {p:{lojas:ids.sort(function(a,b){ return a-b; }), sem_mov:P.sem_mov, excesso:P.excesso, alvo:P.alvo, janela:P.janela, min_valor:P.min_valor, pend:P.pend, coord:coord, f:f}};
   var k = JSON.stringify(arg); RM.k = k; RM.carregando = true; RM.res = null; rmDesenhar();
   rpcMemo('bi_estoque_remanejar', arg).then(function(r){ if(RM.k!==k) return; RM.carregando = false; RM.res = r || {}; rmDesenhar(); })
     .catch(function(e){ if(RM.k!==k) return; RM.carregando = false; RM.res = /bi_estoque_remanejar|schema cache|does not exist/i.test(String(e && (e.message||e))) ? 'falta' : 'erro'; rmDesenhar(); });
@@ -11758,9 +11760,9 @@ function rmMotivo(r){
   var de = dimNome('loja', r[3])||'', para = dimNome('loja', r[4])||'', ja = (RM.res && RM.res.janela) || 90;
   var md = (+r[8]||0)/ja, cob = md > 0 ? Math.round((+r[7]||0)/md) : null;
   var a = r[10]==='p' ? (r[9]==null ? 'sem movimentação registrada em '+de : 'sem movimentação há '+fmtUn(+r[9])+' dias em '+de)
-                      : de+' tem '+fmtUn(+r[7]||0)+' un (≈'+fmtUn(cob)+' dias de venda)';
+                      : de+' tem '+fmtUn(+r[7]||0)+' un'+(+r[15]>0 ? ' + '+fmtUn(+r[15])+' pendentes' : '')+' (≈'+fmtUn(cob)+' dias de venda)';
   var mp = (+r[12]||0)/ja, cp = mp > 0 ? Math.round((+r[11]||0)/mp) : 0;
-  return a+' · '+para+' vendeu '+fmtUn(+r[12]||0)+' em '+ja+' dias ('+fmtUn(+r[13]||0)+' dias com venda) e tem '+fmtUn(+r[11]||0)+' un'+(cp>=1 ? ' (≈'+fmtUn(cp)+' dias)' : '');
+  return a+' · '+para+' vendeu '+fmtUn(+r[12]||0)+' em '+ja+' dias ('+fmtUn(+r[13]||0)+' dias com venda) e tem '+fmtUn(+r[11]||0)+' un'+(+r[16]>0 ? ' + '+fmtUn(+r[16])+' pendentes' : '')+(cp>=1 ? ' (≈'+fmtUn(cp)+' dias)' : '');
 }
 function rmDesenhar(){
   var box = document.getElementById('rmRes'), sub = document.getElementById('rmSub'), bx = document.getElementById('rmXls'); if(!box) return;
