@@ -3568,7 +3568,7 @@ body.cx-on{overflow:hidden;}
 
       <!-- ============ VENDEDORES ============ -->
       <section class="view-panel" data-view-panel="vendedores" style="display:none;">
-      <div class="vend-status" id="vendStatus" hidden role="status" aria-live="polite"><div class="vs-card"><span class="vs-spin"></span>Preparando o relatório. Aguarde<span class="vs-dots"><i>.</i><i>.</i><i>.</i></span></div></div>
+      <div class="vend-status" id="vendStatus" hidden role="status" aria-live="polite"><div class="vs-card"><span class="vs-spin"></span><span class="vs-txt">Preparando o relatório. Aguarde</span><span class="vs-dots"><i>.</i><i>.</i><i>.</i></span></div></div>
       <div class="pl-guias ec-guias" id="vdGuias" role="tablist"><button type="button" class="on" data-vd="consult" role="tab" aria-selected="true">Consultoria</button><button type="button" data-vd="planos" role="tab" aria-selected="false">Planos em andamento</button><button type="button" data-vd="maratona" role="tab" aria-selected="false">Maratona de Pontos</button></div>
       <div id="vdMaratona" hidden>
       <div class="panel" style="margin-bottom:14px;">
@@ -3936,7 +3936,7 @@ body.cx-on{overflow:hidden;}
 
       <!-- ============ RELATÓRIOS ============ -->
       <section class="view-panel" data-view-panel="relatorios" style="display:none;">
-        <div class="vend-status" id="rlStatus" hidden role="status" aria-live="polite"><div class="vs-card"><span class="vs-spin"></span>Preparando o relatório. Aguarde<span class="vs-dots"><i>.</i><i>.</i><i>.</i></span></div></div>
+        <div class="vend-status" id="rlStatus" hidden role="status" aria-live="polite"><div class="vs-card"><span class="vs-spin"></span><span class="vs-txt">Preparando o relatório. Aguarde</span><span class="vs-dots"><i>.</i><i>.</i><i>.</i></span></div></div>
         <div class="rl-wrap">
           <details class="panel rl-campos-box" data-rl-zona="campos" open>
             <summary><h2>Campos</h2><span class="psub">Arraste para os eixos ou toque para adicionar</span></summary>
@@ -19984,11 +19984,33 @@ window.__NC_cargaAtual = async function(){
   return r.data ? r.data.valor : null;
 };
 // funções do banco (cada uma aplica o escopo do perfil antes de responder)
+// consulta que estoura o tempo (banco ocupado logo após a carga) tenta mais uma vez sozinha, depois de alguns segundos.
+// Só as de leitura: gravações nunca repetem.
+var RPC_RETRY = 0;
+function rpcRepete(fn, r){
+  if(/gravar|salvar|reset|excluir|apagar|marcar|lidos|registrar|alterar|criar|definir/i.test(fn)) return false;
+  var e = r.error || {}, m = String(e.message||'') + ' ' + String(e.details||'');
+  return e.code==='57014' || r.status===0 || r.status>=500 || /timeout|timed out|Failed to fetch|NetworkError|Load failed/i.test(m);
+}
 async function rpc(fn, args){
   var r = await supa.rpc(fn, args || {});
+  if(r.error && rpcRepete(fn, r)){
+    RPC_RETRY++;
+    try{ await new Promise(function(ok){ setTimeout(ok, 4000); }); r = await supa.rpc(fn, args || {}); }
+    finally{ RPC_RETRY = Math.max(0, RPC_RETRY-1); }
+  }
   if(r.error) throw r.error;
   return r.data;
 }
+// texto do aviso "Preparando o relatório": logo depois de uma carga o banco ainda está recalculando, e o aviso diz isso
+setInterval(function(){
+  var c = typeof vhCarga==='function' ? vhCarga() : null, t = c && c.carregado_em ? new Date(c.carregado_em) : null;
+  var rec = t && !isNaN(t) && (Date.now() - t.getTime()) < 10*60000;
+  var msg = RPC_RETRY > 0 ? 'Demorou mais que o normal: tentando de novo. Aguarde'
+    : rec ? 'Atualizando a base (carga das '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')+'). Pode levar alguns segundos'
+    : 'Preparando o relatório. Aguarde';
+  Array.prototype.forEach.call(document.querySelectorAll('.vs-txt'), function(el){ if(el.textContent!==msg) el.textContent = msg; });
+}, 1000);
 window.__NC_rpc = rpc;
 /* consultas grandes que mudam pouco (cadastro de produtos, listas do login): o navegador guarda a resposta com o hash dela
    e pergunta ao banco se mudou (bi_se_mudou); sem mudança chega só o hash. Banco sem a função: consulta normal. */
@@ -20233,6 +20255,6 @@ document.getElementById('forgotBtn').addEventListener('click', async function(){
   <div class="ia-rodape">Respostas geradas por IA consultando o banco. Confira os números importantes no painel.</div>
 </div>
 <div id="loadOverlay" role="status" aria-live="polite" aria-label="Aguarde, processando os filtros">
-  <div class="vs-card"><span class="vs-spin"></span>Preparando o relatório. Aguarde<span class="vs-dots"><i>.</i><i>.</i><i>.</i></span></div>
+  <div class="vs-card"><span class="vs-spin"></span><span class="vs-txt">Preparando o relatório. Aguarde</span><span class="vs-dots"><i>.</i><i>.</i><i>.</i></span></div>
 </div>
 </body></html>

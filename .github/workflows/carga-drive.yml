@@ -72,7 +72,7 @@ jobs:
           MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
           MS_CLIENT_SECRET: ${{ secrets.MS_CLIENT_SECRET }}
           ONEDRIVE_LINK: ${{ secrets.ONEDRIVE_LINK }}
-        run: python etl/carga_drive.py ${{ inputs.forcar && '--forcar' || '' }}
+        run: python etl/carga_drive.py ${{ inputs.forcar && '--forcar' || '' }} ${{ github.event_name == 'schedule' && '--reserva' || '' }}
 
       # deixa prontas as respostas da abertura do painel de cada usuário (a carga limpa a memória do banco)
       # só quando entrou carga nova: sem planilha nova o cache do banco continua valendo (e evita Egress à toa)

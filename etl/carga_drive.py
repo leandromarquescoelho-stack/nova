@@ -706,6 +706,8 @@ def main():
     ap.add_argument('--pasta-local', help='usa uma pasta local no lugar do Drive (teste)')
     ap.add_argument('--simular', action='store_true', help='processa mas não grava no banco')
     ap.add_argument('--saida-json', help='com --simular, salva o resultado neste arquivo (teste local)')
+    ap.add_argument('--reserva', action='store_true',
+                    help='disparo de reserva do GitHub: não roda se a última carga foi há menos de 2 horas (evita carga dupla com o disparo do banco)')
     a = ap.parse_args()
 
     db_url = os.environ.get('SUPABASE_DB_URL')
@@ -719,6 +721,14 @@ def main():
             raise SystemExit('SUPABASE_DB_URL não definido.')
         conn = psycopg.connect(db_url, autocommit=True)  # gravar() abre a própria transação
         mapa, loja_info = ler_config(conn.cursor())
+        if a.reserva and not a.forcar:
+            cur = conn.cursor()
+            cur.execute("""select (valor->>'carregado_em')::timestamptz > now() - interval '2 hours'
+                           from public.bi_config where chave = 'carga'""")
+            r = cur.fetchone()
+            if r and r[0]:
+                log('reserva: houve carga nas últimas 2 horas; o disparo do banco está funcionando, nada a fazer')
+                return
 
     links = {}
     if conn is not None:
