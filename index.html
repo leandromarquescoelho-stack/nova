@@ -2540,6 +2540,23 @@ table.data-table.vp-tbl{min-width:720px;}
 #canalTip{ transform:translate(-50%, 0); }
 .canal-cards{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-top:14px; }
 .canal-card[data-fk]{ cursor:pointer; }
+.rm-par{ display:grid; gap:12px; font-size:12.5px; }
+.rm-lojas{ display:flex; flex-wrap:wrap; gap:6px; }
+.rm-lojas label{ display:inline-flex; gap:5px; align-items:center; padding:5px 10px; border:1px solid var(--border-strong); border-radius:999px; cursor:pointer; background:var(--surface-2); }
+.rm-lojas label.on{ border-color:var(--accent, #2563eb); background:color-mix(in srgb, var(--accent, #2563eb) 12%, transparent); font-weight:600; }
+.rm-lojas input{ margin:0; }
+.rm-campos{ display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:10px; }
+.rm-campos label{ display:flex; flex-direction:column; gap:4px; color:var(--text-2); }
+.rm-campos input{ padding:6px 8px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; font-weight:700; max-width:120px; }
+.rm-campos small{ color:var(--text-muted); font-size:11px; }
+.rm-acoes{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.rm-kpis{ display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-bottom:12px; }
+.rm-kpis div{ border:1px solid var(--border); border-radius:10px; padding:8px 10px; }
+.rm-kpis b{ display:block; font-size:18px; }
+.rm-kpis span{ font-size:11.5px; color:var(--text-muted); }
+.rm-rotas{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; font-size:12px; }
+.rm-rotas span{ border:1px solid var(--border); border-radius:8px; padding:4px 8px; }
+.rm-mot{ font-size:11.5px; color:var(--text-muted); max-width:420px; }
 .sim-ctl{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--text-2); }
 .sim-ctl input, .frp-dias input{ width:64px; padding:5px 7px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; font-weight:700; }
 .frp-datas{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
@@ -3380,7 +3397,7 @@ body.cx-on{overflow:hidden;}
 
       <!-- ============ ESTOQUE ============ -->
       <section class="view-panel" data-view-panel="estoque" style="display:none;">
-      <div class="pl-guias ec-guias" id="esGuias" role="tablist"><button type="button" class="on" data-es="geral" role="tab" aria-selected="true">Visão geral</button><button type="button" data-es="mov" role="tab" aria-selected="false">Movimentação</button><button type="button" data-es="parado" role="tab" aria-selected="false">Estoque parado</button><button type="button" data-es="bloq" role="tab" aria-selected="false">Simulações bloqueados</button><button type="button" data-es="produtos" role="tab" aria-selected="false">Produtos</button></div>
+      <div class="pl-guias ec-guias" id="esGuias" role="tablist"><button type="button" class="on" data-es="geral" role="tab" aria-selected="true">Visão geral</button><button type="button" data-es="mov" role="tab" aria-selected="false">Movimentação</button><button type="button" data-es="parado" role="tab" aria-selected="false">Estoque parado</button><button type="button" data-es="bloq" role="tab" aria-selected="false">Simulações bloqueados</button><button type="button" data-es="reman" role="tab" aria-selected="false">Remanejamentos</button><button type="button" data-es="produtos" role="tab" aria-selected="false">Produtos</button></div>
       <div class="es-aba" data-esaba="geral">
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-head">
@@ -3470,6 +3487,21 @@ body.cx-on{overflow:hidden;}
           <div class="sim-ctl"><button type="button" class="tbtn primary" id="blqArq">Enviar arquivo</button><input type="file" id="blqInp" accept=".xlsx,.xls,.xlsb,.xlsm,.ods,.csv,.txt" hidden></div>
         </div>
         <div id="blqBody"></div>
+      </div>
+      </div>
+      <div class="es-aba" data-esaba="reman" hidden>
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <div><h2>Remanejamentos</h2><div class="psub">Escolha as lojas e os critérios: o painel aponta o que está sobrando numa filial e faltando em outra, e manda primeiro para a filial mais próxima</div></div>
+        </div>
+        <div class="rm-par" id="rmPar"></div>
+      </div>
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <div><h2>Sugestões de remanejamento</h2><div class="psub" id="rmSub">Defina os parâmetros e clique em Gerar análise</div></div>
+          <div class="sim-ctl"><button type="button" class="tbtn" id="rmXls" disabled>Exportar Excel</button></div>
+        </div>
+        <div id="rmRes"></div>
       </div>
       </div>
       <div class="es-aba" data-esaba="produtos" hidden>
@@ -11672,6 +11704,106 @@ function blqRender(){
   document.addEventListener('change', function(e){ if(e.target && e.target.id==='blqInp'){ var f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) blqLer(f); } });
 })();
 
+/* Estoque > Remanejamentos: parâmetros na tela, cálculo no banco (bi_estoque_remanejar) */
+var RM = {par:null, res:null, k:null, carregando:false};
+var RM_PADRAO = {sem_mov:180, excesso:120, alvo:45, janela:90, min_valor:150};
+function rmLojasDisp(){
+  return Object.keys(DIMI.loja||{}).filter(function(l){ return LOJA_INFO[l] ? LOJA_INFO[l].fisica : !!LOJA_COORD[l]; }).sort();
+}
+function rmParLer(){
+  if(RM.par) return RM.par;
+  var v = null; try{ v = JSON.parse(localStorage.getItem('nc_reman')||'null'); }catch(e){}
+  RM.par = Object.assign({}, RM_PADRAO, v && typeof v==='object' ? v : {});
+  if(!Array.isArray(RM.par.lojas)) RM.par.lojas = rmLojasDisp();
+  return RM.par;
+}
+function rmRender(){
+  var box = document.getElementById('rmPar'); if(!box) return;
+  var P = rmParLer(), L = rmLojasDisp(), sel = toSet(P.lojas);
+  function campo(id, t, d){ return '<label>'+t+'<input type="number" min="0" step="1" id="rm_'+id+'" value="'+P[id]+'"><small>'+d+'</small></label>'; }
+  box.innerHTML = '<div><div class="u-abas-label">Lojas consideradas (cedem e recebem)</div><div class="rm-lojas">' +
+      L.map(function(l){ return '<label class="'+(sel[l]?'on':'')+'"><input type="checkbox" data-rml="'+escapeHtml(l)+'"'+(sel[l]?' checked':'')+'>'+escapeHtml(l)+'</label>'; }).join('') +
+      '<label><input type="checkbox" id="rmTodas"'+(L.every(function(l){ return sel[l]; })?' checked':'')+'>Todas</label></div></div>' +
+    '<div class="rm-campos">' +
+      campo('sem_mov', 'Dias sem movimentação acima de', 'sem venda nem compra na loja: pode ceder tudo o que passar da reserva') +
+      campo('excesso', 'Excesso acima de (dias de venda)', 'estoque que cobre mais que isso da venda da própria loja; ela guarda esses dias e cede o resto') +
+      campo('alvo', 'Cobertura desejada no destino (dias)', 'quem recebe: vendeu em 2 dias ou mais e o estoque cobre menos que isso') +
+      campo('janela', 'Janela de venda (dias)', 'período usado para medir a venda de cada loja (30 a 365)') +
+      campo('min_valor', 'Valor mínimo por sugestão (R$)', 'abaixo disso o frete não compensa') +
+    '</div>' +
+    '<div class="rm-acoes"><button type="button" class="tbtn primary" id="rmGerar">Gerar análise</button>' +
+      '<button type="button" class="tbtn" id="rmPadrao">Restaurar padrão</button>' +
+      '<span class="note-muted" style="font-size:11.5px">Os filtros de produto do painel (marca, linha, categoria…) também valem aqui. A distância é em linha reta entre as lojas.</span></div>';
+  rmDesenhar();
+}
+function rmParDaTela(){
+  var P = {lojas:[]};
+  Array.prototype.forEach.call(document.querySelectorAll('#rmPar [data-rml]'), function(c){ if(c.checked) P.lojas.push(c.getAttribute('data-rml')); });
+  Object.keys(RM_PADRAO).forEach(function(k){ var v = parseFloat(String((document.getElementById('rm_'+k)||{}).value||'').replace(',','.')); P[k] = isFinite(v) && v>=0 ? Math.round(v) : RM_PADRAO[k]; });
+  P.janela = Math.min(365, Math.max(30, P.janela)); P.sem_mov = Math.max(1, P.sem_mov); P.excesso = Math.max(1, P.excesso); P.alvo = Math.max(1, Math.min(P.alvo, P.excesso));
+  return P;
+}
+function rmGerar(){
+  var P = rmParDaTela(); RM.par = P; try{ localStorage.setItem('nc_reman', JSON.stringify(P)); }catch(e){}
+  if(P.lojas.length < 2){ toast('Escolha pelo menos duas lojas.'); return; }
+  var m = DIMI.loja || {}, coord = {}, ids = [];
+  P.lojas.forEach(function(l){ var id = m[l]; if(id===undefined) return; ids.push(id); if(LOJA_COORD[l]) coord[id] = LOJA_COORD[l]; });
+  var f = painelFiltros(null); ['loja','canal','emitente','vendedor','equipe','semana','feriados','cliente','origem','tipo_cliente'].forEach(function(k){ delete f[k]; });
+  var arg = {p:{lojas:ids.sort(function(a,b){ return a-b; }), sem_mov:P.sem_mov, excesso:P.excesso, alvo:P.alvo, janela:P.janela, min_valor:P.min_valor, coord:coord, f:f}};
+  var k = JSON.stringify(arg); RM.k = k; RM.carregando = true; RM.res = null; rmDesenhar();
+  rpcMemo('bi_estoque_remanejar', arg).then(function(r){ if(RM.k!==k) return; RM.carregando = false; RM.res = r || {}; rmDesenhar(); })
+    .catch(function(e){ if(RM.k!==k) return; RM.carregando = false; RM.res = /bi_estoque_remanejar|schema cache|does not exist/i.test(String(e && (e.message||e))) ? 'falta' : 'erro'; rmDesenhar(); });
+}
+function rmMotivo(r){
+  var de = dimNome('loja', r[3])||'', para = dimNome('loja', r[4])||'', ja = (RM.res && RM.res.janela) || 90;
+  var md = (+r[8]||0)/ja, cob = md > 0 ? Math.round((+r[7]||0)/md) : null;
+  var a = r[10]==='p' ? (r[9]==null ? 'sem movimentação registrada em '+de : 'sem movimentação há '+fmtUn(+r[9])+' dias em '+de)
+                      : de+' tem '+fmtUn(+r[7]||0)+' un (≈'+fmtUn(cob)+' dias de venda)';
+  var mp = (+r[12]||0)/ja, cp = mp > 0 ? Math.round((+r[11]||0)/mp) : 0;
+  return a+' · '+para+' vendeu '+fmtUn(+r[12]||0)+' em '+ja+' dias ('+fmtUn(+r[13]||0)+' dias com venda) e tem '+fmtUn(+r[11]||0)+' un'+(cp>=1 ? ' (≈'+fmtUn(cp)+' dias)' : '');
+}
+function rmDesenhar(){
+  var box = document.getElementById('rmRes'), sub = document.getElementById('rmSub'), bx = document.getElementById('rmXls'); if(!box) return;
+  var T = RM.res; if(bx) bx.disabled = !(T && T.itens && T.itens.length);
+  if(RM.carregando){ box.innerHTML = estMsg('Calculando os remanejamentos…'); if(sub) sub.textContent = 'Calculando…'; return; }
+  if(T===null){ box.innerHTML = ''; return; }
+  if(T==='falta'){ box.innerHTML = estMsg('Falta rodar o SQL estoque_remanejamentos.sql no banco.'); return; }
+  if(T==='erro'){ box.innerHTML = estMsg('Não foi possível calcular agora. Tente de novo em instantes.'); return; }
+  var L = T.itens || [], sd = T.sem_destino || [0, 0];
+  if(sub) sub.textContent = (T.n ? fmtUn(T.n)+' sugest'+(T.n>1?'ões':'ão') : 'Nenhuma sugestão')+' · venda até '+fmtDateFull(vhDt(T.dia)).slice(0,5)+' · maiores valores primeiro'+(T.n > L.length ? ' (mostrando '+fmtUn(L.length)+'; o Excel leva estes)' : '');
+  var rot = {};
+  L.forEach(function(r){ var k = (dimNome('loja', r[3])||'')+' → '+(dimNome('loja', r[4])||''); var o = rot[k] || (rot[k] = {n:0, v:0, km:r[14]}); o.n++; o.v += (+r[5]||0)*(+r[6]||0); });
+  var rk = Object.keys(rot).sort(function(a,b){ return rot[b].v - rot[a].v; });
+  var h = '<div class="rm-kpis"><div><b>'+fmtUn(T.n||0)+'</b><span>sugestões</span></div><div><b>'+fmtUn(+T.pecas||0)+'</b><span>peças a remanejar</span></div>' +
+    '<div><b>'+fmtMoney(+T.valor||0)+'</b><span>a custo, que volta a girar</span></div>' +
+    '<div><b>'+fmtMoney(+sd[1]||0)+'</b><span>'+fmtUn(+sd[0]||0)+' itens em excesso sem destino: nenhuma loja da lista vende</span></div></div>';
+  if(rk.length) h += '<div class="u-abas-label">Rotas (agrupe a carga por caminho)</div><div class="rm-rotas">' + rk.slice(0, 20).map(function(k){ var o = rot[k]; return '<span><b>'+escapeHtml(k)+'</b> · '+fmtUn(o.n)+' itens · '+fmtMoney(o.v)+(o.km!=null ? ' · '+fmtUn(o.km)+' km' : '')+'</span>'; }).join('') + '</div>';
+  if(!L.length){ box.innerHTML = h + estMsg('Nenhum remanejamento atende aos critérios: nenhuma loja da lista tem sobra de um item que outra esteja precisando.'); return; }
+  h += '<div class="table-scroll scroll-limit"><table class="data-table"><thead><tr><th>Part Number</th><th>Descrição</th><th class="num">Qtd</th><th>Da loja</th><th>Para loja</th><th class="num">Km</th><th class="num">Valor (custo)</th><th>Motivo</th></tr></thead><tbody>' +
+    L.slice(0, 500).map(function(r){
+      return '<tr><td class="mono">'+escapeHtml(r[1]||'')+'</td><td>'+escapeHtml(r[2]||'')+'</td><td class="num mono"><b>'+fmtUn(+r[5]||0)+'</b></td><td>'+escapeHtml(dimNome('loja', r[3])||'')+'</td><td>'+escapeHtml(dimNome('loja', r[4])||'')+'</td>' +
+        '<td class="num mono">'+(r[14]==null ? '—' : fmtUn(+r[14]))+'</td><td class="num mono">'+fmtMoney((+r[5]||0)*(+r[6]||0))+'</td><td class="rm-mot">'+escapeHtml(rmMotivo(r))+'</td></tr>';
+    }).join('') + '</tbody></table></div>' + (L.length > 500 ? estMsg('Na tela aparecem as 500 maiores; o Excel traz todas as '+fmtUn(L.length)+'.') : '');
+  box.innerHTML = h;
+}
+function rmExportar(){
+  var T = RM.res, L = T && T.itens; if(!L || !L.length) return;
+  var cab = ['Part Number', 'Descrição', 'Quantidade', 'Da loja', 'Para loja', 'Distância (km)', 'Custo unitário', 'Valor (custo)', 'Motivo'];
+  var dados = L.map(function(r){ var q = +r[5]||0, cu = +r[6]||0; return [r[1]||'', r[2]||'', q, dimNome('loja', r[3])||'', dimNome('loja', r[4])||'', r[14]==null ? null : +r[14], cu, Math.round(q*cu*100)/100, rmMotivo(r)]; });
+  carregarXlsx().catch(function(){ return null; }).then(function(X){ baixarPlanilha(X, 'remanejamentos_'+isoDia(new Date()), 'Remanejamentos', cab, dados, [16, 44, 10, 14, 14, 12, 13, 14, 90]); toast(dados.length+' sugestões exportadas.'); });
+}
+document.addEventListener('click', function(e){
+  var t = e.target; if(!t || !t.closest) return;
+  if(t.closest('#rmGerar')) rmGerar();
+  else if(t.closest('#rmXls')) rmExportar();
+  else if(t.closest('#rmPadrao')){ RM.par = Object.assign({}, RM_PADRAO, {lojas: rmLojasDisp()}); try{ localStorage.removeItem('nc_reman'); }catch(x){} rmRender(); }
+});
+document.addEventListener('change', function(e){
+  var t = e.target; if(!t) return;
+  if(t.id==='rmTodas'){ Array.prototype.forEach.call(document.querySelectorAll('#rmPar [data-rml]'), function(c){ c.checked = t.checked; c.parentNode.classList.toggle('on', t.checked); }); }
+  else if(t.hasAttribute && t.hasAttribute('data-rml')){ t.parentNode.classList.toggle('on', t.checked); var all = document.getElementById('rmTodas'); if(all) all.checked = Array.prototype.every.call(document.querySelectorAll('#rmPar [data-rml]'), function(c){ return c.checked; }); }
+});
+
 /* abas da guia Estoque: Visão geral · Movimentação · Estoque parado · Produtos */
 var ES_ABA = 'geral';
 function esAba(k, semRender){
@@ -11685,6 +11817,7 @@ function esAba(k, semRender){
   else if(k==='mov') renderEstoqueNovTrf();
   else if(k==='parado') renderSimulador();
   else if(k==='bloq') blqRender();
+  else if(k==='reman') rmRender();
   else if(k==='produtos') renderTable();
 }
 
@@ -17023,6 +17156,7 @@ function renderTudo(refreshing){
     renderEstoqueNovTrf();
     renderStockHealth();
     renderSimulador();
+    var rmp = document.getElementById('rmPar'); if(rmp && !rmp.innerHTML) rmRender();
     renderAlerts();
     renderTopProducts();
     renderABC();
@@ -18559,7 +18693,7 @@ var SUBABAS = {
   concorrencia: [{k:'conc', t:'Concorrência'}, {k:'cad', t:'Sugestão Cadastro'}],
   gm: [{k:'campanhas', t:'Campanhas GM'}, {k:'nova', t:'Campanhas Nova'}],
   precos: [{k:'simulador', t:'Simulador (custo e margem)'}, {k:'orcamento', t:'Orçamento (preço e saldo)'}],
-  estoque: [{k:'geral', t:'Visão geral'}, {k:'mov', t:'Movimentação'}, {k:'parado', t:'Estoque parado'}, {k:'bloq', t:'Simulações bloqueados'}, {k:'produtos', t:'Produtos'}]
+  estoque: [{k:'geral', t:'Visão geral'}, {k:'mov', t:'Movimentação'}, {k:'parado', t:'Estoque parado'}, {k:'bloq', t:'Simulações bloqueados'}, {k:'reman', t:'Remanejamentos'}, {k:'produtos', t:'Produtos'}]
 };
 var SUBABAS_UI = {vendas:{box:'#vxAbas', at:'data-vxaba'}, vendedores:{box:'#vdGuias', at:'data-vd'}, clientes:{box:'#cliAbas', at:'data-cliaba'}, concorrencia:{box:'#ecGuias', at:'data-ec'}, gm:{box:'#gmGuias', at:'data-gm'}, estoque:{box:'#esGuias', at:'data-es'}};
 function subsDoPerfil(p, g){
