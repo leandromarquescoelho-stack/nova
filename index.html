@@ -3801,6 +3801,13 @@ body.cx-on{overflow:hidden;}
           <div class="cc-scroll"><table class="cc-tbl pr-tbl" id="prTbl"></table></div>
           <p class="note-muted" id="prNota"></p>
         </div>
+        <div class="panel" style="margin-top:16px;" id="prSimPanel" hidden>
+          <div class="panel-head">
+            <div><h2>Produto x similares</h2><div class="psub" id="prSimSub">Vendido do produto e dos similares diretos no período e com os filtros do painel; estoque da última carga. Trocas de código GM somam como o mesmo produto.</div></div>
+          </div>
+          <div id="prSimRes"></div>
+          <div class="cc-scroll"><table class="cc-tbl pr-tbl" id="prSimTbl"></table></div>
+        </div>
       </section>
 
       <!-- ============ GM ============ -->
@@ -5256,6 +5263,7 @@ var PR_PROD = {};
 function prAbrir(pid){
   if(String(pid)===String(PR.pid) && PR.est) return;
   PR.pid = pid; PR.val = null; PR.vendas = null; PR.vchave = null; PR.est = null; PR.info = null;
+  PR_SIM.chave = null; var sp = document.getElementById('prSimPanel'); if(sp) sp.hidden = true;
   // produto novo: volta ao custo e aos impostos do cadastro (a simulação anterior era de outro item)
   if(PR.custo==='manual'){ PR.custo = 'maior'; } PR.custoMan = null; PR.imp = 'auto'; PR.aliq = {icms:null, pis:null, cofins:null};
   document.getElementById('prRes').innerHTML = '<p class="note-muted status-txt">Carregando o produto…</p>';
@@ -5321,6 +5329,7 @@ function prPadrao(){
 }
 function prVendas(){
   if(!PR.pid || PR.orc) return;
+  prSimilares();
   var f = painelFiltros(null), ch = PR.pid+'|'+JSON.stringify(f);
   if(ch===PR.vchave) return;
   PR.vchave = ch; var meu = ++PR.busy;
@@ -5339,6 +5348,53 @@ function prVendas(){
     var m = String(er && (er.message||er));
     document.getElementById('prNota').textContent = /schema cache|does not exist|Could not find/i.test(m) ? 'O banco ainda não tem a função das vendas por emitente (falta rodar o SQL).' : 'Não foi possível carregar as vendas: '+m.slice(0, 120);
     if(PR.val==null) prPadrao(); prCalcular();
+  });
+}
+// produto x similares (tabela bi_similar): o produto, as trocas de código (mesmo produto) e os similares diretos
+var PR_SIM = {chave:null, n:0};
+var PR_SIM_TIPO = {codigo:'Mesmo código (prefixo)', gm_gm:'Troca de código GM', gm_par:'Similar GM x paralelo', par_par:'Similar paralelo'};
+function prSimilares(){
+  var pan = document.getElementById('prSimPanel'); if(!pan) return;
+  if(!PR.pid || PR.orc){ pan.hidden = true; return; }
+  var f = painelFiltros(null), per = painelPeriodo(), ch = PR.pid+'|'+per.ini+'|'+per.fim+'|'+JSON.stringify(f);
+  if(ch===PR_SIM.chave) return;
+  PR_SIM.chave = ch; var meu = ++PR_SIM.n, pid = PR.pid;
+  window.__NC_rpc('bi_produto_similares', {p_produto:+pid, f:f, per:{ini:per.ini, fim:per.fim}}).then(function(r){
+    if(meu!==PR_SIM.n) return;
+    var L = (r && r.linhas) || [];
+    if(L.length < 2){ pan.hidden = true; return; }   // sem similar cadastrado: o painel nem aparece
+    pan.hidden = false;
+    var tot = {mesmo:{q:0, f:0, lb:0, e:0}, similar:{q:0, f:0, lb:0, e:0}};
+    var linhas = L.map(function(x){
+      var o = {id:x[0], pn:x[1], nome:x[2], g:x[3], tipo:x[4], q:+x[5]||0, f:c2(x[6]), lb:c2(x[7]), e:+x[8]||0, uv:x[10]};
+      var k = o.g==='similar' ? 'similar' : 'mesmo'; tot[k].q += o.q; tot[k].f += o.f; tot[k].lb += o.lb; tot[k].e += Math.max(0, o.e);
+      return o;
+    });
+    var tq = tot.mesmo.q + tot.similar.q, part = tq > 0 ? tot.mesmo.q/tq*100 : null;
+    var alerta = '';
+    if(tot.mesmo.e <= 0 && tot.similar.q > 0) alerta = 'Produto sem estoque: a venda está indo para o similar.';
+    else if(tot.mesmo.e > 0 && tot.mesmo.q <= 0 && tot.similar.q > 0) alerta = 'Produto com estoque e sem venda no período, enquanto o similar vende: ofereça este item.';
+    else if(tot.mesmo.e <= 0 && tot.similar.e <= 0 && (tot.mesmo.q + tot.similar.q) > 0) alerta = 'Sem estoque no produto e em todos os similares.';
+    document.getElementById('prSimRes').innerHTML = '<p class="note-muted">Produto (com trocas de código): <b>'+fmtUn(tot.mesmo.q)+' un</b> · '+fmtMoney(tot.mesmo.f)+
+      ' &nbsp;|&nbsp; Similares: <b>'+fmtUn(tot.similar.q)+' un</b> · '+fmtMoney(tot.similar.f)+
+      (part==null ? '' : ' &nbsp;|&nbsp; Participação do produto: <b>'+prPct(part)+'</b>')+'</p>'+
+      (alerta ? '<p class="note-muted"><b>'+escapeHtml(alerta)+'</b></p>' : '');
+    var h = '<thead><tr><th>Código</th><th>Descrição</th><th>Relação</th><th class="num">Qtd</th><th class="num">Faturamento</th><th class="num">Margem</th><th class="num">Estoque</th><th>Últ. venda</th></tr></thead><tbody>';
+    linhas.forEach(function(o){
+      var rel = o.g==='base' ? 'Este produto' : (PR_SIM_TIPO[o.tipo] || o.tipo || '');
+      var cod = o.id && o.g!=='base' ? '<a href="#" data-sim="'+o.id+'">'+escapeHtml(o.pn)+'</a>' : '<b>'+escapeHtml(o.pn)+'</b>';
+      h += '<tr><td>'+cod+'</td><td>'+escapeHtml(o.id ? prNome(o) : 'fora do cadastro (sem venda e sem estoque)')+'</td><td>'+escapeHtml(rel)+'</td><td class="num">'+fmtUn(o.q)+'</td><td class="num">'+fmtMoney(o.f)+
+           '</td><td class="num">'+(o.f > 0 ? prPct(o.lb/o.f*100) : '—')+'</td><td class="num">'+fmtUn(o.e)+'</td><td>'+(o.uv ? escapeHtml(String(o.uv).split('-').reverse().join('/')) : '—')+'</td></tr>';
+    });
+    var tbl = document.getElementById('prSimTbl'); tbl.innerHTML = h+'</tbody>';
+    tbl.querySelectorAll('a[data-sim]').forEach(function(a){ a.onclick = function(ev){ ev.preventDefault(); prAbrir(a.getAttribute('data-sim')); window.scrollTo({top:0, behavior:'smooth'}); }; });
+  }).catch(function(er){
+    if(meu!==PR_SIM.n) return;
+    PR_SIM.chave = null;
+    var m = String(er && (er.message||er));
+    if(/schema cache|does not exist|Could not find/i.test(m)){ pan.hidden = true; return; }   // banco sem a função: some o painel
+    pan.hidden = false; document.getElementById('prSimRes').innerHTML = '<p class="note-muted">Não foi possível carregar os similares: '+escapeHtml(m.slice(0, 120))+'</p>';
+    document.getElementById('prSimTbl').innerHTML = '';
   });
 }
 function prCalcular(digitando){

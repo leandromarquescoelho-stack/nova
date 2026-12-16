@@ -163,7 +163,7 @@ def ler_abas(nome, buf, spec):
         try:
             out[papel] = renomear(df, colunas, papel)
         except ValueError as ex:
-            if papel not in ABAS_METAS:
+            if papel not in ABAS_METAS + ('similar',):
                 raise
             log(f'AVISO {papel}: {ex}; aba ignorada nesta carga')
             continue
@@ -541,6 +541,21 @@ def gravar_eventos(cur, ev):
     log(f'eventos: {len(t)} gravados')
 
 
+def gravar_similares(cur, sim):
+    """Aba similares: pares PN ~ SIMILAR (troca inteira). O banco completa o sentido contrário e calcula o tipo do par."""
+    # mesma normalização do PN do produto (bi_produto.pn), para o par ligar com vendas e estoque
+    t = pd.DataFrame({'pn': _chave(sim['pn']), 'sim': _chave(sim['sim']),
+                      'descricao': texto(sim['descricao']) if 'descricao' in sim else None})
+    t = t.dropna(subset=['pn', 'sim'])
+    t = t[t['pn'] != t['sim']].drop_duplicates(['pn', 'sim'])
+    if 'descricao' in t:
+        t['descricao'] = t['descricao'].str.slice(0, 200)
+    cur.execute('delete from public.bi_similar')
+    copiar(cur, 'bi_similar', t)
+    cur.execute('select private.bi_similar_ajustar()')
+    log(f'similares: {len(t)} pares lidos')
+
+
 def gravar_estoque(cur, est):
     """Troca o estoque gravando só o que mudou (loja x produto): apaga o que saiu, atualiza o que mudou e insere o novo.
     Com loja x produto repetido no arquivo, volta para a troca inteira."""
@@ -795,6 +810,15 @@ def gravar_infobi(conn, dfs, regras, loja_info_atual, arq):
             cur.execute('delete from public.bi_clsf')
             copiar(cur, 'bi_clsf', tab)
             log(f'classificações fiscais: {len(tab)}')
+
+        # similares (aba similares: PN ~ SIMILAR): troca inteira, quando o arquivo e o banco têm
+        if trocar_estoque and 'similar' in dfs:
+            cur.execute("""select to_regclass('public.bi_similar') is not null
+                              and has_table_privilege('public.bi_similar', 'insert, delete')""")
+            if cur.fetchone()[0]:
+                gravar_similares(cur, dfs['similar'])
+            else:
+                log('AVISO similares: banco sem a tabela bi_similar ou sem permissão; similares ficam para a próxima carga')
 
         # histórico mensal resumido (aba his): troca inteira, quando o arquivo e o banco têm
         # (banco sem a tabela ou sem permissão para a carga: segue sem o histórico, em vez de derrubar a carga)
