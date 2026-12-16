@@ -18780,6 +18780,8 @@ function subsDoPerfil(p, g){
   if(!p || p.role==='bi' || !Array.isArray(p.abas)) return todos;
   var sel = p.abas.filter(function(x){ return String(x).indexOf(g+'.')===0; }).map(function(x){ x = String(x).slice(g.length+1); return g==='vendas' && x==='painel' ? 'hoje' : x; })
     .filter(function(x){ return todos.indexOf(x)!==-1; });
+  // Preços 2.0 (reforma) vale para quem já usa o simulador, sem precisar marcar no cadastro
+  if(g==='precos' && sel.indexOf('simulador')!==-1 && sel.indexOf('reforma')===-1) sel.push('reforma');
   return sel.length ? todos.filter(function(x){ return sel.indexOf(x)!==-1; }) : todos;
 }
 function subOk(g, k){ return subsDoPerfil(CURRENT_PROFILE, g).indexOf(k)!==-1; }
