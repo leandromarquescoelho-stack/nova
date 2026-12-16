@@ -3807,6 +3807,7 @@ body.cx-on{overflow:hidden;}
 
       <!-- ============ PREÇOS ============ -->
       <section class="view-panel" data-view-panel="precos" style="display:none;">
+        <div class="pl-guias ec-guias" id="prGuias" role="tablist" hidden><button type="button" class="on" data-pg="simulador" role="tab" aria-selected="true">Preços (tributação atual)</button><button type="button" data-pg="reforma" role="tab" aria-selected="false">Preços 2.0 (reforma tributária)</button></div>
         <div class="panel pr-panel">
           <a class="pr-foto" id="prFoto" target="_blank" rel="noopener" hidden></a>
           <div class="panel-head">
@@ -3818,6 +3819,7 @@ body.cx-on{overflow:hidden;}
             <label id="prCustoManL" hidden>Custo (R$)<input type="text" inputmode="decimal" id="prCustoMan" placeholder="0,00" autocomplete="off"></label>
             <label>Impostos<select class="fsel" id="prImp"><option value="auto">Do produto</option></select></label>
             <span class="pr-aliq" id="prAliq" hidden><label>ICMS %<input type="text" inputmode="decimal" data-aliq="icms" autocomplete="off"></label><label>PIS %<input type="text" inputmode="decimal" data-aliq="pis" autocomplete="off"></label><label>COFINS %<input type="text" inputmode="decimal" data-aliq="cofins" autocomplete="off"></label></span>
+            <span class="pr-aliq pr-ref" id="prRefCtl" hidden><label>Ano<select class="fsel" id="prRefAno"></select></label><label>CBS %<input type="text" inputmode="decimal" data-ref="cbs" autocomplete="off"></label><label>IBS %<input type="text" inputmode="decimal" data-ref="ibs" autocomplete="off"></label><label>ICMS (% da alíquota)<input type="text" inputmode="decimal" data-ref="icmsf" autocomplete="off"></label><label>Redução CBS/IBS %<input type="text" inputmode="decimal" data-ref="red" autocomplete="off"></label><label title="Na reforma o PIS/COFINS embutido no custo das peças (monofásico, sem crédito) some e a CBS/IBS da compra vira crédito: o custo de compra tende a mudar. Ex.: −8 = custo 8% menor.">Custo na reforma (var. %)<input type="text" inputmode="decimal" data-ref="cvar" autocomplete="off"></label></span>
             <div class="pr-modo" id="prModo" role="tablist"><button type="button" class="on" data-m="preco" role="tab" aria-selected="true">Informar preço</button><button type="button" data-m="margem" role="tab" aria-selected="false">Informar margem</button><button type="button" data-m="desc" role="tab" aria-selected="false">Desconto s/ tabela</button></div>
             <label id="prValLbl">Preço final (R$)<input type="text" inputmode="decimal" id="prVal" placeholder="0,00" autocomplete="off"></label>
             <label id="prOrcLojaL" hidden>Loja<select class="fsel" id="prOrcLoja"></select></label>
@@ -5144,8 +5146,53 @@ function prFmt(v, d){ return v==null || !isFinite(v) ? '—' : v.toLocaleString(
 function prPct(v){ return v==null || !isFinite(v) ? '—' : v.toFixed(1).replace('.', ',')+'%'; }
 // fração do preço que sai em impostos: pela classificação fiscal; sem ela, as deduções médias das vendas do produto
 function prCarga(){
+  if(PR.ref.on) return prRefCarga().carga;
+  return prCargaAtual();
+}
+function prCargaAtual(){
   var tx = prTxSim(); if(tx) return ccImpostos(tx);
   return PR.ded || 0;
+}
+/* ---- Preços 2.0: reforma tributária (EC 132/2023 e LC 214/2025) ----
+   CBS e IBS são "por fora": não entram na própria base. De 2026 a 2032 o ICMS fica fora da base deles (LC 214, art. 12, § 2º, V).
+   PIS e COFINS acabam em 2027. O ICMS cai para 90%, 80%, 70% e 60% da alíquota de 2029 a 2032 e acaba em 2033.
+   Preço final pago pelo cliente = valor da operação × (1 + (CBS+IBS) × (1 − ICMS)); impostos ÷ preço final = (ICMS + a(1 − ICMS)) ÷ (1 + a(1 − ICMS)).
+   Assim margem, preço pela margem e lucro usam as mesmas fórmulas do simulador atual, só com outra carga.
+   Padrões por ano (editáveis na tela): CBS 2027-28 = referência 10,5% (Resolução do Senado 61/2026) − 0,1 p.p.; IBS 0,1% em 2027-28;
+   de 2029 a 2033 o IBS sobe na mesma proporção em que o ICMS cai, até a referência estimada de 17,7%. */
+var PR_REF_ANOS = {2026:{cbs:0.9, ibs:0.1, icmsf:100, teste:true}, 2027:{cbs:10.4, ibs:0.1, icmsf:100}, 2028:{cbs:10.4, ibs:0.1, icmsf:100},
+  2029:{cbs:10.5, ibs:1.77, icmsf:90}, 2030:{cbs:10.5, ibs:3.54, icmsf:80}, 2031:{cbs:10.5, ibs:5.31, icmsf:70}, 2032:{cbs:10.5, ibs:7.08, icmsf:60}, 2033:{cbs:10.5, ibs:17.7, icmsf:0}};
+PR.ref = {on:false, ano:2027, cbs:null, ibs:null, icmsf:null, red:0, cvar:0};
+function prRefVal(k){ var v = PR.ref[k]; return v==null ? (k==='red' || k==='cvar' ? 0 : PR_REF_ANOS[PR.ref.ano][k]) : v; }
+function prRefCusto(v){ return v && PR.ref.on && !PR_REF_ANOS[PR.ref.ano].teste && prRefVal('cvar') ? v*(1 + prRefVal('cvar')/100) : v; }
+function prRefCarga(){
+  var tx = prTxSim(), d = PR_REF_ANOS[PR.ref.ano], icms0 = tx ? tx.icms : null;
+  if(d.teste){ var ca = prCargaAtual(); return {carga:ca, i:icms0, a:0, pc:tx ? tx.pis+tx.cofins : null, teste:true}; }   // 2026: o teste é compensado com PIS/COFINS
+  // sem classificação fiscal: o ICMS sai das deduções médias das vendas (aproximação)
+  var i = (icms0!=null ? icms0 : (PR.ded || 0)) * prRefVal('icmsf')/100;
+  var a = (prRefVal('cbs') + prRefVal('ibs'))/100 * (1 - prRefVal('red')/100);
+  var b = a*(1 - i);
+  return {carga:(i + b)/(1 + b), i:i, a:a, b:b, semTx:icms0==null};
+}
+function prRefTexto(){
+  var r = prRefCarga(), ano = PR.ref.ano;
+  if(r.teste) return '2026 é ano de teste: CBS 0,9% e IBS 0,1% destacados e compensados com PIS/COFINS, sem custo a mais. Vale a tributação atual.';
+  return 'ICMS '+prPct(r.i*100)+(prRefVal('icmsf')<100 ? ' ('+prFmt(prRefVal('icmsf'), 0)+'% da alíquota)' : '')+(r.semTx ? ' estimado pelas deduções das vendas' : '')+
+    ' · CBS '+prPct(prRefVal('cbs'))+' + IBS '+prPct(prRefVal('ibs'))+(prRefVal('red') ? ' com '+prFmt(prRefVal('red'), 0)+'% de redução' : '')+' por fora, sobre o valor sem ICMS'+
+    (ano>=2027 ? ' · sem PIS/COFINS' : '');
+}
+function prRefTela(){
+  var on = PR.ref.on, ctl = document.getElementById('prRefCtl'); if(!ctl) return;
+  ctl.hidden = !on;
+  var sel = document.getElementById('prRefAno');
+  if(!sel.options.length) Object.keys(PR_REF_ANOS).forEach(function(y){ sel.add(new Option(y==='2026' ? '2026 (teste)' : y, y)); });
+  sel.value = String(PR.ref.ano);
+  ctl.querySelectorAll('input[data-ref]').forEach(function(inp){ var k = inp.getAttribute('data-ref'); inp.value = prFmt(prRefVal(k), k==='icmsf' || k==='red' || k==='cvar' ? 0 : 2); inp.disabled = !!PR_REF_ANOS[PR.ref.ano].teste; });
+  document.querySelectorAll('#prGuias [data-pg]').forEach(function(b){ var o = (b.getAttribute('data-pg')==='reforma')===on; b.classList.toggle('on', o); b.setAttribute('aria-selected', String(o)); });
+  var h = document.querySelector('.pr-panel .panel-head h2'), ps = document.querySelector('.pr-panel .panel-head .psub');
+  if(h) h.textContent = on ? 'Simulador de preço · reforma tributária (CBS e IBS)' : 'Simulador de preço de venda';
+  if(ps) ps.textContent = on ? 'Mesmo simulador, com os impostos do ano escolhido da transição: CBS e IBS por fora (sobre o valor sem ICMS), sem PIS/COFINS a partir de 2027 e ICMS caindo de 2029 a 2032. As alíquotas vêm preenchidas e podem ser alteradas.'
+    : 'Escolha o produto e o custo; informe o preço final para ver a margem, ou a margem para ver o preço. A margem desconta ICMS, PIS e COFINS da classificação fiscal do item.';
 }
 function prMargem(c, p){ if(!(c > 0) || !(p > 0)) return null; var m = (p - p*prCarga() - c)/p; return Math.trunc(m*10000)/100; }
 // letra de desconto do produto (LETRA_GM do estoque), ao lado do preço de tabela
@@ -5256,6 +5303,13 @@ function renderPrecos(){
       document.querySelectorAll('#prModo button').forEach(function(x){ var on = x===b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
       prPadrao(); prCalcular();
     });
+    document.getElementById('prGuias').addEventListener('click', function(e){
+      var b = e.target.closest('[data-pg]'); if(!b) return; var on = b.getAttribute('data-pg')==='reforma'; if(on===PR.ref.on) return;
+      PR.ref.on = on; try{ localStorage.setItem('nc_pr_aba', on ? 'reforma' : 'simulador'); }catch(x){}
+      prRefTela(); prCalcular();
+    });
+    document.getElementById('prRefAno').addEventListener('change', function(e){ PR.ref.ano = +e.target.value; PR.ref.cbs = PR.ref.ibs = PR.ref.icmsf = null; prRefTela(); prCalcular(); });
+    document.getElementById('prRefCtl').addEventListener('input', function(e){ var k = e.target.getAttribute('data-ref'); if(k){ var v = prNumBR(e.target.value); PR.ref[k] = v==null ? null : (k==='cvar' ? Math.max(-90, Math.min(100, v)) : Math.max(0, k==='icmsf' || k==='red' ? Math.min(100, v) : v)); prCalcular(true); } });
     var val = document.getElementById('prVal');
     val.addEventListener('input', function(){ PR.val = prLerValor(); prCalcular(true); });
     val.addEventListener('change', function(){ if(PR.val!=null) val.value = prFmt(PR.val, PR.modo==='preco' ? 2 : 1); });
@@ -5435,8 +5489,9 @@ function prCalcular(digitando){
   document.getElementById('prVal').placeholder = PR.modo==='preco' ? '0,00' : '0,0';
   if(!PR.pid){ tbl.innerHTML = ''; return; }
   if(!PR.est){ return; }
-  var x = PR.info || {}, c = prCustoEscolhido(), carga = prCarga();
-  var txs = prTxSim(), impTxt = txs ? 'ICMS '+prPct(txs.icms*100)+' · PIS '+prPct(txs.pis*100)+' · COFINS '+prPct(txs.cofins*100)+(txs.cod==='informado' ? ' (alíquotas informadas)' : ' (classificação '+escapeHtml(txs.cod)+(PR.imp!=='auto' ? ', simulada' : '')+')') :
+  var x = PR.info || {}, c0 = prCustoEscolhido(), c = c0, carga = prCarga();
+  if(c0 && prRefCusto(c0.v)!==c0.v){ var cv = prRefVal('cvar'); c = {v:prRefCusto(c0.v), de:c0.de+' · '+(cv > 0 ? '+' : '')+prFmt(cv, 0)+'% na reforma', man:c0.man}; }
+  var txs = prTxSim(), impTxt = PR.ref.on ? prRefTexto() : txs ? 'ICMS '+prPct(txs.icms*100)+' · PIS '+prPct(txs.pis*100)+' · COFINS '+prPct(txs.cofins*100)+(txs.cod==='informado' ? ' (alíquotas informadas)' : ' (classificação '+escapeHtml(txs.cod)+(PR.imp!=='auto' ? ', simulada' : '')+')') :
     (PR.ded ? 'sem classificação fiscal: deduções médias das vendas do produto' : 'sem classificação fiscal e sem vendas para estimar as deduções');
   var h = '<div class="pr-cab"><b>'+escapeHtml(x.pn||'')+'</b><span>'+escapeHtml(prNome(x))+'</span></div>';
   if(!c){
@@ -5456,11 +5511,24 @@ function prCalcular(digitando){
       '<div class="pr-card'+(PR.modo!=='preco'?' dest':'')+'"><div class="l">Preço de venda</div><div class="v">'+(inviavel ? '—' : ccMoney(preco))+'</div><div class="s">'+(inviavel ? 'Margem impossível com esses impostos' : PR.modo==='desc' && !PR.est.tab ? 'Produto sem preço de tabela' : PR.modo==='desc' && preco ? prPct(PR.val)+' abaixo da tabela'+(preco && c.v ? ' · markup '+prFmt(preco/c.v, 2)+'x' : '') : (preco && c.v ? 'markup '+prFmt(preco/c.v, 2)+'x sobre o custo' : ''))+'</div></div>'+
       '<div class="pr-card'+(PR.modo!=='margem'?' dest':'')+'"><div class="l">Margem bruta</div><div class="v" style="'+corM+'">'+prPct(mg)+'</div><div class="s">(preço − impostos − custo) ÷ preço</div></div>'+
       '<div class="pr-card"><div class="l">Lucro bruto por peça</div><div class="v"'+(lucro!=null && lucro < 0 ? ' style="color:var(--critical)"' : '')+'>'+ccMoney(lucro)+'</div><div class="s">depois de impostos e custo</div></div>'+
+      prRefCards(c0, preco, mg)+
       '</div>';
   }
   res.innerHTML = h;
   prCopiaLigar(res);
   prTabela(c);
+}
+// Preços 2.0: o que muda em relação à tributação atual (mesmo custo)
+function prRefCards(c, preco, mg){
+  if(!PR.ref.on || !c) return '';
+  var r = prRefCarga(); if(r.teste) return '';
+  var ca = prCargaAtual(), mgHoje = preco ? Math.trunc((preco - preco*ca - c.v)/preco*10000)/100 : null;
+  var dRef = mgHoje==null ? 0 : 1 - r.carga - mgHoje/100, pManter = dRef > 0.0001 ? Math.ceil(prRefCusto(c.v)/dRef*100 - 1e-6)/100 : null;
+  var base = preco ? preco/(1 + r.b) : null, cbs = base ? base*(1 - r.i)*(prRefVal('cbs')/100)*(1 - prRefVal('red')/100) : null, ibs = base ? base*(1 - r.i)*(prRefVal('ibs')/100)*(1 - prRefVal('red')/100) : null;
+  var dm = mg!=null && mgHoje!=null ? mg - mgHoje : null;
+  return '<div class="pr-card"><div class="l">Valor sem CBS/IBS</div><div class="v">'+ccMoney(base)+'</div><div class="s">valor da operação (com ICMS) · CBS '+ccMoney(cbs)+' + IBS '+ccMoney(ibs)+' destacados na nota</div></div>'+
+    '<div class="pr-card"><div class="l">Hoje, no mesmo preço</div><div class="v">'+prPct(mgHoje)+'</div><div class="s">margem com a tributação atual'+(dm!=null ? ' · na reforma '+(dm >= 0 ? '+' : '')+prFmt(dm, 1).replace('.', ',')+' p.p.' : '')+'</div></div>'+
+    '<div class="pr-card"><div class="l">Preço para manter a margem de hoje</div><div class="v">'+ccMoney(pManter)+'</div><div class="s">'+(pManter && preco ? (pManter >= preco ? '+' : '')+prPct((pManter/preco - 1)*100)+' sobre o preço simulado' : 'margem atual inviável com a nova carga')+'</div></div>';
 }
 // botão de copiar em cada bloco: copia o valor sem o "R$" (cola como número no Excel)
 function prCopiaLigar(res){
@@ -5482,9 +5550,18 @@ function prCopiaLigar(res){
 }
 /* ---- modo Orçamento (cadastro: guia Preços só com a aba Orçamento): preço de tabela e saldo por loja, sem custo, margem nem vendas.
    O banco também não devolve o custo nem roda as vendas para esse perfil. ---- */
-function prOrc(){ return !!(CURRENT_PROFILE && CURRENT_PROFILE.role!=='bi' && !subOk('precos', 'simulador')); }
+function prOrc(){ return !!(CURRENT_PROFILE && CURRENT_PROFILE.role!=='bi' && !subOk('precos', 'simulador') && !subOk('precos', 'reforma')); }
 function prModoTela(){
   var o = PR.orc = prOrc();
+  var sSim = subOk('precos', 'simulador'), sRef = subOk('precos', 'reforma');
+  var g = document.getElementById('prGuias');
+  if(g){
+    g.hidden = o || !(sSim && sRef);
+    g.querySelector('[data-pg="simulador"]').hidden = !sSim; g.querySelector('[data-pg="reforma"]').hidden = !sRef;
+    if(!PR.refIni){ PR.refIni = true; var k = null; try{ k = localStorage.getItem('nc_pr_aba'); }catch(x){} PR.ref.on = sRef && (k==='reforma' || !sSim); }
+    if(o) PR.ref.on = false; else if(!sSim) PR.ref.on = true; else if(!sRef) PR.ref.on = false;
+  }
+  prRefTela();
   ['prCusto', 'prImp'].forEach(function(id){ var l = document.getElementById(id).closest('label'); if(l) l.hidden = o; });
   ['prModo', 'prValLbl'].forEach(function(id){ document.getElementById(id).hidden = o; });
   ['prOrcLojaL', 'prOrcModo', 'prOrcValL'].forEach(function(id){ document.getElementById(id).hidden = !o; });
@@ -5586,7 +5663,7 @@ function prTabela(cSel){
   // barrinha de volume atrás do número (relativa à maior loja da coluna)
   function barra(val, max, txt, cls){ var w = max > 0 && val > 0 ? Math.max(2, val/max*100) : 0; return '<td class="num pr-barc'+(cls ? ' '+cls : '')+'"><i style="width:'+w.toFixed(1)+'%"></i><span>'+txt+'</span></td>'; }
   var rows = lista.map(function(n){
-    var l = L[n] || {}, v = V[n], cu = cSel && cSel.man ? cSel.v : (l.u || null), fb = false;
+    var l = L[n] || {}, v = V[n], cu = cSel && cSel.man ? cSel.v : (prRefCusto(l.u) || null), fb = false;   // cSel já vem com a variação de custo da reforma
     if(!cu && cSel){ cu = cSel.v; fb = true; algumFallback = true; }
     var preco, mg;
     if(PR.modo==='preco'){ preco = PR.val; mg = prMargem(cu, preco); } else if(PR.modo==='desc'){ preco = prPrecoDesc(l.t || PR.est.tab); mg = prMargem(cu, preco); } else { mg = PR.val; preco = prPreco(cu, mg); }
@@ -18694,7 +18771,7 @@ var SUBABAS = {
   clientes: [{k:'cons', t:'Consultoria'}, {k:'analise', t:'Análise de clientes'}, {k:'disp', t:'Clientes Disponíveis'}, {k:'cidades', t:'Cidades que mais compram'}, {k:'cidmov', t:'Cidades que mais mudaram'}],
   concorrencia: [{k:'conc', t:'Concorrência'}, {k:'cad', t:'Sugestão Cadastro'}],
   gm: [{k:'campanhas', t:'Campanhas GM'}, {k:'nova', t:'Campanhas Nova'}],
-  precos: [{k:'simulador', t:'Simulador (custo e margem)'}, {k:'orcamento', t:'Orçamento (preço e saldo)'}],
+  precos: [{k:'simulador', t:'Simulador (custo e margem)'}, {k:'reforma', t:'Preços 2.0 (reforma tributária)'}, {k:'orcamento', t:'Orçamento (preço e saldo)'}],
   estoque: [{k:'geral', t:'Visão geral'}, {k:'mov', t:'Movimentação'}, {k:'parado', t:'Estoque parado'}, {k:'bloq', t:'Simulações bloqueados'}, {k:'reman', t:'Remanejamentos'}, {k:'produtos', t:'Produtos'}]
 };
 var SUBABAS_UI = {vendas:{box:'#vxAbas', at:'data-vxaba'}, vendedores:{box:'#vdGuias', at:'data-vd'}, clientes:{box:'#cliAbas', at:'data-cliaba'}, concorrencia:{box:'#ecGuias', at:'data-ec'}, gm:{box:'#gmGuias', at:'data-gm'}, estoque:{box:'#esGuias', at:'data-es'}};
