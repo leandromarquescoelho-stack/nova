@@ -7411,7 +7411,10 @@ function renderDuPeso(){
 }
 function pesoDia(d, online, municipio){
   var p = PESOS && PESOS[online ? 'on' : 'fis'];
-  return p ? p[classeDia(d, online ? null : municipio, false)] : null;
+  if(!p) return null;
+  // lojas físicas: ponto facultativo marcado para descontar (Dias úteis) vale como feriado, para todos os perfis
+  if(!online && facDesconta(feriadosAno(d.getFullYear()).porDia[isoDia(d)]) && d.getDay()!==0 && d.getDay()!==6) return p.fer;
+  return p[classeDia(d, online ? null : municipio, false)];
 }
 // o último dia com venda pode não estar concluído: a projeção usa só os dias anteriores a ele.
 // fração do acumulado do mês que vem dos dias concluídos (série diária com os filtros aplicados)
