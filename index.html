@@ -2590,6 +2590,14 @@ table.data-table.vp-tbl{min-width:720px;}
 .pf-form input, .pf-form select{ padding:6px 8px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; }
 .pf-alerta{ font-size:12.5px; padding:8px 10px; border-radius:8px; margin-bottom:10px; background:color-mix(in srgb, var(--critical) 10%, transparent); border:1px solid color-mix(in srgb, var(--critical) 35%, transparent); }
 .pf-acoes{ white-space:nowrap; } .pf-acoes button{ margin-left:4px; }
+table.data-table.pf-tab{ min-width:0; font-size:12px; }
+.pf-lado{ display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:14px; align-items:start; margin-bottom:14px; }
+.pf-lado > .panel{ min-width:0; }
+@media (max-width:1100px){ .pf-lado{ grid-template-columns:minmax(0,1fr); } }
+table.data-table.pf-tab thead th{ padding:5px 10px; }
+table.data-table.pf-tab tbody td{ padding:3px 10px; line-height:1.25; height:auto; vertical-align:middle; }
+table.data-table.pf-tab .pf-acoes{ text-align:right; width:1%; }
+table.data-table.pf-tab .pf-acoes .tbtn{ display:inline-flex; height:22px; padding:0 8px; font-size:11px; border-radius:6px; }
 .sim-ctl{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--text-2); }
 .sim-ctl input, .frp-dias input{ width:64px; padding:5px 7px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; font-weight:700; }
 .frp-datas{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
@@ -3985,15 +3993,17 @@ body.cx-on{overflow:hidden;}
           <div class="pf-scroll"><div id="pfCal"></div></div>
           <div class="pf-leg"><span class="t-ferias">Férias</span><span class="t-folga">Folga</span><span class="t-licenca">Licença</span><span class="pf-leg-c">Dias com 2 ou mais ausentes</span></div>
         </div>
-        <div class="panel" style="margin-bottom:14px;">
+        <div class="pf-lado">
+        <div class="panel">
           <div class="panel-head"><div><h2>Períodos</h2><div class="psub">Dias corridos e dias úteis (seg a sex, sem feriados) de cada período no ano</div></div></div>
           <div class="table-scroll" id="pfLista"></div>
         </div>
-        <div class="panel" style="margin-bottom:14px;">
+        <div class="panel">
           <div class="panel-head"><div><h2>Gestores</h2><div class="psub" id="pfGSub">Quem aparece na escala (até 20)</div></div>
             <div class="pf-ctl"><button type="button" class="tbtn" data-pf="gnovo" hidden>+ Gestor</button></div></div>
           <div id="pfGForm" hidden></div>
           <div class="table-scroll" id="pfGest"></div>
+        </div>
         </div>
       </section>
 
@@ -12003,13 +12013,13 @@ function pfDesenhar(){
   document.getElementById('pfSub').textContent = pes.length+' gestor'+(pes.length!==1?'es':'')+' · '+doAno.length+' período'+(doAno.length!==1?'s':'')+' em '+y+(nAus.length ? ' · ausentes hoje: '+nAus.map(function(p){ return p[1]; }).join(', ') : '')+(ed ? ' · clique numa barra para editar' : '');
   // lista de períodos
   var L = doAno.slice().sort(function(a, b){ return a[2] < b[2] ? -1 : 1; });
-  document.getElementById('pfLista').innerHTML = L.length ? '<table class="data-table"><thead><tr><th>Gestor</th><th>Tipo</th><th>Início</th><th>Fim</th><th class="num">Dias</th><th class="num">Úteis</th><th>Obs.</th>'+(ed ? '<th></th>' : '')+'</tr></thead><tbody>'+
+  document.getElementById('pfLista').innerHTML = L.length ? '<table class="data-table pf-tab"><thead><tr><th>Gestor</th><th>Tipo</th><th>Início</th><th>Fim</th><th class="num">Dias</th><th class="num">Úteis</th><th>Obs.</th>'+(ed ? '<th></th>' : '')+'</tr></thead><tbody>'+
     L.map(function(f){ var dd = pfDias(f, y), p = nomeDe[f[1]] || [];
       return '<tr><td>'+escapeHtml(p[1]||'')+'</td><td><span class="t-'+f[4]+'" style="color:var(--c); font-weight:700">'+PF_TIPO[f[4]]+'</span></td><td class="mono">'+pfBr(f[2])+'</td><td class="mono">'+pfBr(f[3])+'</td><td class="num mono">'+dd.c+'</td><td class="num mono">'+dd.u+'</td><td>'+escapeHtml(f[5]||'')+'</td>'+
         (ed ? '<td class="pf-acoes"><button type="button" class="tbtn" data-pfe="'+f[0]+'">Editar</button><button type="button" class="tbtn" data-pfx="'+f[0]+'">Excluir</button></td>' : '')+'</tr>'; }).join('')+'</tbody></table>'
     : '<p class="note-muted">Nenhum período em '+y+'.</p>';
   // gestores
-  document.getElementById('pfGest').innerHTML = D.pessoas.length ? '<table class="data-table"><thead><tr><th>Nome</th><th>Cargo</th><th>Loja</th><th>Situação</th>'+(ed ? '<th></th>' : '')+'</tr></thead><tbody>'+
+  document.getElementById('pfGest').innerHTML = D.pessoas.length ? '<table class="data-table pf-tab"><thead><tr><th>Nome</th><th>Cargo</th><th>Loja</th><th>Situação</th>'+(ed ? '<th></th>' : '')+'</tr></thead><tbody>'+
     D.pessoas.map(function(p){ return '<tr'+(p[4] ? '' : ' style="opacity:.55"')+'><td>'+escapeHtml(p[1])+'</td><td>'+escapeHtml(p[2]||'')+'</td><td>'+escapeHtml(p[3]||'')+'</td><td>'+(p[4] ? 'Ativo' : 'Inativo')+'</td>'+
       (ed ? '<td class="pf-acoes"><button type="button" class="tbtn" data-pfg="'+p[0]+'">Editar</button><button type="button" class="tbtn" data-pfgx="'+p[0]+'">Excluir</button></td>' : '')+'</tr>'; }).join('')+'</tbody></table>'
     : '<p class="note-muted">Nenhum gestor cadastrado.</p>';
