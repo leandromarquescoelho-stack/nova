@@ -3385,7 +3385,7 @@ body.cx-on{overflow:hidden;}
       </div>
       <div class="vx-tc" data-vxpainel="onepage" hidden>
         <div class="vh-topo op-topo"><div><div class="vx-ct op-tit">OnePage &middot; crescimento por ano <button type="button" class="copy-img op-cpt" id="opCpTudo" title="Copiar a OnePage inteira como imagem" aria-label="Copiar a OnePage inteira como imagem"></button></div><div class="vx-cs" id="opSub" style="margin:0;"></div></div>
-          <div class="seg" id="opModo" title="Mesmo período: janeiro até o último mês fechado em todos os anos (comparação justa com o ano atual) · Ano inteiro: os 12 meses"><button type="button" data-v="per" aria-pressed="true">Mesmo período</button><button type="button" data-v="ano" aria-pressed="false">Ano inteiro</button></div>
+          <div class="seg" id="opModo" title="Mesmo período: janeiro até o último mês fechado em todos os anos (comparação justa com o ano atual) · Ano inteiro: os 12 meses · Considerar projeção: o ano atual completo com a projeção dos meses que faltam"><button type="button" data-v="per" aria-pressed="true">Mesmo período</button><button type="button" data-v="ano" aria-pressed="false">Ano inteiro</button><button type="button" data-v="proj" aria-pressed="false">Considerar projeção</button></div>
           <div class="op-canais op-anos" id="opAnos" title="Clique nos anos para ver só eles; o mais recente marcado vira a referência das comparações (nenhum marcado = todos)"></div>
           <div class="op-canais" id="opCanais" title="Clique nos canais para somar só eles (nenhum marcado = todos)"></div></div>
         <p class="note-muted status-txt" id="opMsg">Carregando o histórico…</p>
@@ -13859,6 +13859,8 @@ function opBase(d){
   }
   var principal = {};
   Object.keys(lojCan).forEach(function(l){ var c = lojCan[l], b = null; Object.keys(c).forEach(function(k){ if(b===null || c[k] > c[b]) b = k; }); principal[l] = b; });
+  opProjetar([ano.T].concat(Object.keys(can).map(function(k){ return can[k]; }), Object.keys(loj).map(function(k){ return loj[k]; }),
+    [].concat.apply([], Object.keys(cl).map(function(c){ return Object.keys(cl[c]).map(function(l){ return cl[c][l]; }); }))), Y, M, dia, fechado, Mf);
   var B = {Y:Y, M:M, Mf:Mf, dia:dia, fechado:fechado, anos:anos, ano:ano.T || {}, can:can, loj:loj, cl:cl, principal:principal,
     Yatu:Y, Matu:M, fechAtu:fechado, livre:!OP.anos.length};
   // anos escolhidos: aparecem só eles; o mais recente vira a referência das comparações (contra o ano anterior a ele)
@@ -13867,7 +13869,29 @@ function opBase(d){
   if(sel.length){ var R = sel[sel.length-1]; if(R!==Y){ B.Y = R; B.M = 12; B.dia = 31; B.fechado = true; } }
   return B;
 }
-function opV(o, k){ if(!o) return 0; return OP.modo==='per' ? o[k+'P'] : o[k]; }
+function opV(o, k){ if(!o) return 0; return OP.modo==='per' ? o[k+'P'] : (OP.modo==='proj' && o[k+'J']!=null ? o[k+'J'] : o[k]); }
+/* "Considerar projeção": o ano atual vai até dezembro.
+   Mês em andamento = realizado ÷ dias úteis já passados × dias úteis do mês.
+   Meses que faltam = o mesmo mês do ano anterior × crescimento do ano até o último mês fechado (mantém a sazonalidade de cada canal e loja).
+   Lucro bruto projetado com a margem do ano até agora. Os anos anteriores ficam com os 12 meses. */
+function opProjetar(grupos, Y, M, dia, fechado, Mf){
+  var duM = contarDias(new Date(Y, M-1, 1), new Date(Y, M, 0), null).uteis, duP = contarDias(new Date(Y, M-1, 1), new Date(Y, M-1, dia), null).uteis;
+  grupos.forEach(function(g){
+    if(!g) return; var o = g[Y]; if(!o) return; var a = g[Y-1];
+    var ytd = 0, ytd1 = 0; for(var m = 1; m <= Mf; m++){ ytd += (o.m[m]||{}).fat||0; ytd1 += a && a.m[m] ? a.m[m].fat : 0; }
+    var cres = ytd1 > 0 && ytd > 0 ? ytd/ytd1 : null, mg = o.fat ? o.lb/o.fat : 0, mj = {}, fat = 0, lb = 0;
+    var medMes = Mf > 0 ? ytd/Mf : 0;
+    for(var m2 = 1; m2 <= 12; m2++){
+      var x = o.m[m2], v;
+      if(m2 < M || (m2===M && fechado)) v = x ? x.fat : 0;
+      else if(m2===M) v = x ? (duP > 0 ? x.fat/duP*duM : x.fat) : 0;
+      else v = cres!==null && a && a.m[m2] ? a.m[m2].fat*cres : medMes;
+      var l = (m2 < M || (m2===M && fechado)) ? (x ? x.lb : 0) : v*mg;
+      mj[m2] = {fat:v, lb:l}; fat += v; lb += l;
+    }
+    o.fatJ = fat; o.lbJ = lb; o.mj = mj;
+  });
+}
 function opMg(o){ var f = opV(o, 'fat'); return f > 0 ? opV(o, 'lb')/f*100 : null; }
 function opPerTxt(B){ return 'jan–'+OP_MES[B.Mf-1]; }
 function opDpp(a, b){ if(a===null || b===null) return ''; var d = a-b; return '<span class="'+(d>=0?'seta-up':'seta-dn')+'">'+(d>=0?'+':'')+d.toFixed(1).replace('.',',')+' p.p.</span>'; }
@@ -13901,7 +13925,7 @@ function vxOnePage(){
 function opAlternarAno(y){ var j = OP.anos.indexOf(y); if(j===-1) OP.anos.push(y); else OP.anos.splice(j, 1); vxOnePage(); }
 function opDesenhar(B){
   var Y = B.Y, A = B.ano, a0 = A[Y], a1 = A[Y-1], per = OP.modo==='per';
-  document.getElementById('opSub').innerHTML = (per ? 'Mesmo período de cada ano: <b>'+opPerTxt(B)+'</b>' : 'Ano inteiro'+(B.fechado && B.M===12 ? '' : ' &middot; '+B.Yatu+' até '+String(B.dia).padStart(2,'0')+'/'+OP_MES[B.M-1])) +
+  document.getElementById('opSub').innerHTML = (per ? 'Mesmo período de cada ano: <b>'+opPerTxt(B)+'</b>' : OP.modo==='proj' ? 'Ano inteiro com <b>'+B.Yatu+' projetado</b> até dezembro (realizado até '+String(B.dia).padStart(2,'0')+'/'+OP_MES[B.Matu-1]+'; o resto pelo mesmo mês de '+(B.Yatu-1)+' × o crescimento do ano)' : 'Ano inteiro'+(B.fechado && B.M===12 ? '' : ' &middot; '+B.Yatu+' até '+String(B.dia).padStart(2,'0')+'/'+OP_MES[B.M-1])) +
     (B.livre ? ' &middot; histórico de '+B.anos[0]+' a '+B.Yatu : ' &middot; anos <b>'+B.vis.join(', ')+'</b> (referência '+Y+')')+(OP.canais.length ? ' &middot; <b>'+OP_CANAIS.filter(function(c){ return OP.canais.indexOf(c[0])!==-1; }).map(function(c){ return c[1]; }).join(' + ')+'</b>' : ' &middot; todos os canais')+(OP.lojas.length ? ' &middot; lojas: <b>'+OP.lojas.map(escapeHtml).join(', ')+'</b>' : '')+(state.regiao.length || state.canal.length ? ' &middot; com os filtros de loja e canal' : '');
   document.getElementById('opAnos').innerHTML = B.anos.map(function(y){ var on = OP.anos.indexOf(y)!==-1;
     return '<button type="button" data-opa="'+y+'" aria-pressed="'+on+'">'+y+'</button>'; }).join('');
@@ -13910,7 +13934,7 @@ function opDesenhar(B){
   Array.prototype.forEach.call(document.querySelectorAll('#opModo [data-v]'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-v')===OP.modo)); });
   // KPIs
   var f0 = opV(a0,'fat'), f1 = opV(a1,'fat'), m0 = opMg(a0), m1 = opMg(a1);
-  var rotPer = per ? opPerTxt(B) : 'ano';
+  var rotPer = per ? opPerTxt(B) : (OP.modo==='proj' && Y===B.Yatu ? 'ano projetado' : 'ano');
   var mm0 = a0 && a0.m[B.M] ? a0.m[B.M].fat : 0, mm1 = a1 && a1.m[B.M] ? a1.m[B.M].fat : 0, prop = B.fechado ? 1 : B.dia/opDiasMes(Y, B.M);
   var fechados = B.anos.filter(function(y){ return y < B.Yatu && y <= Y; }), cagr = null;
   if(fechados.length >= 2){ var p0 = A[fechados[0]], p1 = A[fechados[fechados.length-1]]; if(p0 && p1 && p0.fat > 0) cagr = (Math.pow(p1.fat/p0.fat, 1/(fechados.length-1)) - 1)*100; }
@@ -13943,7 +13967,7 @@ function opGraficos(B){
       cx.fillStyle = cor; cx.fillText(t, bar.x, bar.y-5);
     });
     cx.restore(); }};
-  var rot = anos.map(function(y){ return y===B.Yatu && !per && !(B.fechAtu && B.Matu===12) ? y+'*' : String(y); });
+  var rot = anos.map(function(y){ return y===B.Yatu && !per && !(B.fechAtu && B.Matu===12) ? (OP.modo==='proj' ? y+' (proj.)' : y+'*') : String(y); });
   var fat = anos.map(function(y){ return opV(A[y], 'fat'); }), mg = anos.map(function(y){ var m = opMg(A[y]); return m===null ? null : Math.round(m*10)/10; });
   var cores = anos.map(function(y){ return y===Y ? ouro : neu; });
   var clique = {onClick:function(_, els){ if(!els.length) return; opAlternarAno(anos[els[0].index]); },
@@ -13968,6 +13992,12 @@ function opGraficos(B){
       borderColor: atual ? ouro : (ant ? neu : neu+'aa'), backgroundColor: atual ? ouro : neu, borderWidth: atual ? 3 : 2,
       borderDash: atual || ant ? [] : (OP_TRACO[Math.min(Y-y, 5)] || [22, 14]), pointRadius: atual ? 3 : 0, pointHoverRadius:4, tension:.3, spanGaps:false};
   });
+  // projeção: os meses que faltam do ano atual em dourado tracejado, emendando no último mês realizado
+  if(OP.modo==='proj' && ult.indexOf(B.Yatu)!==-1 && A[B.Yatu] && A[B.Yatu].mj){
+    var oj = A[B.Yatu], m0 = B.fechAtu ? B.Matu : B.Matu - 1;
+    ds.push({label:B.Yatu+' projeção', data:OP_MES.map(function(_, i){ var m = i+1; return m < m0 || m0 < 1 && m < 1 ? null : (m===m0 ? (oj.m[m]||{}).fat||null : oj.mj[m].fat); }),
+      borderColor:ouro, backgroundColor:ouro, borderWidth:2, borderDash:[6, 5], pointRadius:2, pointHoverRadius:4, tension:.3, spanGaps:false});
+  }
   vxDestruir('opMes');
   VX.ch.opMes = new Chart(document.getElementById('opMes').getContext('2d'), {type:'line', data:{labels:OP_MES, datasets:ds},
     options:{responsive:true, maintainAspectRatio:false, animation:{duration:350}, interaction:{mode:'index', intersect:false},
@@ -14002,7 +14032,7 @@ function opTabGrupo(B){
       '<td class="mn num">'+seta(vxVarPct(r.f0, r.f1))+'</td><td class="mn num" style="color:'+(m0===null ? 'inherit' : vxMcT(m0))+'">'+(m0===null ? '—' : vxP(m0))+'</td>' +
       '<td class="mn num">'+p0.toFixed(1).replace('.',',')+'% <small>'+opDpp(r.f1 ? p0 : null, r.f1 ? p1 : null)+'</small></td>';
   }
-  var head = '<thead><tr><th>Canal / loja</th>'+anos.map(function(y){ return '<th class="num">'+y+(y===B.Yatu && OP.modo!=='per' && !(B.fechAtu && B.Matu===12) ? '*' : '')+'</th>'; }).join('') +
+  var head = '<thead><tr><th>Canal / loja</th>'+anos.map(function(y){ return '<th class="num">'+y+(y===B.Yatu && OP.modo!=='per' && !(B.fechAtu && B.Matu===12) ? (OP.modo==='proj' ? ' proj.' : '*') : '')+'</th>'; }).join('') +
     '<th class="num">Cresc. '+Y+' × '+(Y-1)+'</th><th class="num">Margem '+Y+'</th><th class="num">Part. '+Y+'</th></tr></thead>';
   var body = linhas(B.can).map(function(r){
     var ab = !!OP.abertos[r.k] || OP.canais.indexOf(r.k)!==-1, filt = OP.canais.indexOf(r.k)!==-1, lojas = linhas(B.cl[r.k] || {});
