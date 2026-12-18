@@ -740,6 +740,12 @@ def gravar_infobi(conn, dfs, regras, loja_info_atual, arq):
         out['qtd'] = v['qtd'].round().astype('int64')
         for col in ('fat', 'custo', 'lb'):
             out[col] = centavos(v[col])
+        # retenção (private.bi_reter_vendas): datas antes do limite não voltam para o banco
+        cur.execute("select (valor->>'inicio')::date from public.bi_config where chave = 'retencao'")
+        rt = cur.fetchone()
+        if rt and rt[0] and (out['dia'] < rt[0]).any():
+            log(f'retenção: {int((out["dia"] < rt[0]).sum())} linhas antes de {rt[0]} ficam fora do banco')
+            out = out[out['dia'] >= rt[0]]
         # incremental: só os dias que mudaram (os últimos JANELA_DIAS sempre); o resto do banco fica como está
         janela = int(regras.get('janela_dias') or JANELA_DIAS)
         dias, antigos = dias_para_regravar(cur, out, ini, fim, janela)
