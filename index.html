@@ -2102,6 +2102,28 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 #prLimpar{position:absolute; right:6px; width:22px; height:22px; border:0; border-radius:6px; background:transparent; color:var(--text-muted); font-size:18px; line-height:1; cursor:pointer;}
 #prLimpar:hover{color:var(--text); background:var(--surface);}
 .pr-panel{position:relative;}
+.po-bts{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
+.po-ctl{margin:4px 0 6px;} .po-ctl input[type=text]{padding:7px 9px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit;}
+.po-chk, .pp-chk{flex-direction:row!important; align-items:center; gap:6px!important;}
+.po-tbl input{width:78px; text-align:right; padding:3px 6px; border-radius:6px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit;}
+.po-tbl input.fix{border-color:var(--accent); font-weight:700;}
+.po-tbl .po-nome{max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.po-tbl tfoot td{border-top:2px solid var(--border-strong); padding-top:6px;}
+.po-rm{border:0; background:none; color:var(--text-muted); font-size:16px; cursor:pointer; padding:0 4px;} .po-rm:hover{color:var(--critical);}
+.po-obs{display:flex; flex-direction:column; gap:4px; margin-top:10px; font-size:12px; color:var(--text-2);} .po-obs textarea, .pp-cfg textarea, .pp-ec textarea{padding:7px 9px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; resize:vertical;}
+.pp-wrap{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:18px; align-items:start;}
+.pp-cfg{display:flex; flex-wrap:wrap; gap:10px; font-size:12px; margin-bottom:10px;} .pp-cfg label, .pp-ec label{display:flex; flex-direction:column; gap:4px; color:var(--text-2); font-size:12px;}
+.pp-cfg .pp-w, .pp-ec .pp-w{flex:1 1 100%;}
+.pp-cfg input[type=text], .pp-ec input[type=text]{padding:6px 8px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit;}
+.pp-cfg input[type=color]{width:54px; height:32px; padding:0; border:1px solid var(--border-strong); border-radius:7px; background:none;}
+.pp-add{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:6px 0;} .pp-add input[type=text]{padding:7px 9px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; width:170px;}
+.pp-eb{border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:8px;}
+.pp-eh{display:flex; align-items:center; gap:6px; font-size:12.5px;} .pp-eh b{color:var(--text-muted);}
+.pp-ebts{margin-left:auto; display:flex; gap:2px;} .pp-ebts button{border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); border-radius:6px; width:26px; height:24px; cursor:pointer;}
+.pp-ec{display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin-top:6px;} .pp-ec input[data-pp-k="de"], .pp-ec input[data-pp-k="por"]{width:90px;} .pp-ec input[data-pp-k="nome"]{width:220px;}
+.pp-ec .tbtn{height:30px; font-size:11.5px;} .pp-mg{font-size:11.5px; color:var(--text-muted); padding-bottom:7px;}
+.pp-prev{position:sticky; top:12px; border:1px solid var(--border); border-radius:10px; padding:2px; background:var(--surface-2); overflow:hidden;}
+@media (max-width:900px){ .pp-wrap{grid-template-columns:minmax(0,1fr);} .pp-prev{position:static;} }
 .pr-foto{float:right; margin:0 0 8px 18px; width:240px; height:120px; display:flex; align-items:center; justify-content:center; gap:10px; border:1px solid var(--border); border-radius:10px; background:#fff; overflow:hidden; text-decoration:none;}
 .pr-foto img{max-width:100%; max-height:100%; object-fit:contain;}
 .pr-foto.vazio{background:var(--surface-2); color:var(--text-muted); font-size:11.5px; padding:0 12px; text-align:center;}
@@ -3851,7 +3873,8 @@ body.cx-on{overflow:hidden;}
 
       <!-- ============ PREÇOS ============ -->
       <section class="view-panel" data-view-panel="precos" style="display:none;">
-        <div class="pl-guias ec-guias" id="prGuias" role="tablist" hidden><button type="button" class="on" data-pg="simulador" role="tab" aria-selected="true">Preços (tributação atual)</button><button type="button" data-pg="reforma" role="tab" aria-selected="false">Preços 2.0 (reforma tributária)</button></div>
+        <div class="pl-guias ec-guias" id="prGuias" role="tablist" hidden><button type="button" class="on" data-pg="simulador" role="tab" aria-selected="true">Preços (tributação atual)</button><button type="button" data-pg="reforma" role="tab" aria-selected="false">Preços 2.0 (reforma tributária)</button><button type="button" data-pg="promo" role="tab" aria-selected="false">Promoções</button></div>
+        <div id="prSimView">
         <div class="panel pr-panel">
           <a class="pr-foto" id="prFoto" target="_blank" rel="noopener" hidden></a>
           <div class="panel-head">
@@ -3869,8 +3892,26 @@ body.cx-on{overflow:hidden;}
             <label id="prOrcLojaL" hidden>Loja<select class="fsel" id="prOrcLoja"></select></label>
             <div class="pr-modo" id="prOrcModo" role="tablist" hidden><button type="button" class="on" data-om="preco" role="tab" aria-selected="true">Informar preço</button><button type="button" data-om="margem" role="tab" aria-selected="false">Informar margem</button><button type="button" data-om="desc" role="tab" aria-selected="false">Desconto s/ tabela</button></div>
             <label id="prOrcValL" hidden><span id="prOrcValT">Preço de venda (R$)</span><input type="text" inputmode="decimal" id="prOrcVal" placeholder="0,00" autocomplete="off"></label>
+            <button type="button" class="tbtn primary" id="prAddOrc" hidden title="Leva este produto, com o custo e a margem/preço simulados, para o orçamento de vários itens">+ Orçamento</button>
           </div>
           <div id="prRes"><p class="note-muted">Digite o código ou o nome de um produto para começar.</p></div>
+        </div>
+        <div class="panel" style="margin-top:16px;" id="poPanel">
+          <div class="panel-head">
+            <div><h2>Orçamento de vários itens</h2><div class="psub" id="poSub"></div></div>
+            <div class="po-bts"><button type="button" class="tbtn" id="poImp" title="Planilha com o código da peça na coluna A e a margem desejada na B (quantidade na C, opcional)">Importar planilha</button><button type="button" class="tbtn" id="poMod">Modelo</button><button type="button" class="tbtn" id="poXls">Excel</button><button type="button" class="tbtn" id="poPdf">PDF</button><button type="button" class="tbtn" id="poLimpar">Limpar</button><input type="file" id="poArq" accept=".xlsx,.xls,.xlsm,.csv" hidden></div>
+          </div>
+          <form class="pr-ctl po-ctl" id="poAddForm" autocomplete="off">
+            <label>Adicionar código<input type="text" id="poAddPn" list="poAddL" placeholder="Código da peça"><datalist id="poAddL"></datalist></label>
+            <label>Margem %<input type="text" inputmode="decimal" id="poAddM" placeholder="30" style="width:80px"></label>
+            <button type="submit" class="tbtn primary">Adicionar</button><button type="button" class="tbtn" id="poMAll" title="Aplica a margem do campo ao lado em todos os itens">Margem em todos</button>
+            <label>Custo<select class="fsel" id="poCusto"><option value="maior">Maior custo</option><option value="medio">Custo médio</option><option value="menor">Menor custo</option></select></label>
+            <label>Cliente<input type="text" id="poCli" maxlength="80" placeholder="Opcional (sai no PDF)"></label>
+            <label class="po-chk"><input type="checkbox" id="poPdfInt"> Custo e margem no PDF</label>
+          </form>
+          <div class="note-muted" id="poMsg" style="font-size:12px;min-height:16px"></div>
+          <div class="cc-scroll"><table class="cc-tbl po-tbl" id="poTbl"></table></div>
+          <label class="po-obs">Observação do orçamento (sai no PDF)<textarea id="poObs" rows="2" maxlength="600" placeholder="Ex.: validade de 5 dias, frete, condição de pagamento"></textarea></label>
         </div>
         <div class="panel" style="margin-top:16px;">
           <div class="panel-head">
@@ -3885,6 +3926,32 @@ body.cx-on{overflow:hidden;}
           </div>
           <div id="prSimRes"></div>
           <div class="cc-scroll"><table class="cc-tbl pr-tbl" id="prSimTbl"></table></div>
+        </div>
+        </div>
+        <div id="ppView" hidden>
+          <div class="panel">
+            <div class="panel-head"><div><h2>Promoções: monte o folder</h2><div class="psub">Cada produto vira um bloco com foto da loja virtual, preço de e por. Some faixas, textos e imagens, mude a ordem e gere o PDF. A margem de cada oferta aparece só aqui no editor (tributação atual, maior custo).</div></div>
+              <div class="po-bts"><button type="button" class="tbtn primary" id="ppPdf">Gerar PDF</button><button type="button" class="tbtn" id="ppLimpar">Começar de novo</button></div></div>
+            <div class="pp-wrap">
+              <div class="pp-ed">
+                <div class="pp-cfg" id="ppCfg">
+                  <label class="pp-w">Título<input type="text" data-pp="titulo" maxlength="60"></label>
+                  <label class="pp-w">Subtítulo<input type="text" data-pp="sub" maxlength="100"></label>
+                  <label>Formato<select class="fsel" data-pp="fmt"><option value="a4">A4 em pé</option><option value="quad">Quadrado (post)</option><option value="story">Story (9:16)</option></select></label>
+                  <label>Colunas<select class="fsel" data-pp="cols"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+                  <label>Cor principal<input type="color" data-pp="cor"></label>
+                  <label>Cor de destaque<input type="color" data-pp="cor2"></label>
+                  <label>Desconto padrão %<input type="text" inputmode="decimal" data-pp="desc" style="width:70px"></label>
+                  <label class="pp-w">Rodapé<textarea rows="2" data-pp="rod" maxlength="300" placeholder="Endereços, telefone, WhatsApp, condições"></textarea></label>
+                </div>
+                <form class="pp-add" id="ppAddForm" autocomplete="off"><input type="text" id="ppAddPn" list="ppAddL" placeholder="Código da peça"><datalist id="ppAddL"></datalist><button type="submit" class="tbtn primary">+ Produto</button>
+                  <button type="button" class="tbtn" id="ppAddFaixa">+ Faixa</button><button type="button" class="tbtn" id="ppAddTxt">+ Texto</button><button type="button" class="tbtn" id="ppAddImg">+ Imagem</button><input type="file" id="ppArq" accept="image/*" hidden></form>
+                <div class="note-muted" id="ppMsg" style="font-size:12px;min-height:16px"></div>
+                <div id="ppBlocos"></div>
+              </div>
+              <div class="pp-prev" id="ppPrev"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -5258,7 +5325,7 @@ function prRefTela(){
   if(!sel.options.length) Object.keys(PR_REF_ANOS).forEach(function(y){ sel.add(new Option(y==='2026' ? '2026 (teste)' : y, y)); });
   sel.value = String(PR.ref.ano);
   ctl.querySelectorAll('input[data-ref]').forEach(function(inp){ var k = inp.getAttribute('data-ref'); inp.value = prFmt(prRefVal(k), k==='icmsf' || k==='red' || k==='cvar' ? 0 : 2); inp.disabled = !!PR_REF_ANOS[PR.ref.ano].teste; });
-  document.querySelectorAll('#prGuias [data-pg]').forEach(function(b){ var o = (b.getAttribute('data-pg')==='reforma')===on; b.classList.toggle('on', o); b.setAttribute('aria-selected', String(o)); });
+  document.querySelectorAll('#prGuias [data-pg]').forEach(function(b){ var o = b.getAttribute('data-pg')===(PR.aba==='promo' ? 'promo' : (on ? 'reforma' : 'simulador')); b.classList.toggle('on', o); b.setAttribute('aria-selected', String(o)); });
   var h = document.querySelector('.pr-panel .panel-head h2'), ps = document.querySelector('.pr-panel .panel-head .psub');
   if(h) h.textContent = on ? 'Simulador de preço · reforma tributária (CBS e IBS)' : 'Simulador de preço de venda';
   if(ps) ps.textContent = on ? 'Mesmo simulador, com os impostos do ano escolhido da transição: CBS e IBS por fora (sobre o valor sem ICMS), sem PIS/COFINS a partir de 2027 e ICMS caindo de 2029 a 2032. As alíquotas vêm preenchidas e podem ser alteradas.'
@@ -5374,9 +5441,11 @@ function renderPrecos(){
       prPadrao(); prCalcular();
     });
     document.getElementById('prGuias').addEventListener('click', function(e){
-      var b = e.target.closest('[data-pg]'); if(!b) return; var on = b.getAttribute('data-pg')==='reforma'; if(on===PR.ref.on) return;
-      PR.ref.on = on; try{ localStorage.setItem('nc_pr_aba', on ? 'reforma' : 'simulador'); }catch(x){}
-      prRefTela(); prCalcular();
+      var b = e.target.closest('[data-pg]'); if(!b) return; var pg = b.getAttribute('data-pg');
+      if(pg===PR.aba || (!PR.aba && pg===(PR.ref.on ? 'reforma' : 'simulador'))) return;
+      try{ localStorage.setItem('nc_pr_aba', pg); }catch(x){}
+      if(pg==='promo'){ prAba('promo'); return; }
+      PR.ref.on = pg==='reforma'; prAba(pg); prRefTela(); prCalcular(); poTabela();
     });
     document.getElementById('prRefAno').addEventListener('change', function(e){ PR.ref.ano = +e.target.value; PR.ref.cbs = PR.ref.ibs = PR.ref.icmsf = null; prRefTela(); prCalcular(); });
     document.getElementById('prRefCtl').addEventListener('input', function(e){ var k = e.target.getAttribute('data-ref'); if(k){ var v = prNumBR(e.target.value); PR.ref[k] = v==null ? null : (k==='cvar' ? Math.max(-90, Math.min(100, v)) : Math.max(0, k==='icmsf' || k==='red' ? Math.min(100, v) : v)); prCalcular(true); } });
@@ -5587,6 +5656,7 @@ function prCalcular(digitando){
   res.innerHTML = h;
   prCopiaLigar(res);
   prTabela(c);
+  prAddBt();
 }
 // Preços 2.0: o que muda em relação à tributação atual (mesmo custo)
 function prRefCards(c, preco, mg){
@@ -5626,11 +5696,13 @@ function prModoTela(){
   var sSim = subOk('precos', 'simulador'), sRef = subOk('precos', 'reforma');
   var g = document.getElementById('prGuias');
   if(g){
-    g.hidden = o || !(sSim && sRef);
+    g.hidden = o;
     g.querySelector('[data-pg="simulador"]').hidden = !sSim; g.querySelector('[data-pg="reforma"]').hidden = !sRef;
-    if(!PR.refIni){ PR.refIni = true; var k = null; try{ k = localStorage.getItem('nc_pr_aba'); }catch(x){} PR.ref.on = sRef && (k==='reforma' || !sSim); }
+    if(!PR.refIni){ PR.refIni = true; var k = null; try{ k = localStorage.getItem('nc_pr_aba'); }catch(x){} PR.ref.on = sRef && (k==='reforma' || !sSim); PR.aba = k==='promo' ? 'promo' : (PR.ref.on ? 'reforma' : 'simulador'); }
     if(o) PR.ref.on = false; else if(!sSim) PR.ref.on = true; else if(!sRef) PR.ref.on = false;
   }
+  if(o){ PR.aba = 'simulador'; document.getElementById('prSimView').hidden = false; document.getElementById('ppView').hidden = true; document.getElementById('poPanel').hidden = true; }
+  else { document.getElementById('poPanel').hidden = false; if(PR.aba!=='promo') PR.aba = PR.ref.on ? 'reforma' : 'simulador'; prAba(PR.aba); }
   prRefTela();
   ['prCusto', 'prImp'].forEach(function(id){ var l = document.getElementById(id).closest('label'); if(l) l.hidden = o; });
   ['prModo', 'prValLbl'].forEach(function(id){ document.getElementById(id).hidden = o; });
@@ -5719,6 +5791,398 @@ function prOrcMargem(digitando){
     }).catch(function(er){ if(meu!==PR_MG.n) return;
       mostra(null, /bi_preco_orc|schema cache|does not exist|Could not find/i.test(String(er && (er.message||er))) ? 'falta rodar o SQL do orçamento' : 'não foi possível calcular'); });
   }, digitando ? 1000 : 0);
+}
+
+/* ===== Preços: orçamento de vários itens (tributação atual ou reforma, conforme a guia) ===== */
+var PO = {itens:[], custo:'maior', cliente:'', obs:'', pdfInt:false, lig:false, ini:false, carregando:0};
+function poGuardar(){
+  try{ localStorage.setItem('nc_pr_orc', JSON.stringify({custo:PO.custo, cliente:PO.cliente, obs:PO.obs, pdfInt:PO.pdfInt,
+    itens:PO.itens.map(function(i){ return {pid:i.pid, pn:i.pn, nome:i.nome, qtd:i.qtd, m:i.m, p:i.p, modo:i.modo}; })})); }catch(e){}
+}
+function poLer(){
+  if(PO.ini) return; PO.ini = true;
+  try{ var s = JSON.parse(localStorage.getItem('nc_pr_orc')||'null'); if(s){ PO.custo = s.custo||'maior'; PO.cliente = s.cliente||''; PO.obs = s.obs||''; PO.pdfInt = !!s.pdfInt; PO.itens = (s.itens||[]).filter(function(i){ return i && i.pid; }); } }catch(e){}
+}
+// dados do produto (mesma consulta do simulador, com o mesmo cache de 30 min)
+function prDados(pid){
+  var pm = PR_PROD[pid];
+  var pq = pm && Date.now() - pm.em < 30*60*1000 ? Promise.resolve(pm.d) :
+    window.__NC_rpc('bi_preco_produto', {p_produto:+pid}).then(function(d){ if(d) PR_PROD[pid] = {d:d, em:Date.now()}; return d; });
+  return pq.then(function(d){
+    if(!d) return null;
+    var L = {}, tab = null; (d.lojas||[]).forEach(function(x){ var u = +x[2]||0, e = +x[1]||0, t = +x[3]||0; if(t > 0 && (tab===null || t > tab)) tab = t; if(u > 0 || e > 0 || t > 0) L[x[0]] = {u:u > 0 ? u : null, est:e, t:t > 0 ? t : null}; });
+    var al = d.impostos;
+    return {pid:+pid, pn:d.pn, nome:prNome({pn:d.pn, nome:d.nome}), L:L, tab:tab, tx:al ? {pis:+al[0]||0, cofins:+al[1]||0, icms:+al[2]||0, cod:d.clsf} : null, est:Object.keys(L).reduce(function(s, k){ return s + (L[k].est > 0 ? L[k].est : 0); }, 0)};
+  });
+}
+// cálculo com os impostos do item (troca por um instante os impostos do simulador)
+function poComTx(it, fn){ var s = {tx:PR.tx, imp:PR.imp, ded:PR.ded}; PR.tx = it.tx; PR.imp = 'auto'; PR.ded = 0; try{ return fn(); } finally { PR.tx = s.tx; PR.imp = s.imp; PR.ded = s.ded; } }
+function poCustoBase(it, tipo){
+  var L = it.L||{}, nomes = Object.keys(L).filter(function(n){ return L[n].u; }); if(!nomes.length) return null;
+  if(tipo==='medio'){ var q = 0, t = 0; nomes.forEach(function(n){ if(L[n].est > 0){ q += L[n].est; t += L[n].est*L[n].u; } });
+    if(q > 0) return t/q; var s = 0; nomes.forEach(function(n){ s += L[n].u; }); return s/nomes.length; }
+  var pick = nomes.filter(function(n){ return L[n].est > 0; }); if(!pick.length) pick = nomes;
+  pick.sort(function(a, b){ return tipo==='menor' ? L[a].u - L[b].u : L[b].u - L[a].u; });
+  return L[pick[0]].u;
+}
+function poCalc(it){
+  var c0 = poCustoBase(it, PO.custo), c = c0 ? prRefCusto(c0) : null, r = {c:c, carga:null, p:null, m:null, lucro:null};
+  if(!it.L) return r;
+  poComTx(it, function(){
+    r.carga = prCarga();
+    if(it.modo==='p'){ r.p = it.p; r.m = c ? prMargem(c, it.p) : null; }
+    else { r.m = it.m; r.p = c ? prPreco(c, it.m) : null; }
+  });
+  if(r.p && c) r.lucro = (r.p - r.p*r.carga - c) * (it.qtd||0);
+  return r;
+}
+function poAdicionar(d, extra){
+  if(!d) return false;
+  var ja = PO.itens.filter(function(i){ return i.pid===d.pid; })[0];
+  var it = ja || {pid:d.pid, qtd:1, modo:'m', m:30, p:null};
+  it.pn = d.pn; it.nome = d.nome; it.L = d.L; it.tab = d.tab; it.tx = d.tx; it.est = d.est;
+  if(extra){ if(extra.m!=null){ it.modo = 'm'; it.m = extra.m; } if(extra.p!=null){ it.modo = 'p'; it.p = extra.p; } if(extra.qtd!=null) it.qtd = extra.qtd; }
+  if(!ja) PO.itens.push(it);
+  return !ja;
+}
+// completa os itens guardados (o navegador guarda só código, quantidade e margem/preço)
+function poCompletar(){
+  var faltam = PO.itens.filter(function(i){ return !i.L && !i.erro; }); if(!faltam.length) return;
+  PO.carregando += faltam.length; poTabela();
+  var fila = faltam.slice();
+  function prox(){ var it = fila.shift(); if(!it) return Promise.resolve();
+    return prDados(it.pid).then(function(d){ if(d){ it.L = d.L; it.tab = d.tab; it.tx = d.tx; it.est = d.est; it.pn = d.pn; it.nome = d.nome; } else it.erro = true; })
+      .catch(function(){ it.erro = true; }).then(function(){ PO.carregando--; return prox(); }); }
+  Promise.all([prox(), prox(), prox(), prox()]).then(poTabela);
+}
+function poAddAtual(){
+  if(!PR.est || !PR.pid) return;
+  var c0 = prCustoEscolhido(), c = c0 ? prRefCusto(c0.v) : null, ex = {};
+  if(PR.modo==='margem' && PR.val!=null) ex.m = PR.val;
+  else if(PR.modo==='preco' && PR.val > 0) ex.p = PR.val;
+  else if(PR.modo==='desc' && prPrecoDesc(PR.est.tab)) ex.p = prPrecoDesc(PR.est.tab);
+  var d = {pid:+PR.pid, pn:PR.info.pn, nome:prNome(PR.info), L:PR.est.lojas, tab:PR.est.tab, tx:PR.tx, est:Object.keys(PR.est.lojas).reduce(function(s, k){ return s + (PR.est.lojas[k].est > 0 ? PR.est.lojas[k].est : 0); }, 0)};
+  var novo = poAdicionar(d, ex); poGuardar(); poTabela();
+  toast(novo ? d.pn+' entrou no orçamento.' : d.pn+' já estava no orçamento: valores atualizados.');
+}
+function prAddBt(){ var b = document.getElementById('prAddOrc'); if(b) b.hidden = !!PR.orc || !PR.est || PR.aba==='promo'; }
+// procura o código exato; devolve o id do produto ou null
+function prAcharPn(pn){
+  pn = String(pn||'').trim().toUpperCase(); if(pn.length < 3) return Promise.resolve(null);
+  return window.__NC_rpc('bi_preco_busca', {termo:pn}).then(function(r){
+    var ex = (r||[]).filter(function(x){ return String(x[1]).toUpperCase()===pn; });
+    if(!ex.length){ var sp = pn.replace(/[\s.\-\/]/g, ''); ex = (r||[]).filter(function(x){ return String(x[1]).toUpperCase().replace(/[\s.\-\/]/g, '')===sp; }); }
+    return ex.length ? ex[0][0] : null;
+  });
+}
+function poTabela(){
+  var tb = document.getElementById('poTbl'); if(!tb) return;
+  var ref = PR.ref.on, sub = document.getElementById('poSub');
+  if(sub) sub.textContent = 'Preço pela margem (ou margem pelo preço) de cada item com os impostos da classificação fiscal dele · '+(ref ? 'reforma tributária, '+PR.ref.ano+(PR_REF_ANOS[PR.ref.ano].teste ? ' (teste)' : '') : 'tributação atual')+'. Edite quantidade, margem ou preço direto na tabela.';
+  var bts = ['poXls', 'poPdf', 'poLimpar']; bts.forEach(function(id){ var b = document.getElementById(id); if(b) b.disabled = !PO.itens.length; });
+  if(!PO.itens.length){ tb.innerHTML = '<tbody><tr><td class="note-muted" style="padding:14px">Nenhum item. Use "+ Orçamento" no simulador, digite um código acima ou importe uma planilha com código e margem.</td></tr></tbody>'; return; }
+  var tq = 0, tv = 0, tl = 0, semC = 0;
+  var linhas = PO.itens.map(function(it, ix){
+    if(!it.L) return '<tr><td class="mono">'+escapeHtml(it.pn||'')+'</td><td colspan="9" class="note-muted">'+(it.erro ? 'Produto não encontrado.' : 'Carregando…')+'</td><td><button type="button" class="po-rm" data-po-rm="'+ix+'" title="Tirar do orçamento">&times;</button></td></tr>';
+    var r = poCalc(it), tot = r.p ? r.p*(it.qtd||0) : null;
+    if(!r.c) semC++;
+    tq += it.qtd||0; if(tot){ tv += tot; tl += r.lucro||0; }
+    var corM = r.m==null ? '' : (r.m < 0 ? 'color:var(--critical)' : (r.m < 10 ? 'color:var(--warning, #d9a400)' : ''));
+    return '<tr><td class="mono">'+escapeHtml(it.pn)+'</td><td class="po-nome" title="'+escapeHtml(it.nome||'')+'">'+escapeHtml(it.nome||'')+'</td>'+
+      '<td class="num">'+(it.tab ? ccMoney(it.tab) : '—')+'</td><td class="num">'+(r.c ? ccMoney(r.c) : '<span class="note-muted">sem custo</span>')+'</td><td class="num">'+prPct(r.carga!=null ? r.carga*100 : null)+'</td>'+
+      '<td class="num"><input type="text" inputmode="decimal" data-po="qtd" data-ix="'+ix+'" value="'+prFmt(it.qtd, (it.qtd%1) ? 2 : 0)+'"></td>'+
+      '<td class="num"><input type="text" inputmode="decimal" data-po="m" data-ix="'+ix+'" value="'+(r.m==null ? '' : prFmt(r.m, 1))+'"'+(it.modo==='m' ? ' class="fix"' : '')+' style="'+corM+'"></td>'+
+      '<td class="num"><input type="text" inputmode="decimal" data-po="p" data-ix="'+ix+'" value="'+(r.p==null ? '' : prFmt(r.p, 2))+'"'+(it.modo==='p' ? ' class="fix"' : '')+'></td>'+
+      '<td class="num"><b>'+(tot ? ccMoney(tot) : '—')+'</b></td><td class="num"'+(r.lucro < 0 ? ' style="color:var(--critical)"' : '')+'>'+(r.lucro!=null ? ccMoney(r.lucro) : '—')+'</td>'+
+      '<td><button type="button" class="po-rm" data-po-rm="'+ix+'" title="Tirar do orçamento">&times;</button></td></tr>';
+  }).join('');
+  tb.innerHTML = '<thead><tr><th>Código</th><th>Descrição</th><th class="num">Tabela</th><th class="num">Custo</th><th class="num">Impostos</th><th class="num">Qtd</th><th class="num">Margem %</th><th class="num">Preço un.</th><th class="num">Total</th><th class="num">Lucro bruto</th><th></th></tr></thead><tbody>'+linhas+'</tbody>'+
+    '<tfoot><tr><td colspan="5"><b>'+PO.itens.length+' ite'+(PO.itens.length===1 ? 'm' : 'ns')+'</b>'+(PO.carregando > 0 ? ' · carregando '+PO.carregando+'…' : '')+(semC ? ' · '+semC+' sem custo' : '')+'</td><td class="num"><b>'+prFmt(tq, tq%1 ? 2 : 0)+'</b></td><td class="num"><b>'+(tv > 0 ? prPct(tl/tv*100) : '—')+'</b></td><td></td><td class="num"><b>'+ccMoney(tv)+'</b></td><td class="num"><b>'+ccMoney(tl)+'</b></td><td></td></tr></tfoot>';
+}
+function poLinhasExport(comInt){
+  return PO.itens.filter(function(it){ return it.L; }).map(function(it){
+    var r = poCalc(it), tot = r.p ? Math.round(r.p*(it.qtd||0)*100)/100 : null;
+    var l = [it.pn, it.nome, it.qtd, r.p, tot];
+    if(comInt) l = l.concat([it.tab, r.c ? Math.round(r.c*100)/100 : null, r.carga!=null ? Math.round(r.carga*10000)/100 : null, r.m, r.lucro!=null ? Math.round(r.lucro*100)/100 : null]);
+    return l;
+  });
+}
+function poRegimeTxt(){ return PR.ref.on ? 'Reforma tributária '+PR.ref.ano : 'Tributação atual'; }
+function poExcel(){
+  var dados = poLinhasExport(true), hoje = new Date();
+  var cab = ['Código', 'Descrição', 'Qtd', 'Preço un. (R$)', 'Total (R$)', 'Preço tabela (R$)', 'Custo un. (R$)', 'Impostos %', 'Margem %', 'Lucro bruto (R$)'];
+  var nome = 'Orçamento'+(PO.cliente ? ' - '+PO.cliente.replace(/[\\\/:*?"<>|]/g, '') : '')+' - '+poRegimeTxt()+' - '+isoDia(hoje);
+  carregarXlsx().then(function(X){ baixarPlanilha(X, nome, 'Orçamento', cab, dados, [14, 46, 8, 14, 14, 14, 14, 11, 10, 15]); })
+    .catch(function(){ baixarPlanilha(null, nome, 'Orçamento', cab, dados); });
+}
+function poModelo(){
+  var cab = ['Código', 'Margem %', 'Qtd'], dados = [['98553888', 30, 1], ['52109476', 25.5, 2]];
+  carregarXlsx().then(function(X){ baixarPlanilha(X, 'Modelo orçamento - código e margem', 'Itens', cab, dados, [16, 12, 8]); })
+    .catch(function(){ baixarPlanilha(null, 'Modelo orçamento - código e margem', 'Itens', cab, dados); });
+}
+function poPdf(){
+  var w = window.open('', '_blank');
+  if(!w){ toast('O navegador bloqueou a janela do PDF. Libere pop-ups para este site e tente de novo.'); return; }
+  var it = PO.pdfInt, L = poLinhasExport(it), tv = 0, tl = 0, hoje = new Date();
+  L.forEach(function(l){ tv += l[4]||0; if(it) tl += l[9]||0; });
+  var m = function(v){ return v==null ? '—' : ccMoney(v); };
+  var cab = '<tr><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Preço un.</th><th class="n">Total</th>'+(it ? '<th class="n">Custo</th><th class="n">Margem</th><th class="n">Lucro</th>' : '')+'</tr>';
+  var corpo = L.map(function(l){ return '<tr><td>'+escapeHtml(l[0])+'</td><td>'+escapeHtml(l[1]||'')+'</td><td class="n">'+prFmt(l[2], l[2]%1 ? 2 : 0)+'</td><td class="n">'+m(l[3])+'</td><td class="n"><b>'+m(l[4])+'</b></td>'+
+    (it ? '<td class="n">'+m(l[6])+'</td><td class="n">'+prPct(l[8])+'</td><td class="n">'+m(l[9])+'</td>' : '')+'</tr>'; }).join('');
+  var html = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento'+(PO.cliente ? ' - '+escapeHtml(PO.cliente) : '')+'</title><style>'+
+    '@page{size:A4;margin:12mm} *{box-sizing:border-box} body{font:12px/1.4 Arial,Helvetica,sans-serif;color:#1a1a1a;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+    '.cab{background:#0b2a4a;color:#fff;padding:14px 18px;border-radius:8px;display:flex;justify-content:space-between;align-items:center} .cab img{height:34px} .cab h1{font-size:20px;margin:0}'+
+    '.info{display:flex;gap:24px;flex-wrap:wrap;margin:12px 2px;color:#444} .info b{color:#111}'+
+    'table{width:100%;border-collapse:collapse;margin-top:6px} th{background:#eef2f7;text-align:left;padding:6px 8px;font-size:11px;text-transform:uppercase;color:#445} td{padding:5px 8px;border-bottom:1px solid #e3e7ee} .n{text-align:right;white-space:nowrap}'+
+    'tfoot td{border-top:2px solid #0b2a4a;font-weight:700;font-size:13px} .obs{margin-top:14px;padding:10px;border:1px solid #e3e7ee;border-radius:6px;white-space:pre-wrap} .pe{margin-top:18px;color:#777;font-size:10px}'+
+    '</style></head><body><div class="cab"><img alt="Nova" src="'+LOGO_PDF+'"><h1>Orçamento</h1></div>'+
+    '<div class="info"><span>Data: <b>'+hoje.toLocaleDateString('pt-BR')+'</b></span>'+(PO.cliente ? '<span>Cliente: <b>'+escapeHtml(PO.cliente)+'</b></span>' : '')+'<span>Itens: <b>'+L.length+'</b></span>'+(it ? '<span>'+escapeHtml(poRegimeTxt())+'</span>' : '')+'</div>'+
+    '<table><thead>'+cab+'</thead><tbody>'+corpo+'</tbody><tfoot><tr><td colspan="4">Total</td><td class="n">'+m(tv)+'</td>'+(it ? '<td></td><td class="n">'+(tv > 0 ? prPct(tl/tv*100) : '—')+'</td><td class="n">'+m(tl)+'</td>' : '')+'</tr></tfoot></table>'+
+    (PO.obs ? '<div class="obs">'+escapeHtml(PO.obs)+'</div>' : '')+
+    '<div class="pe">Preços sujeitos à disponibilidade de estoque. Gerado em '+hoje.toLocaleString('pt-BR')+'.</div></body></html>';
+  w.document.open(); w.document.write(html); w.document.close();
+  setTimeout(function(){ try{ w.focus(); w.print(); }catch(e){} }, 500);
+}
+// planilha com código e margem (e quantidade, opcional)
+function poImportar(arq){
+  var msg = document.getElementById('poMsg');
+  msg.textContent = 'Lendo a planilha…';
+  carregarXlsx().then(function(X){ return arq.arrayBuffer().then(function(buf){ return X.read(buf, {type:'array'}); }).then(function(wb){ return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:true, defval:''}); }); })
+  .then(function(rows){
+    var cC = 0, cM = 1, cQ = -1, ini = 0;
+    for(var r = 0; r < Math.min(rows.length, 5); r++){
+      var h = rows[r].map(function(v){ return String(v).toLowerCase(); }), ac = -1, am = -1, aq = -1;
+      h.forEach(function(v, i){ if(ac < 0 && /c[oó]d|pe[çc]a|part|^pn|sku|refer/.test(v)) ac = i; else if(am < 0 && /margem|mg|%/.test(v)) am = i; else if(aq < 0 && /^qt|quant/.test(v)) aq = i; });
+      if(ac >= 0){ cC = ac; if(am >= 0) cM = am; cQ = aq; ini = r+1; break; }
+    }
+    var itens = [];
+    rows.slice(ini).forEach(function(l){
+      var pn = String(l[cC]==null ? '' : l[cC]).trim(); if(!pn) return;
+      var mv = l[cM], mg = typeof mv==='number' ? mv : prNumBR(mv); if(typeof mv==='number' && mv > 0 && mv < 1) mg = mv*100;
+      var q = cQ >= 0 ? (typeof l[cQ]==='number' ? l[cQ] : prNumBR(l[cQ])) : null;
+      itens.push({pn:pn.toUpperCase(), m:mg, qtd:q > 0 ? q : null});
+    });
+    if(!itens.length){ msg.textContent = 'Não achei códigos na planilha. Use a coluna A para o código e a B para a margem (ou baixe o modelo).'; return; }
+    if(itens.length > 500){ msg.textContent = 'A planilha tem '+itens.length+' linhas; entram as primeiras 500.'; itens = itens.slice(0, 500); }
+    var fila = itens.slice(), ok = 0, nao = [], feitos = 0;
+    function prox(){ var x = fila.shift(); if(!x) return Promise.resolve();
+      return prAcharPn(x.pn).then(function(pid){ if(!pid){ nao.push(x.pn); return; } return prDados(pid).then(function(d){ if(d){ poAdicionar(d, {m:x.m, qtd:x.qtd}); ok++; } else nao.push(x.pn); }); })
+        .catch(function(){ nao.push(x.pn); }).then(function(){ feitos++; if(feitos%10===0){ msg.textContent = 'Importando… '+feitos+' de '+itens.length; poTabela(); } return prox(); }); }
+    Promise.all([prox(), prox(), prox(), prox()]).then(function(){
+      poGuardar(); poTabela();
+      msg.textContent = ok+' ite'+(ok===1 ? 'm entrou' : 'ns entraram')+' no orçamento'+(nao.length ? '. Não encontrados ('+nao.length+'): '+nao.slice(0, 15).join(', ')+(nao.length > 15 ? '…' : '') : '.');
+    });
+  }).catch(function(){ msg.textContent = 'Não foi possível ler o arquivo. Use .xlsx ou .csv com o código na coluna A e a margem na B.'; });
+}
+function poRender(){
+  poLer();
+  if(!PO.lig){
+    PO.lig = true;
+    var cs = document.getElementById('poCusto'); cs.value = PO.custo;
+    cs.addEventListener('change', function(){ PO.custo = cs.value; poGuardar(); poTabela(); });
+    var cli = document.getElementById('poCli'); cli.value = PO.cliente; cli.addEventListener('input', function(){ PO.cliente = cli.value; poGuardar(); });
+    var ob = document.getElementById('poObs'); ob.value = PO.obs; ob.addEventListener('input', function(){ PO.obs = ob.value; poGuardar(); });
+    var pi = document.getElementById('poPdfInt'); pi.checked = PO.pdfInt; pi.addEventListener('change', function(){ PO.pdfInt = pi.checked; poGuardar(); });
+    document.getElementById('prAddOrc').addEventListener('click', poAddAtual);
+    document.getElementById('poAddForm').addEventListener('submit', function(e){
+      e.preventDefault(); var inp = document.getElementById('poAddPn'), t = inp.value.trim(), msg = document.getElementById('poMsg'); if(!t) return;
+      var pid = PR_SUG[t]; msg.textContent = 'Procurando '+t+'…';
+      (pid ? Promise.resolve(pid) : prAcharPn(t)).then(function(id){ if(!id){ msg.textContent = 'Código '+t+' não encontrado.'; return; }
+        return prDados(id).then(function(d){ var mg = prNumBR(document.getElementById('poAddM').value); poAdicionar(d, mg!=null ? {m:mg} : null); poGuardar(); poTabela(); msg.textContent = d.pn+' entrou no orçamento.'; inp.value = ''; inp.focus(); }); })
+        .catch(function(er){ msg.textContent = 'Não foi possível buscar: '+String(er && (er.message||er)).slice(0, 100); });
+    });
+    document.getElementById('poAddPn').addEventListener('input', function(e){ var t = e.target.value.trim(); if(t.length < 3) return; clearTimeout(PO.sugT);
+      PO.sugT = setTimeout(function(){ window.__NC_rpc('bi_preco_busca', {termo:t}).then(function(r){ var dl = document.getElementById('poAddL'); dl.innerHTML = (r||[]).slice(0, 30).map(function(x){ return '<option value="'+escapeHtml(String(x[1]))+'">'+escapeHtml(String(x[2]||'').slice(0, 70))+'</option>'; }).join(''); }).catch(function(){}); }, 450); });
+    document.getElementById('poMAll').addEventListener('click', function(){ var mg = prNumBR(document.getElementById('poAddM').value); if(mg==null){ toast('Digite a margem no campo "Margem %".'); return; } PO.itens.forEach(function(i){ i.modo = 'm'; i.m = mg; }); poGuardar(); poTabela(); });
+    document.getElementById('poImp').addEventListener('click', function(){ document.getElementById('poArq').click(); });
+    document.getElementById('poArq').addEventListener('change', function(e){ var f = e.target.files && e.target.files[0]; if(f) poImportar(f); e.target.value = ''; });
+    document.getElementById('poMod').addEventListener('click', poModelo);
+    document.getElementById('poXls').addEventListener('click', poExcel);
+    document.getElementById('poPdf').addEventListener('click', poPdf);
+    document.getElementById('poLimpar').addEventListener('click', function(e){ var b = e.currentTarget;
+      if(!b.dataset.conf){ b.dataset.conf = '1'; b.textContent = 'Limpar tudo?'; setTimeout(function(){ delete b.dataset.conf; b.textContent = 'Limpar'; }, 3000); return; }
+      delete b.dataset.conf; b.textContent = 'Limpar'; PO.itens = []; poGuardar(); poTabela(); });
+    var tb = document.getElementById('poTbl');
+    tb.addEventListener('change', function(e){
+      var i = e.target.closest('input[data-po]'); if(!i) return; var it = PO.itens[+i.getAttribute('data-ix')]; if(!it) return;
+      var k = i.getAttribute('data-po'), v = prNumBR(i.value);
+      if(k==='qtd'){ it.qtd = v > 0 ? v : 1; } else if(k==='m'){ if(v!=null){ it.modo = 'm'; it.m = v; } } else if(v > 0){ it.modo = 'p'; it.p = Math.round(v*100)/100; }
+      poGuardar(); poTabela();
+    });
+    tb.addEventListener('keydown', function(e){ if(e.key==='Enter' && e.target.matches('input[data-po]')){ e.preventDefault(); e.target.blur(); } });
+    tb.addEventListener('focusin', function(e){ if(e.target.matches('input[data-po]')) e.target.select(); });
+    tb.addEventListener('click', function(e){ var b = e.target.closest('[data-po-rm]'); if(!b) return; PO.itens.splice(+b.getAttribute('data-po-rm'), 1); poGuardar(); poTabela(); });
+  }
+  poCompletar(); poTabela(); prAddBt();
+}
+
+/* ===== Preços: promoções (folder montado em blocos) ===== */
+var PP_FMT = {a4:{t:'A4 em pé', w:210, h:297}, quad:{t:'Quadrado (post)', w:210, h:210}, story:{t:'Story (9:16)', w:108, h:192}};
+var PP = {titulo:'Ofertas da semana', sub:'Válido enquanto durar o estoque', rod:'', cor:'#0b2a4a', cor2:'#f5b800', cols:3, fmt:'a4', desc:10, blocos:[], lig:false, ini:false, sel:null};
+function ppGuardar(){
+  var s = {titulo:PP.titulo, sub:PP.sub, rod:PP.rod, cor:PP.cor, cor2:PP.cor2, cols:PP.cols, fmt:PP.fmt, desc:PP.desc, blocos:PP.blocos.map(function(b){ var o = {}; Object.keys(b).forEach(function(k){ if(k!=='L' && k!=='tx' && k!=='carregando') o[k] = b[k]; }); return o; })};
+  try{ localStorage.setItem('nc_pr_promo', JSON.stringify(s)); }catch(e){ toast('O navegador não tem espaço para guardar tudo (imagens grandes). O folder segue na tela até fechar a página.'); }
+}
+function ppLer(){ if(PP.ini) return; PP.ini = true; try{ var s = JSON.parse(localStorage.getItem('nc_pr_promo')||'null'); if(s) Object.keys(s).forEach(function(k){ PP[k] = s[k]; }); }catch(e){} }
+// foto do produto na loja virtual (a mesma consulta do simulador)
+function prFotoUrl(pn){
+  return new Promise(function(ok){
+    if(PR_FOTO.memo[pn]){ var m = PR_FOTO.memo[pn]; ok(m.status==='ok' ? m.foto : null); return; }
+    var tent = 0;
+    (function perguntar(){ window.__NC_rpc('bi_foto_loja', {p_pn:pn}).then(function(r){ r = r || {};
+      if(r.status==='pendente' && ++tent < 6){ setTimeout(perguntar, 1500); return; }
+      if(r.status==='ok' || r.status==='sem') PR_FOTO.memo[pn] = r; ok(r.status==='ok' ? r.foto : null);
+    }).catch(function(){ ok(null); }); })();
+  });
+}
+function ppMargem(b){
+  if(!b.L || !(b.por > 0)) return null;
+  var c = poCustoBase(b, 'maior'); if(!c) return null;
+  var sRef = PR.ref.on; PR.ref.on = false;
+  try{ return poComTx(b, function(){ return prMargem(c, b.por); }); } finally { PR.ref.on = sRef; }
+}
+function ppAddProduto(t){
+  var msg = document.getElementById('ppMsg'); t = String(t||'').trim(); if(!t) return;
+  msg.textContent = 'Procurando '+t+'…';
+  prAcharPn(t).then(function(id){
+    if(!id){ msg.textContent = 'Código '+t+' não encontrado.'; return; }
+    return prDados(id).then(function(d){
+      var por = d.tab ? Math.round(d.tab*(1 - (PP.desc||0)/100)*100)/100 : null;
+      if(!por){ var c = poCustoBase(d, 'maior'); if(c) por = poComTx(d, function(){ return prPreco(c, 30); }); }
+      var b = {t:'prod', pid:d.pid, pn:d.pn, nome:d.nome, de:d.tab, por:por, foto:null, L:d.L, tx:d.tx, est:d.est};
+      PP.blocos.push(b); PP.sel = PP.blocos.length-1; ppGuardar(); ppDesenhar();
+      msg.textContent = d.pn+' entrou no folder. Buscando a foto…';
+      prFotoUrl(d.pn).then(function(f){ b.foto = f; ppGuardar(); ppDesenhar(); msg.textContent = f ? '' : d.pn+': sem foto na loja virtual (use "Trocar foto" no bloco).'; });
+    });
+  }).catch(function(er){ msg.textContent = 'Não foi possível buscar: '+String(er && (er.message||er)).slice(0, 100); });
+}
+// imagem do computador vira um JPEG menor (cabe no navegador e no PDF)
+function ppImagem(arq, cb){
+  var fr = new FileReader();
+  fr.onload = function(){ var im = new Image(); im.onload = function(){
+    var mx = 900, k = Math.min(1, mx/Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width*k); cv.height = Math.round(im.height*k);
+    var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
+    cb(cv.toDataURL('image/jpeg', 0.82)); }; im.src = fr.result; };
+  fr.readAsDataURL(arq);
+}
+function ppMoeda(v){ if(!(v > 0)) return ''; var s = v.toFixed(2).split('.'); return '<span class="pp-rs">R$</span>'+Number(s[0]).toLocaleString('pt-BR')+'<span class="pp-cent">,'+s[1]+'</span>'; }
+function ppFolhaHtml(){
+  var F = PP_FMT[PP.fmt] || PP_FMT.a4, cols = Math.max(1, Math.min(5, +PP.cols||3));
+  var blocos = PP.blocos.map(function(b){
+    if(b.t==='prod'){
+      var off = b.de > 0 && b.por > 0 && b.por < b.de ? Math.round((1 - b.por/b.de)*100) : 0;
+      return '<div class="pp-b pp-prod">'+(off >= 1 ? '<span class="pp-selo">-'+off+'%</span>' : (b.selo ? '<span class="pp-selo">'+escapeHtml(b.selo)+'</span>' : ''))+
+        '<div class="pp-img">'+(b.foto ? '<img alt="" src="'+escapeHtml(b.foto)+'">' : '<span>'+escapeHtml(b.pn)+'</span>')+'</div>'+
+        '<div class="pp-nm">'+escapeHtml(b.nome||'')+'</div><div class="pp-pn">Cód. '+escapeHtml(b.pn)+'</div>'+
+        (off >= 1 ? '<div class="pp-de">de <s>'+ccMoney(b.de)+'</s> por</div>' : '')+'<div class="pp-por">'+ppMoeda(b.por)+'</div></div>';
+    }
+    if(b.t==='texto') return '<div class="pp-b pp-txt'+(b.larg ? ' pp-full' : '')+'">'+escapeHtml(b.txt||'').replace(/\n/g, '<br>')+'</div>';
+    if(b.t==='faixa') return '<div class="pp-b pp-faixa pp-full">'+escapeHtml(b.txt||'')+'</div>';
+    if(b.t==='img') return '<div class="pp-b pp-im'+(b.larg ? ' pp-full' : '')+'">'+(b.src ? '<img alt="" src="'+b.src+'">' : '')+'</div>';
+    return '';
+  }).join('');
+  return '<div class="pp-folha" style="--pp-c:'+escapeHtml(PP.cor)+';--pp-c2:'+escapeHtml(PP.cor2)+';--pp-cols:'+cols+';width:'+F.w+'mm;height:'+F.h+'mm">'+
+    '<div class="pp-cab"><img alt="Nova" src="'+LOGO_PDF+'"><div><div class="pp-tit">'+escapeHtml(PP.titulo||'')+'</div>'+(PP.sub ? '<div class="pp-sub">'+escapeHtml(PP.sub)+'</div>' : '')+'</div></div>'+
+    '<div class="pp-grade">'+blocos+'</div>'+(PP.rod ? '<div class="pp-rod">'+escapeHtml(PP.rod).replace(/\n/g, '<br>')+'</div>' : '')+'</div>';
+}
+var PP_CSS = '.pp-folha{position:relative;background:#fff;color:#111;display:flex;flex-direction:column;overflow:hidden;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+  '.pp-cab{background:var(--pp-c);color:#fff;display:flex;align-items:center;gap:6mm;padding:6mm 7mm;border-bottom:2.2mm solid var(--pp-c2)} .pp-cab img{height:11mm;flex:0 0 auto}'+
+  '.pp-tit{font-size:9mm;font-weight:900;line-height:1.05;text-transform:uppercase;letter-spacing:.02em} .pp-sub{font-size:3.6mm;opacity:.9;margin-top:1mm}'+
+  '.pp-grade{flex:1;display:grid;grid-template-columns:repeat(var(--pp-cols),minmax(0,1fr));grid-auto-rows:min-content;gap:3mm;padding:5mm;align-content:start;background:#f3f5f8}'+
+  '.pp-b{background:#fff;border-radius:2.5mm;overflow:hidden;position:relative} .pp-full{grid-column:1/-1}'+
+  '.pp-prod{display:flex;flex-direction:column;align-items:center;text-align:center;padding:3mm;border:.3mm solid #e2e6ec}'+
+  '.pp-img{width:100%;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:#999;font-size:3mm} .pp-img img{max-width:100%;max-height:100%;object-fit:contain}'+
+  '.pp-nm{font-size:3.3mm;font-weight:700;line-height:1.2;margin-top:2mm;max-height:8mm;overflow:hidden} .pp-pn{font-size:2.6mm;color:#666;margin-top:.6mm}'+
+  '.pp-de{font-size:2.8mm;color:#666;margin-top:1.4mm} .pp-por{font-size:8mm;font-weight:900;color:var(--pp-c);line-height:1;margin-top:1mm} .pp-rs{font-size:3.4mm;margin-right:.8mm;vertical-align:top} .pp-cent{font-size:4.2mm;vertical-align:top}'+
+  '.pp-selo{position:absolute;top:2mm;right:2mm;background:var(--pp-c2);color:#111;font-weight:900;font-size:3.6mm;padding:1mm 2mm;border-radius:2mm}'+
+  '.pp-txt{padding:4mm;font-size:3.8mm;line-height:1.35;display:flex;align-items:center} .pp-faixa{background:var(--pp-c2);color:#111;font-weight:900;font-size:6mm;text-align:center;padding:3mm;text-transform:uppercase}'+
+  '.pp-im img{width:100%;display:block} .pp-rod{background:var(--pp-c);color:#fff;font-size:3.2mm;padding:3.5mm 7mm;text-align:center;line-height:1.35}';
+function ppEditorHtml(){
+  return PP.blocos.map(function(b, i){
+    var tit = b.t==='prod' ? escapeHtml(b.pn)+' · '+escapeHtml(b.nome||'') : (b.t==='texto' ? 'Texto' : (b.t==='faixa' ? 'Faixa' : 'Imagem'));
+    var bts = '<span class="pp-ebts"><button type="button" data-pp-up="'+i+'" title="Subir">&uarr;</button><button type="button" data-pp-dn="'+i+'" title="Descer">&darr;</button><button type="button" data-pp-rm="'+i+'" title="Tirar">&times;</button></span>';
+    var corpo = '';
+    if(b.t==='prod'){ var mg = ppMargem(b);
+      corpo = '<label>Nome no folder<input type="text" data-pp-k="nome" data-ix="'+i+'" value="'+escapeHtml(b.nome||'')+'" maxlength="60"></label>'+
+        '<label>De (R$)<input type="text" inputmode="decimal" data-pp-k="de" data-ix="'+i+'" value="'+(b.de ? prFmt(b.de, 2) : '')+'"></label>'+
+        '<label>Por (R$)<input type="text" inputmode="decimal" data-pp-k="por" data-ix="'+i+'" value="'+(b.por ? prFmt(b.por, 2) : '')+'"></label>'+
+        '<span class="pp-mg" style="'+(mg!=null && mg < 10 ? 'color:var(--critical)' : '')+'">margem '+prPct(mg)+(b.est ? ' · saldo '+prFmt(b.est, 0) : '')+'</span>'+
+        '<button type="button" class="tbtn" data-pp-foto="'+i+'">Trocar foto</button>';
+    } else if(b.t==='img'){ corpo = '<label class="pp-chk"><input type="checkbox" data-pp-k="larg" data-ix="'+i+'"'+(b.larg ? ' checked' : '')+'> Largura toda</label><button type="button" class="tbtn" data-pp-foto="'+i+'">Trocar imagem</button>'; }
+    else { corpo = '<label class="pp-w">Texto<textarea rows="2" data-pp-k="txt" data-ix="'+i+'" maxlength="300">'+escapeHtml(b.txt||'')+'</textarea></label>'+(b.t==='texto' ? '<label class="pp-chk"><input type="checkbox" data-pp-k="larg" data-ix="'+i+'"'+(b.larg ? ' checked' : '')+'> Largura toda</label>' : ''); }
+    return '<div class="pp-eb"><div class="pp-eh"><b>'+(i+1)+'.</b> '+tit+bts+'</div><div class="pp-ec">'+corpo+'</div></div>';
+  }).join('') || '<p class="note-muted">Nenhum bloco ainda. Adicione produtos pelo código e, se quiser, faixas, textos e imagens.</p>';
+}
+function ppPrevia(){
+  var pv = document.getElementById('ppPrev'); if(!pv) return;
+  var F = PP_FMT[PP.fmt] || PP_FMT.a4;
+  pv.innerHTML = '<div class="pp-escala">'+ppFolhaHtml()+'</div>';
+  var esc = pv.querySelector('.pp-escala'), fo = esc.firstChild, k = Math.min(1, (pv.clientWidth - 4) / fo.offsetWidth);
+  fo.style.transform = 'scale('+k+')'; fo.style.transformOrigin = '0 0'; esc.style.height = (fo.offsetHeight*k)+'px';
+}
+function ppDesenhar(){
+  var ed = document.getElementById('ppBlocos'); if(!ed) return;
+  ed.innerHTML = ppEditorHtml(); ppPrevia();
+}
+function ppPdf(){
+  if(!PP.blocos.length){ toast('Adicione pelo menos um produto ao folder.'); return; }
+  var w = window.open('', '_blank'); if(!w){ toast('O navegador bloqueou a janela do PDF. Libere pop-ups para este site e tente de novo.'); return; }
+  var F = PP_FMT[PP.fmt] || PP_FMT.a4;
+  w.document.open(); w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+escapeHtml(PP.titulo||'Promoção')+'</title><style>@page{size:'+F.w+'mm '+F.h+'mm;margin:0} html,body{margin:0;padding:0} *{box-sizing:border-box} '+PP_CSS+'</style></head><body>'+ppFolhaHtml()+'</body></html>'); w.document.close();
+  var imgs = Array.prototype.slice.call(w.document.images), n = imgs.length;
+  function imprimir(){ try{ w.focus(); w.print(); }catch(e){} }
+  if(!n){ setTimeout(imprimir, 300); return; }
+  var ok = 0, t = setTimeout(imprimir, 6000);
+  imgs.forEach(function(im){ if(im.complete){ if(++ok===n){ clearTimeout(t); setTimeout(imprimir, 300); } } else im.onload = im.onerror = function(){ if(++ok===n){ clearTimeout(t); setTimeout(imprimir, 300); } }; });
+}
+function ppRender(){
+  ppLer();
+  if(!document.getElementById('ppCss')){ var st = document.createElement('style'); st.id = 'ppCss'; st.textContent = PP_CSS; document.head.appendChild(st); }
+  if(!PP.lig){
+    PP.lig = true;
+    var cfg = document.getElementById('ppCfg');
+    cfg.querySelectorAll('[data-pp]').forEach(function(i){ var k = i.getAttribute('data-pp'); i.value = PP[k]; });
+    cfg.addEventListener('input', function(e){ var k = e.target.getAttribute('data-pp'); if(!k) return; PP[k] = k==='cols' || k==='desc' ? (prNumBR(e.target.value)||0) : e.target.value; ppGuardar(); ppPrevia(); });
+    document.getElementById('ppAddForm').addEventListener('submit', function(e){ e.preventDefault(); var i = document.getElementById('ppAddPn'); ppAddProduto(i.value); i.value = ''; i.focus(); });
+    document.getElementById('ppAddPn').addEventListener('input', function(e){ var t = e.target.value.trim(); if(t.length < 3) return; clearTimeout(PP.sugT);
+      PP.sugT = setTimeout(function(){ window.__NC_rpc('bi_preco_busca', {termo:t}).then(function(r){ document.getElementById('ppAddL').innerHTML = (r||[]).slice(0, 30).map(function(x){ return '<option value="'+escapeHtml(String(x[1]))+'">'+escapeHtml(String(x[2]||'').slice(0, 70))+'</option>'; }).join(''); }).catch(function(){}); }, 450); });
+    document.getElementById('ppAddFaixa').addEventListener('click', function(){ PP.blocos.push({t:'faixa', txt:'Só esta semana'}); ppGuardar(); ppDesenhar(); });
+    document.getElementById('ppAddTxt').addEventListener('click', function(){ PP.blocos.push({t:'texto', txt:'Parcele em até 3x sem juros', larg:true}); ppGuardar(); ppDesenhar(); });
+    document.getElementById('ppAddImg').addEventListener('click', function(){ PP.trocar = -1; document.getElementById('ppArq').click(); });
+    document.getElementById('ppArq').addEventListener('change', function(e){ var f = e.target.files && e.target.files[0]; e.target.value = ''; if(!f) return;
+      ppImagem(f, function(url){ var i = PP.trocar; if(i >= 0 && PP.blocos[i]){ if(PP.blocos[i].t==='prod') PP.blocos[i].foto = url; else PP.blocos[i].src = url; } else PP.blocos.push({t:'img', src:url, larg:false}); ppGuardar(); ppDesenhar(); }); });
+    document.getElementById('ppPdf').addEventListener('click', ppPdf);
+    document.getElementById('ppLimpar').addEventListener('click', function(e){ var b = e.currentTarget;
+      if(!b.dataset.conf){ b.dataset.conf = '1'; b.textContent = 'Limpar o folder?'; setTimeout(function(){ delete b.dataset.conf; b.textContent = 'Começar de novo'; }, 3000); return; }
+      delete b.dataset.conf; b.textContent = 'Começar de novo'; PP.blocos = []; ppGuardar(); ppDesenhar(); });
+    var ed = document.getElementById('ppBlocos');
+    ed.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if(!b) return; var B = PP.blocos;
+      if(b.hasAttribute('data-pp-up')){ var i = +b.getAttribute('data-pp-up'); if(i > 0){ B.splice(i-1, 0, B.splice(i, 1)[0]); } }
+      else if(b.hasAttribute('data-pp-dn')){ var j = +b.getAttribute('data-pp-dn'); if(j < B.length-1){ B.splice(j+1, 0, B.splice(j, 1)[0]); } }
+      else if(b.hasAttribute('data-pp-rm')){ B.splice(+b.getAttribute('data-pp-rm'), 1); }
+      else if(b.hasAttribute('data-pp-foto')){ PP.trocar = +b.getAttribute('data-pp-foto'); document.getElementById('ppArq').click(); return; }
+      else return;
+      ppGuardar(); ppDesenhar();
+    });
+    ed.addEventListener('change', function(e){
+      var k = e.target.getAttribute('data-pp-k'); if(!k) return; var b = PP.blocos[+e.target.getAttribute('data-ix')]; if(!b) return;
+      if(k==='larg') b.larg = e.target.checked; else if(k==='de' || k==='por'){ var v = prNumBR(e.target.value); b[k] = v > 0 ? Math.round(v*100)/100 : null; } else b[k] = e.target.value;
+      ppGuardar(); ppDesenhar();
+    });
+    window.addEventListener('resize', function(){ if(PR.aba==='promo') ppPrevia(); });
+  }
+  // produtos guardados: recarrega custo e impostos para mostrar a margem no editor
+  PP.blocos.forEach(function(b){ if(b.t==='prod' && !b.L && !b.carregando){ b.carregando = true; prDados(b.pid).then(function(d){ b.carregando = false; if(d){ b.L = d.L; b.tx = d.tx; b.est = d.est; ppDesenhar(); } }).catch(function(){ b.carregando = false; }); } });
+  ppDesenhar();
+}
+// guia ativa da aba Preços: simulador / reforma (com o orçamento) ou promoções
+function prAba(pg){
+  PR.aba = pg; var promo = pg==='promo';
+  document.getElementById('prSimView').hidden = promo; document.getElementById('ppView').hidden = !promo;
+  document.querySelectorAll('#prGuias [data-pg]').forEach(function(b){ var o = b.getAttribute('data-pg')===pg; b.classList.toggle('on', o); b.setAttribute('aria-selected', String(o)); });
+  if(promo) ppRender(); else poRender();
+  prAddBt();
 }
 
 function prTabela(cSel){
