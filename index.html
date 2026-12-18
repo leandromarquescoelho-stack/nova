@@ -6189,7 +6189,9 @@ function ppRender(){
       var k = e.target.getAttribute('data-pp-k'); if(!k) return; var b = PP.blocos[+e.target.getAttribute('data-ix')]; if(!b) return;
       var v = prNumBR(e.target.value);
       if(k==='larg') b.larg = e.target.checked;
-      else if(k==='de' || k==='por'){ b[k] = v > 0 ? Math.round(v*100)/100 : null; }   // desconto e margem saem dos dois preços
+      // De: mantém o desconto e recalcula o Por (e a margem); Por: recalcula desconto e margem
+      else if(k==='de'){ var dAnt = b.de > 0 && b.por > 0 ? 1 - b.por/b.de : (PP.desc||0)/100; b.de = v > 0 ? Math.round(v*100)/100 : null; if(b.de > 0) b.por = Math.round(b.de*(1 - dAnt)*100)/100; }
+      else if(k==='por'){ b.por = v > 0 ? Math.round(v*100)/100 : null; }
       else if(k==='dsc'){ if(v!=null && b.de > 0 && v < 100) b.por = Math.round(b.de*(1 - v/100)*100)/100; }
       else if(k==='mg'){ var c = poCustoBase(b, 'maior'); if(v!=null && c){ var sRef = PR.ref.on; PR.ref.on = false; try{ var p = poComTx(b, function(){ return prPreco(c, v); }); if(p) b.por = p; else toast('Margem impossível com esses impostos.'); } finally { PR.ref.on = sRef; } } }
       else b[k] = e.target.value;
