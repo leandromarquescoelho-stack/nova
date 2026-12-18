@@ -2122,11 +2122,15 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pp-cfg{display:flex; flex-wrap:wrap; gap:10px; font-size:12px; margin-bottom:10px;} .pp-cfg label, .pp-ec label{display:flex; flex-direction:column; gap:4px; color:var(--text-2); font-size:12px;}
 .pp-cfg .pp-w, .pp-ec .pp-w{flex:1 1 100%;}
 .pp-cfg input[type=text], .pp-ec input[type=text]{padding:6px 8px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit;}
+.pp-fontes{border:1px solid var(--border); border-radius:8px; padding:6px 10px; background:var(--surface-2);} .pp-fontes summary{cursor:pointer; font-weight:600; color:var(--text); font-size:12.5px;}
+.pp-ftab{display:flex; flex-direction:column; gap:4px; margin-top:8px;} .pp-frow{display:flex; align-items:center; gap:6px; flex-wrap:wrap;} .pp-fnm{width:130px; color:var(--text-2);}
+.pp-fsel{height:28px; font-size:12px; max-width:150px;} .pp-frow input[type=color], .pp-ec input[type=color]{width:34px; height:26px; padding:0; border:1px solid var(--border-strong); border-radius:6px; background:none;}
+.pp-neg, .pp-freset{height:26px; min-width:26px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); color:var(--text-2); font-weight:900; cursor:pointer;} .pp-neg.on{background:var(--text); color:var(--surface);} .pp-frow .pp-zoom{margin-right:0;}
 .pp-cfg input[type=color]{width:54px; height:32px; padding:0; border:1px solid var(--border-strong); border-radius:7px; background:none;}
 .pp-add{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:6px 0;} .pp-add input[type=text]{padding:7px 9px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; width:170px;}
 .pp-eb{border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:8px;}
 .pp-eh{display:flex; align-items:center; gap:6px; font-size:12.5px;} .pp-eh b{color:var(--text-muted);}
-.pp-ebts{margin-left:auto; display:flex; gap:2px;} .pp-ebts button{border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); border-radius:6px; width:26px; height:24px; cursor:pointer;}
+.pp-ebts{margin-left:auto; display:flex; gap:2px;} .pp-ebts button{border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); border-radius:6px; width:26px; height:24px; cursor:pointer;} .pp-frow .pp-zoom button, .pp-ec .pp-zoom button{border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); border-radius:6px; width:26px; height:24px; cursor:pointer;}
 .pp-ec{display:flex; flex-wrap:wrap; gap:6px; align-items:flex-end; margin-top:6px;} .pp-ec input[data-pp-k="de"], .pp-ec input[data-pp-k="por"]{width:78px;} .pp-ec input[data-pp-k="dsc"], .pp-ec input[data-pp-k="mg"]{width:64px;} .pp-ec input[data-pp-k="nome"]{width:150px;}
 .pp-ec .tbtn{height:30px; font-size:11.5px;} .pp-ec .pp-ico{width:30px; padding:0; justify-content:center; font-size:15px;} .pp-zoom{display:inline-flex; align-items:center; gap:2px; margin-right:8px; font-size:11px; color:var(--text-muted);} .pp-zoom span{min-width:34px; text-align:center;} .pp-ec .pp-mg{min-width:0;}
 .pp-site{flex:1 1 100%; display:flex; flex-direction:column; gap:5px; font-size:12px; padding:8px; border:1px dashed var(--border-strong); border-radius:8px;}
@@ -3970,6 +3974,7 @@ body.cx-on{overflow:hidden;}
                   <label>Cor de destaque<input type="color" data-pp="cor2"></label>
                   <label>Desconto padrão %<input type="text" inputmode="decimal" data-pp="desc" style="width:70px"></label>
                   <label class="pp-w">Rodapé<textarea rows="2" data-pp="rod" maxlength="300" placeholder="Endereços, telefone, WhatsApp, condições"></textarea></label>
+                  <details class="pp-w pp-fontes" id="ppFontesD"><summary>Fontes: tipo, tamanho e cor dos textos</summary><div id="ppFontes"></div></details>
                 </div>
                 <form class="pp-add" id="ppAddForm" autocomplete="off"><input type="text" id="ppAddPn" list="ppAddL" placeholder="Código da peça"><datalist id="ppAddL"></datalist><button type="submit" class="tbtn primary">+ Produto</button>
                   <button type="button" class="tbtn" id="ppAddFaixa">+ Faixa</button><button type="button" class="tbtn" id="ppAddTxt">+ Texto</button><button type="button" class="tbtn" id="ppAddImg">+ Imagem</button><input type="file" id="ppArq" accept="image/*" hidden></form>
@@ -6045,9 +6050,9 @@ function poRender(){
 
 /* ===== Preços: promoções (folder montado em blocos) ===== */
 var PP_FMT = {a4:{t:'A4 em pé', w:210, h:297}, quad:{t:'Quadrado (post)', w:210, h:210}, story:{t:'Story (9:16)', w:108, h:192}};
-var PP = {titulo:'Ofertas da semana', sub:'Válido enquanto durar o estoque', rod:'', cor:'#0b2a4a', cor2:'#f5b800', cols:3, fmt:'a4', desc:10, blocos:[], lig:false, ini:false, sel:null};
+var PP = {titulo:'Ofertas da semana', sub:'Válido enquanto durar o estoque', rod:'', cor:'#0b2a4a', cor2:'#f5b800', cols:3, fmt:'a4', desc:10, blocos:[], fx:{}, lig:false, ini:false, sel:null};
 function ppGuardar(){
-  var s = {titulo:PP.titulo, sub:PP.sub, rod:PP.rod, cor:PP.cor, cor2:PP.cor2, cols:PP.cols, fmt:PP.fmt, desc:PP.desc, blocos:PP.blocos.map(function(b){ var o = {}; Object.keys(b).forEach(function(k){ if(k!=='L' && k!=='tx' && k!=='carregando') o[k] = b[k]; }); return o; })};
+  var s = {titulo:PP.titulo, sub:PP.sub, rod:PP.rod, cor:PP.cor, cor2:PP.cor2, cols:PP.cols, fmt:PP.fmt, desc:PP.desc, fx:PP.fx, blocos:PP.blocos.map(function(b){ var o = {}; Object.keys(b).forEach(function(k){ if(k!=='L' && k!=='tx' && k!=='carregando') o[k] = b[k]; }); return o; })};
   try{ localStorage.setItem('nc_pr_promo', JSON.stringify(s)); }catch(e){ toast('O navegador não tem espaço para guardar tudo (imagens grandes). O folder segue na tela até fechar a página.'); }
 }
 function ppLer(){ if(PP.ini) return; PP.ini = true; try{ var s = JSON.parse(localStorage.getItem('nc_pr_promo')||'null'); if(s) Object.keys(s).forEach(function(k){ PP[k] = s[k]; }); }catch(e){} }
@@ -6093,6 +6098,37 @@ function ppImagem(arq, cb){
   fr.readAsDataURL(arq);
 }
 function ppMoeda(v){ if(!(v > 0)) return ''; var s = v.toFixed(2).split('.'); return '<span class="pp-rs">R$</span>'+Number(s[0]).toLocaleString('pt-BR')+'<span class="pp-cent">,'+s[1]+'</span>'; }
+// fontes do folder: fontes do computador e algumas do Google (carregadas só quando usadas)
+var PP_FONTES = [['', 'Padrão'], ['Arial', 'Arial, Helvetica, sans-serif'], ['Arial Black', '"Arial Black", Arial, sans-serif'], ['Verdana', 'Verdana, Geneva, sans-serif'], ['Tahoma', 'Tahoma, Verdana, sans-serif'], ['Trebuchet', '"Trebuchet MS", Arial, sans-serif'], ['Georgia', 'Georgia, serif'], ['Times', '"Times New Roman", Times, serif'], ['Courier', '"Courier New", monospace'], ['Impact', 'Impact, "Arial Narrow", sans-serif'],
+  ['Montserrat', 'Montserrat, Arial, sans-serif', 'Montserrat:wght@400;700;900'], ['Poppins', 'Poppins, Arial, sans-serif', 'Poppins:wght@400;700;900'], ['Roboto Condensed', '"Roboto Condensed", Arial, sans-serif', 'Roboto+Condensed:wght@400;700;900'], ['Oswald', 'Oswald, Impact, sans-serif', 'Oswald:wght@400;700'], ['Anton', 'Anton, Impact, sans-serif', 'Anton'], ['Bebas Neue', '"Bebas Neue", Impact, sans-serif', 'Bebas+Neue'], ['Lobster', 'Lobster, cursive', 'Lobster']];
+// textos do folder que têm fonte própria: chave, nome, cor padrão, negrito padrão
+var PP_TXT = [['geral', 'Todos (padrão)', '#111111', 0], ['tit', 'Título', '#ffffff', 1], ['sub', 'Subtítulo', '#ffffff', 0], ['nm', 'Nome do produto', '#111111', 1], ['por', 'Preço "por"', '', 1], ['de', 'Preço "de" e código', '#666666', 0], ['txt', 'Textos', '#111111', 0], ['fai', 'Faixas', '#111111', 1], ['rod', 'Rodapé', '#ffffff', 0]];
+function ppFonte(nome){ for(var i = 0; i < PP_FONTES.length; i++) if(PP_FONTES[i][0]===nome) return PP_FONTES[i]; return null; }
+function ppFontesUsadas(){ var u = {}; Object.keys(PP.fx||{}).forEach(function(k){ if(PP.fx[k] && PP.fx[k].f) u[PP.fx[k].f] = 1; }); PP.blocos.forEach(function(b){ if(b.ff) u[b.ff] = 1; }); return Object.keys(u).map(ppFonte).filter(function(f){ return f && f[2]; }); }
+function ppFontesLink(){ var g = ppFontesUsadas(); return g.length ? 'https://fonts.googleapis.com/css2?'+g.map(function(f){ return 'family='+f[2]; }).join('&')+'&display=swap' : ''; }
+function ppFontesCarregar(){ var u = ppFontesLink(); if(!u) return; var l = document.getElementById('ppFontesL'); if(l && l.href===u) return;
+  if(!l){ l = document.createElement('link'); l.id = 'ppFontesL'; l.rel = 'stylesheet'; document.head.appendChild(l); } l.href = u; l.onload = function(){ setTimeout(ppPrevia, 50); }; }
+function ppFontesVars(){
+  var v = '';
+  PP_TXT.forEach(function(t){ var x = (PP.fx||{})[t[0]]; if(!x) return; var f = x.f && ppFonte(x.f);
+    if(f && f[1]) v += '--pp-'+t[0]+'-f:'+f[1]+';';
+    if(x.k && x.k!==100) v += '--pp-'+t[0]+'-k:'+(x.k/100)+';';
+    if(x.c && /^#[0-9a-f]{6}$/i.test(x.c)) v += '--pp-'+t[0]+'-c:'+x.c+';';
+    if(x.n!=null && x.n!==!!t[3]) v += '--pp-'+t[0]+'-w:'+(x.n ? 900 : 400)+';'; });
+  return v;
+}
+function ppBlocoFonte(b){ var st = '', f = b.ff && ppFonte(b.ff);
+  if(f && f[1]) st += 'font-family:'+f[1]+';'; if(b.fk && b.fk!==100) st += '--pp-bk:'+(b.fk/100)+';'; if(b.fc && /^#[0-9a-f]{6}$/i.test(b.fc)) st += 'color:'+b.fc+';';
+  return st ? ' style="'+escapeHtml(st)+'"' : ''; }
+function ppSelFonte(attr, val){ return '<select class="fsel pp-fsel" '+attr+'>'+PP_FONTES.map(function(f){ return '<option value="'+escapeHtml(f[0])+'"'+(f[0]===(val||'') ? ' selected' : '')+(f[0] ? ' style="font-family:'+escapeHtml(f[1])+'"' : '')+'>'+escapeHtml(f[0] ? f[0] : 'Padrão')+'</option>'; }).join('')+'</select>'; }
+function ppFontesHtml(){
+  return '<div class="pp-ftab">'+PP_TXT.map(function(t){ var x = (PP.fx||{})[t[0]] || {}, cor = x.c || t[2] || PP.cor, neg = x.n!=null ? x.n : !!t[3];
+    return '<div class="pp-frow"><span class="pp-fnm">'+t[1]+'</span>'+ppSelFonte('data-ppf="'+t[0]+'" data-a="f"', x.f)+
+      '<span class="pp-zoom" title="Tamanho"><button type="button" data-ppf-z="'+t[0]+'" data-d="-10" aria-label="Diminuir">&minus;</button><span>'+(x.k||100)+'%</span><button type="button" data-ppf-z="'+t[0]+'" data-d="10" aria-label="Aumentar">+</button></span>'+
+      '<button type="button" class="pp-neg'+(neg ? ' on' : '')+'" data-ppf-n="'+t[0]+'" title="Negrito" aria-pressed="'+neg+'">N</button>'+
+      '<input type="color" data-ppf="'+t[0]+'" data-a="c" value="'+escapeHtml(cor)+'" title="Cor">'+
+      (x.f || (x.k && x.k!==100) || x.c || x.n!=null ? '<button type="button" class="pp-freset" data-ppf-r="'+t[0]+'" title="Voltar ao padrão">&#8634;</button>' : '')+'</div>'; }).join('')+'</div>';
+}
 function ppFolhaHtml(){
   var F = PP_FMT[PP.fmt] || PP_FMT.a4, cols = Math.max(1, Math.min(5, +PP.cols||3));
   var blocos = PP.blocos.map(function(b){
@@ -6103,27 +6139,27 @@ function ppFolhaHtml(){
         '<div class="pp-nm">'+escapeHtml(b.nome||'')+'</div><div class="pp-pn">Cód. '+escapeHtml(b.pn)+'</div>'+
         (off >= 1 ? '<div class="pp-de">de <s>'+ccMoney(b.de)+'</s> por</div>' : '')+'<div class="pp-por">'+ppMoeda(b.por)+'</div></div>';
     }
-    if(b.t==='texto') return '<div class="pp-b pp-txt'+(b.larg ? ' pp-full' : '')+'">'+escapeHtml(b.txt||'').replace(/\n/g, '<br>')+'</div>';
-    if(b.t==='faixa') return '<div class="pp-b pp-faixa pp-full">'+escapeHtml(b.txt||'')+'</div>';
+    if(b.t==='texto') return '<div class="pp-b pp-txt'+(b.larg ? ' pp-full' : '')+'"'+ppBlocoFonte(b)+'>'+escapeHtml(b.txt||'').replace(/\n/g, '<br>')+'</div>';
+    if(b.t==='faixa') return '<div class="pp-b pp-faixa pp-full"'+ppBlocoFonte(b)+'>'+escapeHtml(b.txt||'')+'</div>';
     if(b.t==='img') return '<div class="pp-b pp-im'+(b.larg ? ' pp-full' : '')+'">'+(b.src ? '<img alt="" src="'+b.src+'" style="width:'+Math.min(100, b.esc||100)+'%">' : '')+'</div>';
     return '';
   }).join('');
-  return '<div class="pp-folha" style="--pp-c:'+escapeHtml(PP.cor)+';--pp-c2:'+escapeHtml(PP.cor2)+';--pp-cols:'+cols+';width:'+F.w+'mm;height:'+F.h+'mm">'+
+  return '<div class="pp-folha" style="--pp-c:'+escapeHtml(PP.cor)+';--pp-c2:'+escapeHtml(PP.cor2)+';--pp-cols:'+cols+';'+escapeHtml(ppFontesVars())+'width:'+F.w+'mm;height:'+F.h+'mm">'+
     '<div class="pp-cab"><img alt="Nova" src="'+LOGO_PDF+'"><div><div class="pp-tit">'+escapeHtml(PP.titulo||'')+'</div>'+(PP.sub ? '<div class="pp-sub">'+escapeHtml(PP.sub)+'</div>' : '')+'</div></div>'+
     '<div class="pp-grade">'+blocos+'</div>'+(PP.rod ? '<div class="pp-rod">'+escapeHtml(PP.rod).replace(/\n/g, '<br>')+'</div>' : '')+'</div>';
 }
-var PP_CSS = '.pp-folha{position:relative;background:#fff;color:#111;display:flex;flex-direction:column;overflow:hidden;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+var PP_CSS = '.pp-folha{position:relative;background:#fff;display:flex;flex-direction:column;overflow:hidden;font-family:var(--pp-geral-f,Arial,Helvetica,sans-serif);color:var(--pp-geral-c,#111);font-weight:var(--pp-geral-w,400);-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
   '.pp-cab{background:var(--pp-c);color:#fff;display:flex;align-items:center;gap:6mm;padding:6mm 7mm;border-bottom:2.2mm solid var(--pp-c2)} .pp-cab img{height:11mm;flex:0 0 auto}'+
-  '.pp-tit{font-size:9mm;font-weight:900;line-height:1.05;text-transform:uppercase;letter-spacing:.02em} .pp-sub{font-size:3.6mm;opacity:.9;margin-top:1mm}'+
+  '.pp-tit{font-family:var(--pp-tit-f,inherit);color:var(--pp-tit-c,#fff);font-size:calc(9mm*var(--pp-tit-k,1));font-weight:var(--pp-tit-w,900);line-height:1.05;text-transform:uppercase;letter-spacing:.02em} .pp-sub{font-family:var(--pp-sub-f,inherit);color:var(--pp-sub-c,#fff);font-size:calc(3.6mm*var(--pp-sub-k,1));font-weight:var(--pp-sub-w,400);opacity:.9;margin-top:1mm}'+
   '.pp-grade{flex:1;display:grid;grid-template-columns:repeat(var(--pp-cols),minmax(0,1fr));grid-auto-rows:min-content;gap:3mm;padding:5mm;align-content:start;background:#f3f5f8}'+
   '.pp-b{background:#fff;border-radius:2.5mm;overflow:hidden;position:relative} .pp-full{grid-column:1/-1}'+
   '.pp-prod{display:flex;flex-direction:column;align-items:center;text-align:center;padding:3mm;border:.3mm solid #e2e6ec}'+
   '.pp-img{width:100%;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:#999;font-size:3mm;overflow:hidden} .pp-img img{max-width:100%;max-height:100%;object-fit:contain}'+
-  '.pp-nm{font-size:3.3mm;font-weight:700;line-height:1.2;margin-top:2mm;max-height:8mm;overflow:hidden} .pp-pn{font-size:2.6mm;color:#666;margin-top:.6mm}'+
-  '.pp-de{font-size:2.8mm;color:#666;margin-top:1.4mm} .pp-por{font-size:8mm;font-weight:900;color:var(--pp-c);line-height:1;margin-top:1mm} .pp-rs{font-size:3.4mm;margin-right:.8mm;vertical-align:top} .pp-cent{font-size:4.2mm;vertical-align:top}'+
+  '.pp-nm{font-family:var(--pp-nm-f,inherit);color:var(--pp-nm-c,inherit);font-size:calc(3.3mm*var(--pp-nm-k,1));font-weight:var(--pp-nm-w,700);line-height:1.2;margin-top:2mm;max-height:calc(8mm*var(--pp-nm-k,1));overflow:hidden} .pp-pn{font-family:var(--pp-de-f,inherit);font-size:calc(2.6mm*var(--pp-de-k,1));color:var(--pp-de-c,#666);margin-top:.6mm}'+
+  '.pp-de{font-family:var(--pp-de-f,inherit);font-size:calc(2.8mm*var(--pp-de-k,1));font-weight:var(--pp-de-w,400);color:var(--pp-de-c,#666);margin-top:1.4mm} .pp-por{font-family:var(--pp-por-f,inherit);font-size:calc(8mm*var(--pp-por-k,1));font-weight:var(--pp-por-w,900);color:var(--pp-por-c,var(--pp-c));line-height:1;margin-top:1mm} .pp-rs{font-size:calc(3.4mm*var(--pp-por-k,1));margin-right:.8mm;vertical-align:top} .pp-cent{font-size:calc(4.2mm*var(--pp-por-k,1));vertical-align:top}'+
   '.pp-selo{position:absolute;top:2mm;right:2mm;background:var(--pp-c2);color:#111;font-weight:900;font-size:3.6mm;padding:1mm 2mm;border-radius:2mm}'+
-  '.pp-txt{padding:4mm;font-size:3.8mm;line-height:1.35;display:flex;align-items:center} .pp-faixa{background:var(--pp-c2);color:#111;font-weight:900;font-size:6mm;text-align:center;padding:3mm;text-transform:uppercase}'+
-  '.pp-im{text-align:center} .pp-im img{width:100%;display:inline-block;vertical-align:top} .pp-rod{background:var(--pp-c);color:#fff;font-size:3.2mm;padding:3.5mm 7mm;text-align:center;line-height:1.35}';
+  '.pp-txt{padding:4mm;font-family:var(--pp-txt-f,inherit);color:var(--pp-txt-c,inherit);font-weight:var(--pp-txt-w,400);font-size:calc(3.8mm*var(--pp-txt-k,1)*var(--pp-bk,1));line-height:1.35;display:flex;align-items:center} .pp-faixa{background:var(--pp-c2);font-family:var(--pp-fai-f,inherit);color:var(--pp-fai-c,#111);font-weight:var(--pp-fai-w,900);font-size:calc(6mm*var(--pp-fai-k,1)*var(--pp-bk,1));text-align:center;padding:3mm;text-transform:uppercase}'+
+  '.pp-im{text-align:center} .pp-im img{width:100%;display:inline-block;vertical-align:top} .pp-rod{background:var(--pp-c);font-family:var(--pp-rod-f,inherit);color:var(--pp-rod-c,#fff);font-weight:var(--pp-rod-w,400);font-size:calc(3.2mm*var(--pp-rod-k,1));padding:3.5mm 7mm;text-align:center;line-height:1.35}';
 function ppEditorHtml(){
   return PP.blocos.map(function(b, i){
     var tit = b.t==='prod' ? escapeHtml(b.pn)+' · '+escapeHtml(b.nome||'')+(b.est ? ' <span class="pp-mg">· saldo '+prFmt(b.est, 0)+'</span>' : '') : (b.t==='texto' ? 'Texto' : (b.t==='faixa' ? 'Faixa' : 'Imagem'));
@@ -6141,7 +6177,10 @@ function ppEditorHtml(){
           '<span class="note-muted">Na foto do produto: botão direito &rsaquo; "Copiar endereço da imagem" e cole aqui.</span>')+
           '<span class="pp-site-l"><input type="url" data-pp-url="'+i+'" placeholder="https://… (endereço da imagem)"><button type="button" class="tbtn primary" data-pp-usar="'+i+'">Usar</button><button type="button" class="tbtn" data-pp-site="'+i+'">Cancelar</button></span></div>' : '');
     } else if(b.t==='img'){ corpo = '<label class="pp-chk"><input type="checkbox" data-pp-k="larg" data-ix="'+i+'"'+(b.larg ? ' checked' : '')+'> Largura toda</label><button type="button" class="tbtn" data-pp-foto="'+i+'">Trocar imagem</button>'; }
-    else { corpo = '<label class="pp-w">Texto<textarea rows="2" data-pp-k="txt" data-ix="'+i+'" maxlength="300">'+escapeHtml(b.txt||'')+'</textarea></label>'+(b.t==='texto' ? '<label class="pp-chk"><input type="checkbox" data-pp-k="larg" data-ix="'+i+'"'+(b.larg ? ' checked' : '')+'> Largura toda</label>' : ''); }
+    else { corpo = '<label class="pp-w">Texto<textarea rows="2" data-pp-k="txt" data-ix="'+i+'" maxlength="300">'+escapeHtml(b.txt||'')+'</textarea></label>'+(b.t==='texto' ? '<label class="pp-chk"><input type="checkbox" data-pp-k="larg" data-ix="'+i+'"'+(b.larg ? ' checked' : '')+'> Largura toda</label>' : '')+
+      '<label>Fonte'+ppSelFonte('data-pp-k="ff" data-ix="'+i+'"', b.ff)+'</label>'+
+      '<span class="pp-zoom" title="Tamanho do texto"><button type="button" data-pp-fk="'+i+'" data-d="-10" aria-label="Diminuir o texto">&minus;</button><span>'+(b.fk||100)+'%</span><button type="button" data-pp-fk="'+i+'" data-d="10" aria-label="Aumentar o texto">+</button></span>'+
+      '<label>Cor<input type="color" data-pp-k="fc" data-ix="'+i+'" value="'+escapeHtml(b.fc || ((PP.fx||{})[b.t==='faixa' ? 'fai' : 'txt'] || {}).c || '#111111')+'"></label>'; }
     return '<div class="pp-eb"><div class="pp-eh"><b>'+(i+1)+'.</b> '+tit+bts+'</div><div class="pp-ec">'+corpo+'</div></div>';
   }).join('') || '<p class="note-muted">Nenhum bloco ainda. Adicione produtos pelo código e, se quiser, faixas, textos e imagens.</p>';
 }
@@ -6160,9 +6199,10 @@ function ppPdf(){
   if(!PP.blocos.length){ toast('Adicione pelo menos um produto ao folder.'); return; }
   var w = window.open('', '_blank'); if(!w){ toast('O navegador bloqueou a janela do PDF. Libere pop-ups para este site e tente de novo.'); return; }
   var F = PP_FMT[PP.fmt] || PP_FMT.a4;
-  w.document.open(); w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+escapeHtml(PP.titulo||'Promoção')+'</title><style>@page{size:'+F.w+'mm '+F.h+'mm;margin:0} html,body{margin:0;padding:0} *{box-sizing:border-box} '+PP_CSS+'</style></head><body>'+ppFolhaHtml()+'</body></html>'); w.document.close();
+  w.document.open(); w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+escapeHtml(PP.titulo||'Promoção')+'</title>'+(ppFontesLink() ? '<link rel="stylesheet" href="'+escapeHtml(ppFontesLink())+'">' : '')+'<style>@page{size:'+F.w+'mm '+F.h+'mm;margin:0} html,body{margin:0;padding:0} *{box-sizing:border-box} '+PP_CSS+'</style></head><body>'+ppFolhaHtml()+'</body></html>'); w.document.close();
   var imgs = Array.prototype.slice.call(w.document.images), n = imgs.length;
-  function imprimir(){ try{ w.focus(); w.print(); }catch(e){} }
+  var impresso = false;
+  function imprimir(){ if(impresso) return; impresso = true; var fz = w.document.fonts && w.document.fonts.ready; (fz ? Promise.race([fz, new Promise(function(r){ setTimeout(r, 3000); })]) : Promise.resolve()).then(function(){ try{ w.focus(); w.print(); }catch(e){} }); }
   if(!n){ setTimeout(imprimir, 300); return; }
   var ok = 0, t = setTimeout(imprimir, 6000);
   imgs.forEach(function(im){ if(im.complete){ if(++ok===n){ clearTimeout(t); setTimeout(imprimir, 300); } } else im.onload = im.onerror = function(){ if(++ok===n){ clearTimeout(t); setTimeout(imprimir, 300); } }; });
@@ -6174,6 +6214,16 @@ function ppRender(){
     PP.lig = true;
     var cfg = document.getElementById('ppCfg');
     cfg.querySelectorAll('[data-pp]').forEach(function(i){ var k = i.getAttribute('data-pp'); i.value = PP[k]; });
+    document.getElementById('ppFontes').innerHTML = ppFontesHtml();
+    // fontes: tipo e cor mudam na hora; tamanho, negrito e voltar ao padrão pelos botões
+    cfg.addEventListener('input', function(e){ var t = e.target.getAttribute('data-ppf'); if(!t) return; PP.fx = PP.fx || {}; var x = PP.fx[t] = PP.fx[t] || {};
+      x[e.target.getAttribute('data-a')] = e.target.value; if(e.target.getAttribute('data-a')==='f'){ ppFontesCarregar(); document.getElementById('ppFontes').innerHTML = ppFontesHtml(); } ppGuardar(); ppPrevia(); });
+    cfg.addEventListener('click', function(e){ var b = e.target.closest('button'); if(!b) return; PP.fx = PP.fx || {}; var t;
+      if((t = b.getAttribute('data-ppf-z'))){ var x = PP.fx[t] = PP.fx[t] || {}; x.k = Math.max(40, Math.min(300, (x.k||100) + +b.getAttribute('data-d'))); }
+      else if((t = b.getAttribute('data-ppf-n'))){ var xn = PP.fx[t] = PP.fx[t] || {}, pad = PP_TXT.filter(function(r){ return r[0]===t; })[0]; xn.n = !(xn.n!=null ? xn.n : !!(pad && pad[3])); }
+      else if((t = b.getAttribute('data-ppf-r'))){ delete PP.fx[t]; }
+      else return;
+      document.getElementById('ppFontes').innerHTML = ppFontesHtml(); ppGuardar(); ppPrevia(); });
     cfg.addEventListener('input', function(e){ var k = e.target.getAttribute('data-pp'); if(!k) return; PP[k] = k==='cols' || k==='desc' ? (prNumBR(e.target.value)||0) : e.target.value; ppGuardar(); ppPrevia(); });
     document.getElementById('ppAddForm').addEventListener('submit', function(e){ e.preventDefault(); var i = document.getElementById('ppAddPn'); ppAddProduto(i.value); i.value = ''; i.focus(); });
     document.getElementById('ppAddPn').addEventListener('input', function(e){ var t = e.target.value.trim(); if(t.length < 3) return; clearTimeout(PP.sugT);
@@ -6193,6 +6243,7 @@ function ppRender(){
       if(b.hasAttribute('data-pp-up')){ var i = +b.getAttribute('data-pp-up'); if(i > 0){ B.splice(i-1, 0, B.splice(i, 1)[0]); } }
       else if(b.hasAttribute('data-pp-dn')){ var j = +b.getAttribute('data-pp-dn'); if(j < B.length-1){ B.splice(j+1, 0, B.splice(j, 1)[0]); } }
       else if(b.hasAttribute('data-pp-rm')){ B.splice(+b.getAttribute('data-pp-rm'), 1); }
+      else if(b.hasAttribute('data-pp-fk')){ var bf = B[+b.getAttribute('data-pp-fk')]; bf.fk = Math.max(40, Math.min(300, (bf.fk||100) + +b.getAttribute('data-d'))); }
       else if(b.hasAttribute('data-pp-z')){ var bz = B[+b.getAttribute('data-pp-z')], mx = bz.t==='img' ? 100 : 200; bz.esc = Math.max(30, Math.min(mx, (bz.esc||100) + +b.getAttribute('data-d'))); }
       else if(b.hasAttribute('data-pp-foto')){ PP.trocar = +b.getAttribute('data-pp-foto'); document.getElementById('ppArq').click(); return; }
       else if(b.hasAttribute('data-pp-site')){ var si = +b.getAttribute('data-pp-site'); if(PP.site===si){ PP.site = null; ppDesenhar(); return; }
@@ -6221,10 +6272,12 @@ function ppRender(){
       else if(k==='dsc'){ if(v!=null && b.de > 0 && v < 100) b.por = Math.round(b.de*(1 - v/100)*100)/100; }
       else if(k==='mg'){ var c = poCustoBase(b, 'maior'); if(v!=null && c){ var sRef = PR.ref.on; PR.ref.on = false; try{ var p = poComTx(b, function(){ return prPreco(c, v); }); if(p) b.por = p; else toast('Margem impossível com esses impostos.'); } finally { PR.ref.on = sRef; } } }
       else b[k] = e.target.value;
+      if(k==='ff') ppFontesCarregar();
       ppGuardar(); ppDesenhar();
     });
     window.addEventListener('resize', function(){ if(PR.aba==='promo') ppPrevia(); });
   }
+  ppFontesCarregar();
   // produtos guardados: recarrega custo e impostos para mostrar a margem no editor
   PP.blocos.forEach(function(b){ if(b.t==='prod' && !b.L && !b.carregando){ b.carregando = true; prDados(b.pid).then(function(d){ b.carregando = false; if(d){ b.L = d.L; b.tx = d.tx; b.est = d.est; ppDesenhar(); } }).catch(function(){ b.carregando = false; }); } });
   ppDesenhar();
@@ -11394,7 +11447,8 @@ function salvarConsultoriaPdf(){
     '</body></html>';
   html = html.replace(/\s*Passe o mouse[^.<]*\./g, '');   // dica de tela, não serve no papel
   w.document.open(); w.document.write(html); w.document.close();
-  function imprimir(){ try{ w.focus(); w.print(); }catch(e){} }
+  var impresso = false;
+  function imprimir(){ if(impresso) return; impresso = true; var fz = w.document.fonts && w.document.fonts.ready; (fz ? Promise.race([fz, new Promise(function(r){ setTimeout(r, 3000); })]) : Promise.resolve()).then(function(){ try{ w.focus(); w.print(); }catch(e){} }); }
   if(w.document.fonts && w.document.fonts.ready) w.document.fonts.ready.then(function(){ setTimeout(imprimir, 300); });
   else setTimeout(imprimir, 800);
 }
