@@ -1709,6 +1709,13 @@ table.data-table td.prodcell{color:var(--text); font-weight:600;}
 /* ============================================================
    LOGIN
    ============================================================ */
+.login-splash{display:none; flex-direction:column; align-items:center; gap:12px; color:var(--text-2); font-size:13.5px;}
+.login-splash .login-brand{margin:0;} .login-splash b{font-size:22px; color:var(--text); letter-spacing:.04em;}
+.ls-bar{width:220px; height:4px; border-radius:4px; background:rgba(var(--ink),.10); overflow:hidden; position:relative;}
+.ls-bar i{position:absolute; top:0; bottom:0; width:40%; border-radius:4px; background:var(--accent, #f5c400); animation:lsAnda 1.2s ease-in-out infinite;}
+@keyframes lsAnda{ 0%{left:-40%} 100%{left:100%} }
+.nc-restaurando #loginForm{display:none!important;} .nc-restaurando .login-splash{display:flex;}
+.nc-restaurando #loadOverlay{display:none!important;}
 .login-screen{
   position:fixed; inset:0; z-index:500; background:
     radial-gradient(1100px 700px at 15% -10%, rgba(34,211,238,.10), transparent 60%),
@@ -2865,7 +2872,25 @@ body.cx-on{overflow:hidden;}
     <div class="login-error" id="mfaErro"></div>
     <button class="login-help-btn" type="button" id="mfaSair">Sair</button>
   </form>
+  <div class="login-splash" id="loginSplash" role="status" aria-live="polite"><div class="login-brand"><div class="mark"><img class="mark-ico" alt="" id="lsLogo"></div></div><b>BIN</b><span id="lsTxt">Carregando o painel…</span><div class="ls-bar"><i></i></div></div>
 </div>
+<script>
+// sessão já aberta (recarga automática com nova carga ou página reaberta): no lugar do formulário de login,
+// mostra só a barra de atualização até o painel voltar; sem sessão, o login aparece normalmente
+(function(){
+  try{
+    var tem = false;
+    for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(/^sb-.*-auth-token$/.test(k)){ tem = true; break; } }
+    if(!tem || /type=(recovery|invite|signup)|access_token=/.test(location.hash + location.search)) return;
+    document.documentElement.classList.add('nc-restaurando');
+    var rec = sessionStorage.getItem('nc_recarga');
+    document.getElementById('lsTxt').textContent = rec ? 'Atualizando com a nova carga…' : 'Carregando o painel…';
+    var m = document.querySelector('#loginForm .mark-ico'); if(m) document.getElementById('lsLogo').src = m.src;
+    // segurança: se nada acontecer em 40 s, devolve o formulário
+    setTimeout(function(){ var ls = document.getElementById('loginScreen'); if(ls && ls.style.display!=='none') document.documentElement.classList.remove('nc-restaurando'); }, 40000);
+  }catch(e){}
+})();
+</script>
 <script>
 // olho para mostrar/ocultar a senha nos campos de senha do login
 (function(){
@@ -20774,7 +20799,7 @@ var LINK_TYPE = (function(){
 })();
 var errEl = document.getElementById('loginError');
 var btn = document.querySelector('#loginForm .login-btn');
-function busy(text){ if(btn){ btn.disabled = !!text; btn.textContent = text || 'Entrar'; } }
+function busy(text){ if(btn){ btn.disabled = !!text; btn.textContent = text || 'Entrar'; } var lt = document.getElementById('lsTxt'); if(lt && text && /segunda/.test(text)) lt.textContent = 'Carregando os dados… (segunda tentativa)'; }
 
 async function fetchAll(table, columns, orderCol){
   var page = 1000, from = 0, all = [];
@@ -20886,6 +20911,7 @@ var started = false;
    Obrigatória para o perfil BI: na primeira vez cadastra o celular (QR code); depois pede o código a cada login.
    Quem já cadastrou (qualquer perfil) também passa a ser pedido. O banco recusa as funções do BI sem a sessão verificada. */
 function mfaTela(o){
+  document.documentElement.classList.remove('nc-restaurando');
   return new Promise(function(ok){
     var f = document.getElementById('mfaForm');
     document.getElementById('loginScreen').style.display = 'flex';
@@ -21051,13 +21077,15 @@ document.getElementById('forgotBtn').addEventListener('click', async function(){
 
 /* restaura sessão já existente (ou a que veio no link do e-mail) */
 (async function(){
-  if(!supa) return;
+  if(!supa){ document.documentElement.classList.remove('nc-restaurando'); return; }
   try{
     var sess = await supa.auth.getSession();
     var user = sess && sess.data && sess.data.session && sess.data.session.user;
     if(user && LINK_TYPE) askNewPassword(user, 'link');
     else if(user) await enter(user);
   } catch(ex){ /* fica na tela de login */ }
+  // não entrou (sem sessão, erro ou sem dados): mostra o formulário de login com a mensagem
+  if(document.getElementById('loginScreen').style.display!=='none') document.documentElement.classList.remove('nc-restaurando');
 })();
 })();
 </script>
