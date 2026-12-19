@@ -2359,7 +2359,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-mmg-tot b{font-family:'JetBrains Mono',monospace; font-size:max(11px,2.2cqh); color:var(--text);}
 .pl-mmg-tot em{font-style:normal; font-size:max(10px,1.8cqh); font-weight:800;}
 .pl-mmg .up{color:#2fa84f;} .pl-mmg .dn{color:#e0453a;}
-.pl-mmg-bar{width:46%; display:flex; flex-direction:column; border-radius:6px 6px 0 0; overflow:hidden; min-height:4px;}
+.pl-mmg-bar{width:68%; display:flex; flex-direction:column; border-radius:6px 6px 0 0; overflow:hidden; min-height:4px;}
 .pl-mmg-c.meta .pl-mmg-bar{outline:2px dashed #F2C811; outline-offset:2px; opacity:.85;}
 .pl-mmg-c.meta .pl-mmg-ano{color:#F2C811;}
 .pl-mmg-ano{margin-top:.6cqh; font-weight:800; font-size:max(10.5px,1.9cqh); color:var(--text);}
@@ -6966,9 +6966,10 @@ function plReal(canais){
 function plSlide(sl, i, n, D){
   var P = 'slides.'+i+'.';
   // dica para leigo ao passar o mouse: sl.dicasP = {'itens.0.t': 'texto', ...} (caminho relativo ao slide)
-  function DK(p, h){ var dk = sl.dicasP && p.indexOf(P)===0 && sl.dicasP[p.slice(P.length)]; return dk ? '<span class="pl-dica" data-dica="'+plEsc(dk)+'">'+h+'</span>' : h; }
+  function DK(p, h){ var dk = sl.dicasP && p.indexOf(P)===0 && sl.dicasP[p.slice(P.length)]; return dk ? '<span class="pl-dica" data-dica="'+plEsc(plTok(dk, D))+'">'+h+'</span>' : h; }
   function DH(txt, dica){ return '<span class="pl-dica" data-dica="'+plEsc(dica)+'">'+txt+'</span>'; }
-  function E(v, p){ return DK(p, '<span class="pl-ed" data-p="'+p+'">'+plEsc(v)+'</span>'); }
+  // texto com marcador de meta ({ata}, {tot}...) é calculado e não se edita aqui: o único lugar de alterar é o percentual por loja
+  function E(v, p){ if(/\{[a-z_]+\}/.test(String(v==null?'':v))) return DK(p, '<span class="pl-auto" data-p="'+p+'" title="Calculado pelos percentuais da página de metas por loja">'+plEsc(plTok(v, D))+'</span>'); return DK(p, '<span class="pl-ed" data-p="'+p+'">'+plEsc(v)+'</span>'); }
   function N(v, p, txt){ return DK(p, '<span class="pl-ed" data-p="'+p+'" data-num="1">'+txt+'</span>'); }
   var topo = '<div class="pl-top"><span class="pl-tag">'+E(D.titulo,'titulo')+'</span><span class="pl-topd"><span class="pl-pg">'+(i+1)+' / '+n+'</span><span class="pl-logo pl-logo-mini" role="img" aria-label="NOVA Chevrolet"></span></span></div>';
   var h = '<h3 class="pl-h">'+E(sl.titulo,P+'titulo')+'</h3>', c = '';
@@ -6999,6 +7000,10 @@ function plSlide(sl, i, n, D){
     sl.canais.forEach(function(x){ var v = temReal ? (R0.porC[x.canal]||0) : (sl.mixIlustrativo[x.canal]||0); mix[x.canal] = v; somaMix += v; });
     function cons(k){ return somaMix ? sl.canais.reduce(function(a,x){ return a + mix[x.canal]/somaMix*x[k]; }, 0) : 0; }
     var cC = cons('cons'), cB = cons('base'), cD = cons('des'), anual = temReal ? 12/R0.n : 0;
+    // com a página de metas por loja, os percentuais vêm dela (fonte única) e não se editam aqui
+    var CM = plMetasCalc(D), kC = function(c){ return c==='ECOMMERCE' ? 'eco' : 'ata'; };
+    var pv = function(x, k){ return CM ? CM[kC(x.canal)][{cons:'min', base:'g', des:'des'}[k]] : x[k]; };
+    if(CM){ cC = CM.tot.min; cB = CM.tot.g; cD = CM.tot.des; }
     // Meta 2027 em reais: com a página de metas por loja, usa os mesmos valores dela (lojas do Atacado + E-commerce, dezembro/2026 estimado);
     // sem ela, a venda de 2026 dos canais da tabela, anualizada. O total soma só os canais da tabela.
     var MMc = plMmDoc(D), smA = function(a){ return a.reduce(function(x,y){ return x+y; }, 0); };
@@ -7010,17 +7015,18 @@ function plSlide(sl, i, n, D){
     });
     var metaT = smA(sl.canais.map(function(x){ return metaC[x.canal]; })), baseT = smA(sl.canais.map(function(x){ return base26C[x.canal]; }));
     if(MMc && baseT) cB = (metaT/baseT-1)*100;
-    var maxV = Math.max.apply(null, sl.canais.map(function(x){ return Math.max(x.des, x.base, x.cons); })) * 1.12;
+    var maxV = Math.max.apply(null, sl.canais.map(function(x){ return Math.max(pv(x,'des'), pv(x,'base'), pv(x,'cons')); })) * 1.12;
+    var NP = function(x, k, q){ return CM ? '<span class="pl-auto" title="Calculado pelos percentuais da página de metas por loja">'+plPct(pv(x,k))+'</span>' : N(x[k], q+k, plPct(x[k])); };
     c = '<div class="pl-canais"><table class="pl-tab"><thead><tr><th>Canal</th><th class="num">'+DH('Peso '+(temReal?'real 2026':'2026'), 'Quanto cada canal representa das vendas de Atacado + E-commerce em 2026. Como o Atacado pesa quase tudo, é ele que define o resultado total.')+'</th><th class="num">'+DH('Conserv.', 'Conservador: o mínimo aceitável, se a economia piorar.')+'</th><th class="num">'+DH('Base', 'A meta que vamos perseguir: o cenário mais provável.')+'</th><th class="num">'+DH('Desafio', 'O que dá para alcançar se tudo der certo, por exemplo se os juros caírem antes do esperado.')+'</th>'+(temReal?'<th class="num">'+DH('Meta 2027 (base)', 'Quanto precisamos vender em 2027, em reais. É a soma das metas por loja (Atacado) e da meta do E-commerce, as mesmas da página de metas por loja.')+'</th>':'')+'</tr></thead><tbody>' +
       sl.canais.map(function(x, k){
         var q = P+'canais.'+k+'.';
-        return '<tr title="'+plEsc(x.racional)+'"><td><span class="pl-dot" style="background:'+canalCor(x.canal)+'"></span>'+E(x.nome,q+'nome')+'</td><td class="num">'+(somaMix ? (mix[x.canal]/somaMix*100).toFixed(0)+'%' : '—')+'</td><td class="num">'+N(x.cons,q+'cons',plPct(x.cons))+'</td><td class="num forte">'+N(x.base,q+'base',plPct(x.base))+'</td><td class="num">'+N(x.des,q+'des',plPct(x.des))+'</td>'+(temReal?'<td class="num">'+fmtCurto(metaC[x.canal])+'</td>':'')+'</tr>';
+        return '<tr title="'+plEsc(x.racional)+'"><td><span class="pl-dot" style="background:'+canalCor(x.canal)+'"></span>'+E(x.nome,q+'nome')+'</td><td class="num">'+(somaMix ? (mix[x.canal]/somaMix*100).toFixed(0)+'%' : '—')+'</td><td class="num">'+NP(x,'cons',q)+'</td><td class="num forte">'+NP(x,'base',q)+'</td><td class="num">'+NP(x,'des',q)+'</td>'+(temReal?'<td class="num">'+fmtCurto(metaC[x.canal])+'</td>':'')+'</tr>';
       }).join('') +
       '<tr class="tot"><td>Consolidado</td><td class="num">100%</td><td class="num">'+plPct(cC)+'</td><td class="num forte">'+plPct(cB)+'</td><td class="num">'+plPct(cD)+'</td>'+(temReal?'<td class="num">'+fmtCurto(metaT)+'</td>':'')+'</tr></tbody></table>' +
       '<div class="pl-barras"><div class="tit">Meta base por canal · traço = faixa conservador a desafio</div>' +
       sl.canais.map(function(x){
-        var cc = canalCor(x.canal), l = x.cons/maxV*100, r = x.des/maxV*100, b = x.base/maxV*100;
-        return '<div class="pl-bl"><span><span class="pl-dot" style="background:'+cc+'"></span>'+plEsc(x.nome)+'</span><div class="pl-trilho"><div class="fx" style="left:'+l+'%; width:'+(r-l)+'%; background:'+cc+'"></div><div class="bs" style="left:'+b+'%; background:'+cc+'"></div><span class="rt" style="left:'+b+'%; color:'+cc+'">'+plPct(x.base,0).replace(',0','')+'</span></div></div>';
+        var cc = canalCor(x.canal), l = pv(x,'cons')/maxV*100, r = pv(x,'des')/maxV*100, b = pv(x,'base')/maxV*100;
+        return '<div class="pl-bl"><span><span class="pl-dot" style="background:'+cc+'"></span>'+plEsc(x.nome)+'</span><div class="pl-trilho"><div class="fx" style="left:'+l+'%; width:'+(r-l)+'%; background:'+cc+'"></div><div class="bs" style="left:'+b+'%; background:'+cc+'"></div><span class="rt" style="left:'+b+'%; color:'+cc+'">'+plPct(pv(x,'base'),1).replace(',0','')+'</span></div></div>';
       }).join('') + '<div class="pl-eixo"><span>0%</span><span>'+Math.round(maxV/2)+'%</span><span>'+Math.round(maxV)+'%</span></div></div></div>';
     c += '<div class="pl-insight">' + (temReal
       ? '<b>Com o peso real de cada canal em 2026</b> (jan a '+plEsc(R0.ultMes.toLowerCase())+', filtros aplicados), a meta consolidada fica em <b>'+plPct(cB)+'</b>. '+(MMc ? 'Vendido em 2026 (dezembro estimado): ' : 'Base 2026 anualizada: ')+fmtCurto(baseT)+' → meta 2027: <b>'+fmtCurto(metaT)+'</b>'+(MMc ? ', igual à soma das metas por loja' : '')+'. '
@@ -7110,7 +7116,7 @@ function plMontar(){
     if(el.contentEditable!=='plaintext-only') el.contentEditable = 'true';
     el.spellcheck = true;
   });
-  document.getElementById('plDots').innerHTML = '<button type="button" data-i="0" title="Capa" aria-label="Capa"></button>' + D.slides.map(function(sl, i){ return '<button type="button" data-i="'+(i+1)+'" title="'+plEsc(sl.titulo)+'" aria-label="Slide '+(i+1)+'"></button>'; }).join('') + '<button type="button" data-i="'+(n+1)+'" title="Fim" aria-label="Fim"></button>';
+  document.getElementById('plDots').innerHTML = '<button type="button" data-i="0" title="Capa" aria-label="Capa"></button>' + D.slides.map(function(sl, i){ return '<button type="button" data-i="'+(i+1)+'" title="'+plEsc(plTok(sl.titulo, D))+'" aria-label="Slide '+(i+1)+'"></button>'; }).join('') + '<button type="button" data-i="'+(n+1)+'" title="Fim" aria-label="Fim"></button>';
   plIr(Math.min(PL.idx, n+1));
   plAjustar();
 }
@@ -7174,6 +7180,30 @@ function plMmgAmpliar(g){
   document.addEventListener('keydown', tecla, true);
   (document.fullscreenElement || document.body).appendChild(ov);
   var f = ov.querySelector('[data-pl-gxf]'); if(f) f.focus();
+}
+// fonte única das metas: tudo sai dos percentuais por loja da página de metas (plMmDoc).
+// Mínimo e "se tudo der certo" mantêm a distância de cada canal em relação à base guardada na página de canais.
+function plMetasCalc(D){
+  var MM = plMmDoc(D); if(!MM) return null;
+  var sA = function(a){ return a.reduce(function(x,y){ return x+y; }, 0); };
+  var cn = (D.slides.filter(function(x){ return x.tipo==='canais'; })[0] || {}).canais || [];
+  var off = function(c, k, pad){ var x = cn.filter(function(y){ return y.canal===c; })[0]; return x && x[k]!=null && x.base!=null ? x[k]-x.base : pad; };
+  var ch = function(c, Ls){ var m = sA(Ls.map(function(l){ return sA(l.m); })), b = sA(Ls.map(function(l){ return sA(l.r26); })), g = b ? (m/b-1)*100 : 0;
+    return {meta:m, base:b, g:g, min:g+off(c,'cons',-2.5), des:g+off(c,'des',3)}; };
+  var A = ch('ATACADO', MM.lojas), Ec = ch('ECOMMERCE', [MM.ecom]), bT = A.base+Ec.base;
+  var w = function(k){ return bT ? (A.base*(1+A[k]/100) + Ec.base*(1+Ec[k]/100))/bT*100-100 : 0; };
+  var T = {meta:A.meta+Ec.meta, base:bT, g:w('g'), min:w('min'), des:w('des')}, inf = D.inflacao!=null ? D.inflacao : 5.3;
+  return {ata:A, eco:Ec, tot:T, inf:inf, real:((1+T.g/100)/(1+inf/100)-1)*100};
+}
+// marcadores no texto: {ata} {eco} {tot} (+ _min, _des; sufixo _n sem sinal), {tot_real}, {meta_tot}, {inf}
+function plTok(t, D){
+  t = t==null ? '' : String(t); if(t.indexOf('{')<0) return t;
+  var C = plMetasCalc(D || plDoc()); if(!C) return t;
+  var n1 = function(v){ return v.toFixed(1).replace('.', ',').replace(/,0$/, ''); };
+  return t.replace(/\{(ata|eco|tot)(_min|_des)?(_n)?\}/g, function(_, c, k, sem){ var v = C[c][k ? k.slice(1) : 'g']; return sem ? n1(v)+'%' : (v>=0 ? '+' : '')+n1(v)+'%'; })
+    .replace(/\{tot_real\}/g, function(){ return n1(C.real).replace('-', '−')+(Math.abs(C.real)>=1.95 || Math.abs(C.real)<0.05 ? ' pontos' : ' ponto'); })
+    .replace(/\{meta_tot\}/g, function(){ return 'R$ '+(C.tot.meta/1e6).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1})+' mi'; })
+    .replace(/\{inf\}/g, function(){ return n1(C.inf)+'%'; });
 }
 function plDiasCorridos(y){ return [0,1,2,3,4,5,6,7,8,9,10,11].map(function(m){ return new Date(Date.UTC(y, m+1, 0)).getUTCDate(); }); }
 // feriados municipais por cidade da loja (lista do TJSP/CSM para 2026 e 2027); Corpus Christi só onde é feriado municipal
