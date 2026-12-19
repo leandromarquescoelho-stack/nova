@@ -7088,7 +7088,7 @@ function plSlide(sl, i, n, D){
       var gR = (a/b-1)*100, cr = plPct(gR), mot = l.motivo || (l.base ? 'Base ajustada' : '') || (l.piso ? 'Mínimo de R$ '+fK(l.piso)+' mil/mês' : '');
       if(o.pPath && PL.edit){ var pz = o.pPath.replace(/\.p$/, '.piso');
         cr = '<div class="mm-edpar"><div><span class="mm-plab">cresc. %</span>'+N(l.p!=null ? l.p : +gR.toFixed(1), o.pPath, plPct(l.p!=null ? l.p : gR))+'</div>' +
-          '<div><span class="mm-plab">mín./mês R$ mil</span>'+N(l.piso ? Math.round(l.piso/1000) : 0, pz, l.piso ? String(Math.round(l.piso/1000)) : '0').replace('data-num="1"', 'data-num="1" data-mult="1000"')+'</div></div><span class="mm-du mm-base">real s/ 2026: '+plPct(gR)+'</span>'; }
+          '<div><span class="mm-plab" data-dica="Meta mínima de cada mês, em milhões de reais (ex.: 5 ou 4,5). Só sobe os meses que ficariam abaixo desse valor; os meses acima continuam como estão. 0 = sem mínimo.">mín./mês R$ mi</span>'+N(l.piso ? +(l.piso/1e6).toFixed(2) : 0, pz, l.piso ? (l.piso/1e6).toLocaleString('pt-BR', {maximumFractionDigits:2}) : '0').replace('data-num="1"', 'data-num="1" data-mult="1000000"')+'</div></div><span class="mm-du mm-base">real s/ 2026: '+plPct(gR)+'</span>'; }
       else if(o.pPath && mot) cr += '<span class="mm-du mm-base" data-dica="'+plEsc((l.baseNota ? l.baseNota+': R$ '+fM(l.base)+' mi. ' : '')+'Parâmetro da loja: '+plPct(l.p!=null ? l.p : gR)+(l.base ? ' sobre a base ajustada' : '')+'.'+(l.piso ? ' Nenhum mês abaixo de R$ '+fR(l.piso)+', o que soma à meta do ano.' : '')+' Sobre o vendido em 2026: '+plPct(gR)+'.')+'">'+plEsc(mot)+'</span>';
       var q = [0,1,2,3].map(function(t){ return soma(l.m.slice(t*3, t*3+3)); });
       var nums = o.semNum ? '<td colspan="7" class="mm-dica">Meta total de cada mês, somando todas as lojas</td>' : '<td class="num">'+fM(b)+duV(soma(du6))+'</td><td class="num forte">'+fM(a)+duM(soma(du7), soma(du6))+'</td><td class="num cr'+(o.pPath ? ' mm-par' : '')+'">'+cr+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('');
@@ -7310,8 +7310,9 @@ function plColetar(){
     var t = (el.textContent||'').replace(/\s+/g, ' ').trim(), p = el.getAttribute('data-p');
     if(el.hasAttribute('data-num')){
       var mult = +el.getAttribute('data-mult') || 0;   // campo em milhares (ex.: meta mínima por mês em R$ mil): ponto é separador de milhar
-      var v = parseFloat((mult ? t.replace(/\./g, '') : t).replace(/[^0-9,.\-]/g, '').replace(',', '.'));
-      if(mult && !isNaN(v)) v = Math.max(0, Math.round(v*mult));
+      var v = parseFloat((mult && !/^\d+\.\d{1,2}$/.test(t) ? t.replace(/\./g, '') : t).replace(/[^0-9,.\-]/g, '').replace(',', '.'));
+      // campo em R$ mi: aceita também o valor digitado em reais (5.000.000) ou em milhares (5.000), sem multiplicar de novo
+      if(mult && !isNaN(v)) v = Math.max(0, Math.round(v >= 100000 ? v : v >= 1000 ? v*1000 : v*mult));
       if(!isNaN(v)) plSetPath(PL.rasc, p, v);
     } else plSetPath(PL.rasc, p, t);
   });
