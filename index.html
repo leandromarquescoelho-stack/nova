@@ -2694,6 +2694,7 @@ table.data-table.pf-tab .pf-acoes .tbtn{ display:inline-flex; height:22px; paddi
 #app[data-carregando] #refreshBtn svg{ animation:spin 1s linear infinite; }
 .frp-dias{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; color:var(--text-2); margin-top:8px; }
 .sim-kpis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:4px 0 12px; }
+.cli-can .cli-can-u{font-size:11px; font-weight:600; color:var(--text-muted);} .cli-can .cli-can-t{display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; margin-top:6px; font-size:12px; color:var(--text-2);} .cli-can .cli-can-t b{font-size:15px; color:var(--text);} .cli-can .k i{font-style:normal; font-size:11px;} .cli-can i.up{color:var(--good);} .cli-can i.down{color:var(--critical);}
 .sim-kpis .k{ background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
 .sim-kpis .k .l{ font-size:10.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; }
 .sim-kpis .k .v{ font-family:'Sora',sans-serif; font-size:18px; font-weight:700; margin-top:3px; }
@@ -3754,6 +3755,10 @@ body.cx-on{overflow:hidden;}
 
       <!-- ============ CLIENTES ============ -->
       <section class="view-panel" data-view-panel="clientes" style="display:none;">
+      <div class="panel" style="margin-bottom:14px;" id="cliCanPanel">
+        <div class="panel-head"><div><h2>Clientes por canal: média dos últimos 3 meses</h2><div class="psub" id="cliCanSub">Clientes que compraram por mês e ticket médio por cliente &middot; filtros do painel valem aqui</div></div></div>
+        <div class="sim-kpis cli-can" id="cliCanKpis"><p class="note-muted status-txt">Carregando…</p></div>
+      </div>
       <div data-cliaba-painel="cons">
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-head">
@@ -14240,8 +14245,38 @@ function cliPendente(on){
   b.classList.toggle('pendente', !!on); b.textContent = on ? 'Aplicar filtros' : 'Aplicar';
 }
 var CLI_PEND = false;   // Análise/Disponíveis ficam para quando a aba for aberta (na Consultoria, não pesam o banco à toa)
+// KPI: clientes compradores por mês e ticket médio por canal, média dos 3 meses fechados (compara com os 3 anteriores)
+var CLI_CAN_SEQ = 0;
+function cliCanalKpi(){
+  var box = document.getElementById('cliCanKpis'); if(!box) return;
+  var seq = ++CLI_CAN_SEQ, base = painelFiltros(null), ids = DIMI.canal || {};
+  var sel = state.canal && state.canal.length ? state.canal : null;
+  var lista = OP_CANAIS.filter(function(c){ return ids[c[0]]!==undefined && (!sel || sel.indexOf(c[0])!==-1); });
+  var ult = DAYS[N_DAYS-1], m0 = new Date(ult.getFullYear(), ult.getMonth(), 1), meses = [], ant = [];
+  for(var i = 1; i <= 6; i++){ var d = new Date(m0.getFullYear(), m0.getMonth()-i, 1), cod = (d.getFullYear()-2000)*100 + d.getMonth()+1; (i <= 3 ? meses : ant).push(cod); }
+  var rot = function(cod){ return MES_ABREV[cod%100-1]+'/'+String(Math.floor(cod/100)); };
+  document.getElementById('cliCanSub').textContent = 'Média mensal de '+rot(meses[2])+' a '+rot(meses[0])+' (meses fechados) · clientes que compraram no mês e ticket médio por cliente · seta compara com os 3 meses anteriores · filtros do painel valem aqui';
+  var chamadas = lista.map(function(c){ var f = JSON.parse(JSON.stringify(base)); f.canal = [ids[c[0]]]; return rpcMemo('bi_loja_mes', {f:f}); });
+  chamadas.push(rpcMemo('bi_loja_mes', {f:base}));
+  Promise.all(chamadas).then(function(rs){
+    if(seq!==CLI_CAN_SEQ) return;
+    function soma(rows, ms){ var o = {f:0, n:0, c:0, m:0}; (rows||[]).forEach(function(r){ if(r[6]!==1 || ms.indexOf(+r[1])===-1) return; o.f += c2(r[2]); o.n += +r[4]; o.c += +r[5]; o.m++; }); return o; }
+    function seta(a, b){ if(!(b > 0)) return ''; var v = (a/b - 1)*100; return ' <i class="'+deltaClass(v)+'">'+deltaArrow(v)+' '+fmtPct(v)+'</i>'; }
+    function card(nome, rows, cor){
+      var a = soma(rows, meses), b = soma(rows, ant), cli = a.c/3, cliB = b.c/3, tk = a.c ? a.f/a.c : 0, tkB = b.c ? b.f/b.c : 0, tn = a.n ? a.f/a.n : 0;
+      return '<div class="k"'+(cor ? ' style="border-top:3px solid '+cor+'"' : '')+'><div class="l">'+escapeHtml(nome)+'</div>'+
+        '<div class="v">'+fmtUn(Math.round(cli))+' <span class="cli-can-u">clientes/mês</span></div><div class="s">'+seta(cli, cliB)+'</div>'+
+        '<div class="cli-can-t"><span>Ticket médio por cliente</span><b>'+fmtMoney2(tk)+'</b>'+seta(tk, tkB)+'</div>'+
+        '<div class="s" title="Faturamento médio por mês e ticket por nota fiscal">'+fmtCurto(a.f/3)+'/mês · '+fmtMoney2(tn)+' por nota</div></div>';
+    }
+    var html = lista.map(function(c, i){ return card(c[1], rs[i], CANAL_COR[c[0]]); }).join('');
+    html += card(sel ? 'Canais escolhidos (sem repetir cliente)' : 'Todos os canais (sem repetir cliente)', rs[rs.length-1], null);
+    box.innerHTML = html;
+  }).catch(function(){ if(seq===CLI_CAN_SEQ) box.innerHTML = '<p class="note-muted">Não foi possível carregar os clientes por canal agora.</p>'; });
+}
 function renderClientes(){
   var tab = document.getElementById('cliTabela'); if(!tab) return;
+  cliCanalKpi();
   if(CLI_ABA==='cons'){ cliLigar(); CLI_PEND = true; renderCliCons(); return; }
   if(CLI_ABA==='cidades' || CLI_ABA==='cidmov') CLI_PEND = true;
   cliLigar(); cliPendente(false);
