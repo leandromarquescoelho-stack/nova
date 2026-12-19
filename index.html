@@ -2481,6 +2481,10 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-apres{margin-left:12px; font:inherit; font-size:13px; font-weight:800; padding:9px 16px; border-radius:10px; border:0; background:var(--pbi-grad); color:var(--pbi-ink); cursor:pointer; box-shadow:var(--pbi-glow);}
 .pl-wrap:fullscreen{border-radius:0; padding:18px; justify-content:center; background:var(--bg);}
 .pl-wrap:fullscreen .pl-stage{max-height:calc(100vh - 80px); width:min(100%, calc((100vh - 80px)*16/9));}
+/* modo apresentação + Editar: a barra com Salvar/Cancelar vai para dentro da tela cheia, no topo */
+.pl-wrap:fullscreen > .pl-edbar{margin:0 auto 10px; padding:6px 10px; width:min(100%, calc((100vh - 136px)*16/9)); box-sizing:border-box; justify-content:flex-end;}
+.pl-wrap:fullscreen > .pl-edbar .pl-edtxt{margin-right:auto; font-size:12px;}
+.pl-wrap.pl-editando:fullscreen .pl-stage{max-height:calc(100vh - 136px); width:min(100%, calc((100vh - 136px)*16/9));}
 @media (max-width:900px){
   .pl-stage{aspect-ratio:auto; height:auto; max-height:none; min-height:70vh; container-type:inline-size;}
   .pl-slide{position:relative; display:none; padding:18px; gap:14px;}
@@ -7396,6 +7400,13 @@ function plLigar(){
     if(document.fullscreenElement){ document.exitFullscreen(); return; }
     if(w.requestFullscreen) w.requestFullscreen().catch(function(){});
   });
+  // em tela cheia só o plWrap aparece: a barra de edição entra nele e volta ao lugar ao sair
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(ev){ document.addEventListener(ev, function(){
+    var w = document.getElementById('plWrap'), b = document.getElementById('plEdBar'); if(!w || !b) return;
+    if((document.fullscreenElement || document.webkitFullscreenElement)===w){ if(b.parentNode!==w) w.insertBefore(b, w.firstChild); }
+    else if(b.parentNode===w) w.parentNode.insertBefore(b, w);
+    setTimeout(plAjustar, 60);
+  }); });
   document.getElementById('plEditar').addEventListener('click', function(){ if(PL.dados[PL.ano]) plModoEdicao(true); });
   document.getElementById('plEdBar').addEventListener('click', function(e){ var b = e.target.closest('button[data-op]'); if(b && !b.disabled) plOperar(b.getAttribute('data-op')); });
   // número alterado: refaz os cálculos do slide (consolidado, metas, ponderação) ao sair do campo
