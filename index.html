@@ -2344,10 +2344,10 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-mm tr.sub td, .pl-mm tr.tot td{font-weight:800;}
 .pl-mm tr.mm-meses td{padding:.4cqh 0 1.2cqh; background:rgba(242,200,17,.04);}
 .pl-mm tr.mm-meses[hidden]{display:none;}
-.mm-grid{display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:.5cqw;}
+.mm-grid{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.6cqh .5cqw;}
 .mm-mes{display:flex; flex-direction:column; align-items:center; gap:.2cqh; padding:.7cqh .2cqw; border-radius:8px; background:var(--surface); border:1px solid var(--border);}
 .mm-mes span{font-size:max(9.7px,1.7cqh); text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); font-weight:800;}
-.mm-mes b{font-family:'JetBrains Mono',monospace; font-size:max(11px,2.2cqh); color:var(--text);}
+.mm-mes b{font-family:'JetBrains Mono',monospace; font-size:max(11px,2.3cqh); color:var(--text); white-space:nowrap;}
 .mm-mes small{font-size:max(8.6px,1.45cqh); color:var(--text-muted); white-space:nowrap;}
 .mm-mes.abx b{color:var(--warning, #d9a400);}
 .pl-mmrod{display:flex; align-items:center; gap:1.4cqw;}
@@ -6997,6 +6997,7 @@ function plSlide(sl, i, n, D){
   if(sl.tipo==='metasmes'){
     var MES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
     var fK = function(v){ return Math.round(v/1000).toLocaleString('pt-BR'); };
+    var fR = function(v){ return Math.round(v).toLocaleString('pt-BR'); };
     var fM = function(v){ return (v/1e6).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1}); };
     var soma = function(a){ return a.reduce(function(x,y){ return x+y; }, 0); };
     var tA = {n:'Total Atacado', tipo:'sub', m:MES.map(function(_,k){ return soma(sl.lojas.map(function(l){ return l.m[k]; })); }), r26:MES.map(function(_,k){ return soma(sl.lojas.map(function(l){ return l.r26[k]; })); })};
@@ -7008,10 +7009,10 @@ function plSlide(sl, i, n, D){
       return '<tr class="mm-l'+(l.tipo ? ' '+l.tipo : '')+(on ? ' aberta' : '')+'" data-pl-ab="'+r+'"><td><button type="button" class="mm-bt" aria-expanded="'+on+'" title="'+(on ? 'Fechar' : 'Ver')+' as metas mês a mês"><span class="mm-ic" aria-hidden="true">'+(on ? '&#10005;' : '&#9776;')+'</span>'+plEsc(l.n)+'</button>'+(l.cod && l.cod!=='ECOMMERCE' ? '<span class="mm-cod">'+plEsc(l.cod)+'</span>' : '')+'</td>' +
         '<td class="num">'+fM(b)+'</td><td class="num forte">'+fM(a)+'</td><td class="num cr">'+plPct((a/b-1)*100)+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('')+'</tr>' +
         '<tr class="mm-meses"'+(on ? '' : ' hidden')+'><td colspan="8"><div class="mm-grid">'+l.m.map(function(v,k){ var rr = l.r26[k], d = rr ? (v/rr-1)*100 : null;
-          return '<div class="mm-mes'+(d!=null && d<0 ? ' abx' : '')+'"><span>'+MES[k]+'</span><b>'+fK(v)+'</b><small>'+(rr ? '2026: '+fK(rr)+(k===11 ? '*' : '')+' · '+plPct(d) : '')+'</small></div>'; }).join('')+'</div></td></tr>'; };
+          return '<div class="mm-mes'+(d!=null && d<0 ? ' abx' : '')+'"><span>'+MES[k]+'/27 · total do mês</span><b>'+fR(v)+'</b><small>'+(rr ? '2026: '+fR(rr)+(k===11 ? '*' : '')+' · '+plPct(d) : '')+'</small></div>'; }).join('')+'</div></td></tr>'; };
     c = '<table class="pl-tab pl-metas pl-mm"><thead><tr><th><button type="button" class="mm-todas" data-pl-abtodas="1" title="'+(todas ? 'Fechar' : 'Abrir')+' todas as lojas"><span class="mm-ic" aria-hidden="true">&#9776;</span>'+(todas ? 'Fechar todas' : 'Abrir todas')+'</button></th><th class="num">Vendido 2026</th><th class="num">Meta 2027</th><th class="num">Cresc.</th><th class="num">1º tri</th><th class="num">2º tri</th><th class="num">3º tri</th><th class="num">4º tri</th></tr></thead><tbody>' +
       linhas.map(bloco).join('') + '</tbody></table>' +
-      '<div class="pl-mmrod"><div class="pl-rod">R$ milhões; meses em R$ mil. Clique numa loja (&#9776;) para ver a meta de cada mês. '+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Objetivos em Excel</button></div>';
+      '<div class="pl-mmrod"><div class="pl-rod">Tabela em R$ milhões. Clique numa loja (&#9776;) para ver a meta total de cada mês, em R$. '+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Objetivos em Excel</button></div>';
   }
   if(sl.tipo==='acomp'){
     c = '<div class="pl-acomp"><div><h4>Acompanhar todo mês</h4><ul>'+sl.indicadores.map(function(x, k){ return '<li>'+E(x,P+'indicadores.'+k)+'</li>'; }).join('')+'</ul></div>' +
@@ -7060,7 +7061,7 @@ function plMetasExcel(i){
       dados.push([l.canal, l.cod, l.n, MES[k]+'/2027', v, r, r ? Math.round((v/r-1)*1000)/10 : null]); });
   });
   carregarXlsx().catch(function(){ return null; }).then(function(X){
-    baixarPlanilha(X, 'objetivos_2027_por_loja', 'Objetivos 2027', ['Canal','Código da loja','Loja','Mês','Meta 2027 (R$)','Vendido no mesmo mês de 2026 (R$)','Crescimento (%)'], dados, [12,14,26,9,16,22,14]);
+    baixarPlanilha(X, 'objetivos_2027_por_loja', 'Objetivos 2027', ['Canal','Código da loja','Loja','Mês','Meta 2027 - total do mês (R$)','Vendido no mesmo mês de 2026 (R$)','Crescimento (%)'], dados, [12,14,26,9,26,30,14]);
   });
 }
 function plDicaMostrar(el){
