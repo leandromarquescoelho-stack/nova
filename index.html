@@ -6970,21 +6970,31 @@ function plSlide(sl, i, n, D){
     sl.canais.forEach(function(x){ var v = temReal ? (R0.porC[x.canal]||0) : (sl.mixIlustrativo[x.canal]||0); mix[x.canal] = v; somaMix += v; });
     function cons(k){ return somaMix ? sl.canais.reduce(function(a,x){ return a + mix[x.canal]/somaMix*x[k]; }, 0) : 0; }
     var cC = cons('cons'), cB = cons('base'), cD = cons('des'), anual = temReal ? 12/R0.n : 0;
+    // Meta 2027 em reais: com a página de metas por loja, usa os mesmos valores dela (lojas do Atacado + E-commerce, dezembro/2026 estimado);
+    // sem ela, a venda de 2026 dos canais da tabela, anualizada. O total soma só os canais da tabela.
+    var MMc = plMmDoc(D), smA = function(a){ return a.reduce(function(x,y){ return x+y; }, 0); };
+    var metaC = {}, base26C = {};
+    sl.canais.forEach(function(x){
+      if(MMc){ var Ls = x.canal==='ECOMMERCE' ? [MMc.ecom] : MMc.lojas.filter(function(l){ return (l.canal||'ATACADO')===x.canal; });
+        metaC[x.canal] = smA(Ls.map(function(l){ return smA(l.m); })); base26C[x.canal] = smA(Ls.map(function(l){ return smA(l.r26); })); }
+      else { base26C[x.canal] = (R0.porC[x.canal]||0)*anual; metaC[x.canal] = base26C[x.canal]*(1+x.base/100); }
+    });
+    var metaT = smA(sl.canais.map(function(x){ return metaC[x.canal]; })), baseT = smA(sl.canais.map(function(x){ return base26C[x.canal]; }));
+    if(MMc && baseT) cB = (metaT/baseT-1)*100;
     var maxV = Math.max.apply(null, sl.canais.map(function(x){ return Math.max(x.des, x.base, x.cons); })) * 1.12;
-    c = '<div class="pl-canais"><table class="pl-tab"><thead><tr><th>Canal</th><th class="num">'+DH('Peso '+(temReal?'real 2026':'2026'), 'Quanto cada canal representa das vendas de Atacado + E-commerce em 2026. Como o Atacado pesa quase tudo, é ele que define o resultado total.')+'</th><th class="num">'+DH('Conserv.', 'Conservador: o mínimo aceitável, se a economia piorar.')+'</th><th class="num">'+DH('Base', 'A meta que vamos perseguir: o cenário mais provável.')+'</th><th class="num">'+DH('Desafio', 'O que dá para alcançar se tudo der certo, por exemplo se os juros caírem antes do esperado.')+'</th>'+(temReal?'<th class="num">'+DH('Meta 2027 (base)', 'Quanto precisamos vender em 2027, em reais: a venda de 2026 (projetada para o ano inteiro) mais o crescimento da meta base.')+'</th>':'')+'</tr></thead><tbody>' +
+    c = '<div class="pl-canais"><table class="pl-tab"><thead><tr><th>Canal</th><th class="num">'+DH('Peso '+(temReal?'real 2026':'2026'), 'Quanto cada canal representa das vendas de Atacado + E-commerce em 2026. Como o Atacado pesa quase tudo, é ele que define o resultado total.')+'</th><th class="num">'+DH('Conserv.', 'Conservador: o mínimo aceitável, se a economia piorar.')+'</th><th class="num">'+DH('Base', 'A meta que vamos perseguir: o cenário mais provável.')+'</th><th class="num">'+DH('Desafio', 'O que dá para alcançar se tudo der certo, por exemplo se os juros caírem antes do esperado.')+'</th>'+(temReal?'<th class="num">'+DH('Meta 2027 (base)', 'Quanto precisamos vender em 2027, em reais. É a soma das metas por loja (Atacado) e da meta do E-commerce, as mesmas da página de metas por loja.')+'</th>':'')+'</tr></thead><tbody>' +
       sl.canais.map(function(x, k){
         var q = P+'canais.'+k+'.';
-        var base26 = (R0.porC[x.canal]||0)*anual;
-        return '<tr title="'+plEsc(x.racional)+'"><td><span class="pl-dot" style="background:'+canalCor(x.canal)+'"></span>'+E(x.nome,q+'nome')+'</td><td class="num">'+(somaMix ? (mix[x.canal]/somaMix*100).toFixed(0)+'%' : '—')+'</td><td class="num">'+N(x.cons,q+'cons',plPct(x.cons))+'</td><td class="num forte">'+N(x.base,q+'base',plPct(x.base))+'</td><td class="num">'+N(x.des,q+'des',plPct(x.des))+'</td>'+(temReal?'<td class="num">'+fmtCurto(base26*(1+x.base/100))+'</td>':'')+'</tr>';
+        return '<tr title="'+plEsc(x.racional)+'"><td><span class="pl-dot" style="background:'+canalCor(x.canal)+'"></span>'+E(x.nome,q+'nome')+'</td><td class="num">'+(somaMix ? (mix[x.canal]/somaMix*100).toFixed(0)+'%' : '—')+'</td><td class="num">'+N(x.cons,q+'cons',plPct(x.cons))+'</td><td class="num forte">'+N(x.base,q+'base',plPct(x.base))+'</td><td class="num">'+N(x.des,q+'des',plPct(x.des))+'</td>'+(temReal?'<td class="num">'+fmtCurto(metaC[x.canal])+'</td>':'')+'</tr>';
       }).join('') +
-      '<tr class="tot"><td>Consolidado</td><td class="num">100%</td><td class="num">'+plPct(cC)+'</td><td class="num forte">'+plPct(cB)+'</td><td class="num">'+plPct(cD)+'</td>'+(temReal?'<td class="num">'+fmtCurto(R0.tot*anual*(1+cB/100))+'</td>':'')+'</tr></tbody></table>' +
+      '<tr class="tot"><td>Consolidado</td><td class="num">100%</td><td class="num">'+plPct(cC)+'</td><td class="num forte">'+plPct(cB)+'</td><td class="num">'+plPct(cD)+'</td>'+(temReal?'<td class="num">'+fmtCurto(metaT)+'</td>':'')+'</tr></tbody></table>' +
       '<div class="pl-barras"><div class="tit">Meta base por canal · traço = faixa conservador a desafio</div>' +
       sl.canais.map(function(x){
         var cc = canalCor(x.canal), l = x.cons/maxV*100, r = x.des/maxV*100, b = x.base/maxV*100;
         return '<div class="pl-bl"><span><span class="pl-dot" style="background:'+cc+'"></span>'+plEsc(x.nome)+'</span><div class="pl-trilho"><div class="fx" style="left:'+l+'%; width:'+(r-l)+'%; background:'+cc+'"></div><div class="bs" style="left:'+b+'%; background:'+cc+'"></div><span class="rt" style="left:'+b+'%; color:'+cc+'">'+plPct(x.base,0).replace(',0','')+'</span></div></div>';
       }).join('') + '<div class="pl-eixo"><span>0%</span><span>'+Math.round(maxV/2)+'%</span><span>'+Math.round(maxV)+'%</span></div></div></div>';
     c += '<div class="pl-insight">' + (temReal
-      ? '<b>Com o peso real de cada canal em 2026</b> (jan a '+plEsc(R0.ultMes.toLowerCase())+', filtros aplicados), a meta consolidada fica em <b>'+plPct(cB)+'</b>. Base 2026 anualizada: '+fmtCurto(R0.tot*anual)+' → meta 2027: <b>'+fmtCurto(R0.tot*anual*(1+cB/100))+'</b>. '
+      ? '<b>Com o peso real de cada canal em 2026</b> (jan a '+plEsc(R0.ultMes.toLowerCase())+', filtros aplicados), a meta consolidada fica em <b>'+plPct(cB)+'</b>. '+(MMc ? 'Vendido em 2026 (dezembro estimado): ' : 'Base 2026 anualizada: ')+fmtCurto(baseT)+' → meta 2027: <b>'+fmtCurto(metaT)+'</b>'+(MMc ? ', igual à soma das metas por loja' : '')+'. '
       : '') + E(sl.decomposicao,P+'decomposicao') + '</div>';
   }
   if(sl.tipo==='trimestres'){
