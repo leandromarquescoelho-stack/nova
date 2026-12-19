@@ -746,6 +746,14 @@ def gravar_infobi(conn, dfs, regras, loja_info_atual, arq):
         if rt and rt[0] and (out['dia'] < rt[0]).any():
             log(f'retenção: {int((out["dia"] < rt[0]).sum())} linhas antes de {rt[0]} ficam fora do banco')
             out = out[out['dia'] >= rt[0]]
+        # meses resumidos por mês (private.bi_mensalizar_vendas): datas antes do limite também não são regravadas
+        cur.execute("select (valor->>'ate')::date from public.bi_config where chave = 'mensal'")
+        mz = cur.fetchone()
+        if mz and mz[0] and (out['dia'] < mz[0]).any():
+            log(f'resumo mensal: {int((out["dia"] < mz[0]).sum())} linhas antes de {mz[0]} já estão resumidas por mês no banco')
+            out = out[out['dia'] >= mz[0]]
+        if mz and mz[0] and ini < mz[0]:
+            ini = mz[0]   # a comparação com o banco também começa no limite (o dia 1º dos meses resumidos não é apagado)
         # incremental: só os dias que mudaram (os últimos JANELA_DIAS sempre); o resto do banco fica como está
         janela = int(regras.get('janela_dias') or JANELA_DIAS)
         dias, antigos = dias_para_regravar(cur, out, ini, fim, janela)
