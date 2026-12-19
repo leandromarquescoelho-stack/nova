@@ -2333,6 +2333,18 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-metas tr.sub td{color:var(--text); font-weight:800; border-top:1px solid var(--border-strong);}
 .pl-metas tr.tot td{color:var(--status-txt); font-weight:800; border-top:2px solid var(--border-strong);}
 .pl-metas td.cr{color:var(--good); font-weight:800;}
+.pl-mm{font-size:max(10.3px,1.95cqh);}
+.pl-mm th, .pl-mm td{padding:.55cqh .45cqw;}
+.pl-mm tr.band td{padding-top:1cqh; border-bottom:0; color:var(--text); font-size:max(11.3px,2.15cqh);}
+.pl-mm tr.band td span{color:var(--text-muted); font-weight:400; margin-left:.6cqw;}
+.pl-mm tr.band td em{font-style:normal; color:var(--good); font-weight:800; margin-left:.6cqw;}
+.pl-mm tr.val td{border-bottom:1px solid var(--border-strong);}
+.pl-mm tr.val td.abx{color:var(--warning, #d9a400);}
+.pl-mm tr.sub.band td{color:var(--status-txt);}
+.pl-mm tr.val td.ano{color:var(--text); font-weight:800;}
+.pl-mmrod{display:flex; align-items:center; gap:1.4cqw;}
+.pl-mmrod .pl-rod{flex:1;}
+.pl-xls{font:inherit; font-size:max(11px,1.95cqh); font-weight:800; padding:.9cqh 1.2cqw; border-radius:9px; border:0; background:var(--pbi-grad); color:var(--pbi-ink); cursor:pointer; white-space:nowrap;}
 .pl-rod{font-size:max(10.3px,1.89cqh); color:var(--text-muted); line-height:1.45;}
 /* capa */
 .pl-capa{justify-content:center; gap:3cqh;}
@@ -6974,6 +6986,20 @@ function plSlide(sl, i, n, D){
           return '<td class="num'+(pc ? ' cr' : '')+'">'+N(v,q+'v.'+k, pc ? plPct(v) : fN(v))+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>' +
       (sl.notas ? '<div class="pl-notas">'+sl.notas.map(function(x, k){ return '<div class="pl-nota"><b>'+E(x.t,P+'notas.'+k+'.t')+'</b><p>'+E(x.d,P+'notas.'+k+'.d')+'</p></div>'; }).join('')+'</div>' : '');
   }
+  if(sl.tipo==='metasmes'){
+    var MES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    var fK = function(v){ return Math.round(v/1000).toLocaleString('pt-BR'); };
+    var soma = function(a){ return a.reduce(function(x,y){ return x+y; }, 0); };
+    var tA = {n:'Total Atacado', tipo:'sub', m:MES.map(function(_,k){ return soma(sl.lojas.map(function(l){ return l.m[k]; })); }), r26:MES.map(function(_,k){ return soma(sl.lojas.map(function(l){ return l.r26[k]; })); })};
+    var tG = {n:'Total Atacado + E-commerce', tipo:'sub', m:tA.m.map(function(v,k){ return v+sl.ecom.m[k]; }), r26:tA.r26.map(function(v,k){ return v+sl.ecom.r26[k]; })};
+    var bloco = function(l){ var a = soma(l.m), b = soma(l.r26);
+      return '<tr class="band'+(l.tipo ? ' '+l.tipo : '')+'"><td colspan="14"><b>'+plEsc(l.n)+'</b>'+(l.cod && l.cod!=='ECOMMERCE' ? '<span>'+plEsc(l.cod)+'</span>' : '')+'<span>meta 2027: '+fmtCurto(a)+'</span><em>'+plPct((a/b-1)*100)+'</em></td></tr>' +
+        '<tr class="val"><td>Meta</td>'+l.m.map(function(v,k){ var r = l.r26[k], d = r ? (v/r-1)*100 : null;
+          return '<td class="num'+(d!=null && d<0 ? ' abx' : '')+'" title="'+MES[k]+'/2027: '+fmtCurto(v)+(r ? ' · '+MES[k]+'/2026'+(k===11 ? ' (estimado)' : '')+': '+fmtCurto(r)+' ('+plPct(d)+')' : '')+'">'+fK(v)+'</td>'; }).join('')+'<td class="num ano">'+fK(a)+'</td></tr>'; };
+    c = '<table class="pl-tab pl-mm"><thead><tr><th>R$ mil</th>'+MES.map(function(m){ return '<th class="num">'+m+'</th>'; }).join('')+'<th class="num">2027</th></tr></thead><tbody>' +
+      sl.lojas.map(bloco).join('') + bloco(tA) + bloco(sl.ecom) + bloco(tG) + '</tbody></table>' +
+      '<div class="pl-mmrod"><div class="pl-rod">'+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Objetivos em Excel</button></div>';
+  }
   if(sl.tipo==='acomp'){
     c = '<div class="pl-acomp"><div><h4>Acompanhar todo mês</h4><ul>'+sl.indicadores.map(function(x, k){ return '<li>'+E(x,P+'indicadores.'+k)+'</li>'; }).join('')+'</ul></div>' +
       '<div><h4>Gatilhos de revisão</h4><ul>'+sl.gatilhos.map(function(x, k){ return '<li><b>'+E(x.t,P+'gatilhos.'+k+'.t')+'</b>: '+E(x.d,P+'gatilhos.'+k+'.d')+'</li>'; }).join('')+'</ul></div>' +
@@ -7012,6 +7038,18 @@ function plAjustar(){
     }
   });
 }
+// planilha com os objetivos mês a mês (uma linha por loja e mês, pronta para importar)
+function plMetasExcel(i){
+  var sl = plDoc().slides[i]; if(!sl) return;
+  var MES = ['01','02','03','04','05','06','07','08','09','10','11','12'], dados = [];
+  sl.lojas.concat([sl.ecom]).forEach(function(l){
+    l.m.forEach(function(v, k){ var r = l.r26[k];
+      dados.push([l.canal, l.cod, l.n, MES[k]+'/2027', v, r, r ? Math.round((v/r-1)*1000)/10 : null]); });
+  });
+  carregarXlsx().catch(function(){ return null; }).then(function(X){
+    baixarPlanilha(X, 'objetivos_2027_por_loja', 'Objetivos 2027', ['Canal','Código da loja','Loja','Mês','Meta 2027 (R$)','Vendido no mesmo mês de 2026 (R$)','Crescimento (%)'], dados, [12,14,26,9,16,22,14]);
+  });
+}
 function plDicaMostrar(el){
   var pop = document.getElementById('plDicaPop');
   if(!pop){ pop = document.createElement('div'); pop.id = 'plDicaPop'; pop.className = 'pl-dica-pop'; pop.setAttribute('role', 'tooltip'); pop.hidden = true; (document.getElementById('plWrap')||document.body).appendChild(pop); }
@@ -7029,6 +7067,7 @@ function plIr(i){
   Array.prototype.forEach.call(document.querySelectorAll('#plDots button'), function(el, k){ el.classList.toggle('on', k===i); });
   document.getElementById('plNum').textContent = i===0 ? 'Capa' : i===n-1 ? 'Fim' : i+' / '+(n-2);
   document.getElementById('plAnt').disabled = i===0; document.getElementById('plProx').disabled = i===n-1;
+  plAjustar();
   if(PL.edit){
     var bar = document.getElementById('plEdBar');
     var fixo = i===0 || i===n-1;   // capa do logo e página final não são editáveis
@@ -7090,6 +7129,7 @@ function plLigar(){
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(plAjustar);
   stg.addEventListener('mouseover', function(e){ var d = e.target.closest && e.target.closest('[data-dica]'); plDicaMostrar(d && !PL.edit ? d : null); });
   stg.addEventListener('mouseleave', function(){ plDicaMostrar(null); });
+  stg.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-pl-xls]'); if(b){ e.stopPropagation(); plMetasExcel(+b.getAttribute('data-pl-xls')); } }, true);
   document.getElementById('plAnt').addEventListener('click', function(){ plIr(PL.idx-1); });
   document.getElementById('plProx').addEventListener('click', function(){ plIr(PL.idx+1); });
   document.getElementById('plDots').addEventListener('click', function(e){ var b = e.target.closest('button'); if(b) plIr(+b.getAttribute('data-i')); });
