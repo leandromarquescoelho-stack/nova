@@ -7010,12 +7010,13 @@ function plSlide(sl, i, n, D){
     var tG = {n:'Total Atacado + E-commerce', tipo:'tot', m:tA.m.map(function(v,k){ return v+sl.ecom.m[k]; }), r26:tA.r26.map(function(v,k){ return v+sl.ecom.r26[k]; })};
     var linhas = sl.lojas.concat([tA, sl.ecom, tG]), ab = PL.mmAb || (PL.mmAb = {});
     var todas = linhas.every(function(_, r){ return ab[r]; });
-    var du6 = plDiasUteis(2026), du7 = plDiasUteis(2027);
+    var du6, du7, cidN;
     var fD = function(v){ return v.toLocaleString('pt-BR', {maximumFractionDigits:1}); };
-    var duV = function(v){ return '<span class="mm-du" data-dica="Dias úteis de 2026 (seg. a sex., sem feriados nacionais e de SP; 24/12, 31/12 e Quarta de Cinzas contam meio dia).">'+fD(v)+' d.u.</span>'; };
+    var duV = function(v){ return '<span class="mm-du" data-dica="Dias úteis de 2026 em '+cidN+' (seg. a sex., sem feriados nacionais, estaduais e municipais; 24/12, 31/12 e Quarta de Cinzas contam meio dia).">'+fD(v)+' d.u.</span>'; };
     var duM = function(v, ref){ var d = v-ref, cl = d>0 ? 'mais' : (d<0 ? 'menos' : 'igual'), sb = d>0 ? '&#9650;' : (d<0 ? '&#9660;' : '&#9679;');
-      return '<span class="mm-du '+cl+'" data-dica="Dias úteis de 2027: '+fD(v)+', contra '+fD(ref)+' em 2026 ('+(d>0 ? '+' : '')+fD(d)+'). Verde = mais dias para vender; vermelho = menos dias.">'+fD(v)+' d.u. <i>'+sb+'</i></span>'; };
-    var bloco = function(l, r){ var a = soma(l.m), b = soma(l.r26), on = !!ab[r];
+      return '<span class="mm-du '+cl+'" data-dica="Dias úteis de 2027 em '+cidN+': '+fD(v)+', contra '+fD(ref)+' em 2026 ('+(d>0 ? '+' : '')+fD(d)+'). Verde = mais dias para vender; vermelho = menos dias.">'+fD(v)+' d.u. <i>'+sb+'</i></span>'; };
+    var bloco = function(l, r){ var a = soma(l.m), b = soma(l.r26), on = !!ab[r], cid = PL_CIDADE[l.cod] || 'SP';
+      du6 = plDiasUteis(2026, cid); du7 = plDiasUteis(2027, cid); cidN = PL_FERMUN[cid].nome + (l.cod && PL_CIDADE[l.cod] ? '' : ' (calendário da capital)');
       var q = [0,1,2,3].map(function(t){ return soma(l.m.slice(t*3, t*3+3)); });
       return '<tr class="mm-l'+(l.tipo ? ' '+l.tipo : '')+(on ? ' aberta' : '')+'" data-pl-ab="'+r+'"><td><button type="button" class="mm-bt" aria-expanded="'+on+'" title="'+(on ? 'Fechar' : 'Ver')+' as metas mês a mês"><span class="mm-ic" aria-hidden="true">'+(on ? '&#10005;' : '&#9776;')+'</span>'+plEsc(l.n)+'</button>'+(l.cod && l.cod!=='ECOMMERCE' ? '<span class="mm-cod">'+plEsc(l.cod)+'</span>' : '')+'</td>' +
         '<td class="num">'+fM(b)+duV(soma(du6))+'</td><td class="num forte">'+fM(a)+duM(soma(du7), soma(du6))+'</td><td class="num cr">'+plPct((a/b-1)*100)+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('')+'</tr>' +
@@ -7023,7 +7024,7 @@ function plSlide(sl, i, n, D){
           return '<div class="mm-mes'+(d!=null && d<0 ? ' abx' : '')+'"><span>'+MES[k]+'/27 · total do mês</span><b>'+fR(v)+duM(du7[k], du6[k])+'</b><small>'+(rr ? '2026: '+fR(rr)+(k===11 ? '*' : '')+duV(du6[k])+' · '+plPct(d) : '')+'</small></div>'; }).join('')+'</div></td></tr>'; };
     c = '<table class="pl-tab pl-metas pl-mm"><thead><tr><th><button type="button" class="mm-todas" data-pl-abtodas="1" title="'+(todas ? 'Fechar' : 'Abrir')+' todas as lojas"><span class="mm-ic" aria-hidden="true">&#9776;</span>'+(todas ? 'Fechar todas' : 'Abrir todas')+'</button></th><th class="num">'+DH('Vendido 2026', 'Quanto a loja vendeu em 2026, em milhões de reais. Dezembro ainda está em andamento e foi estimado.')+'</th><th class="num">'+DH('Meta 2027', 'Quanto a loja precisa vender em 2027, em milhões de reais.')+'</th><th class="num">'+DH('Cresc.', 'Quanto a meta de 2027 é maior que o vendido em 2026, em porcentagem.')+'</th><th class="num">'+DH('1º tri', 'Meta de janeiro a março, em milhões de reais.')+'</th><th class="num">'+DH('2º tri', 'Meta de abril a junho, em milhões de reais.')+'</th><th class="num">'+DH('3º tri', 'Meta de julho a setembro, em milhões de reais.')+'</th><th class="num">'+DH('4º tri', 'Meta de outubro a dezembro, em milhões de reais.')+'</th></tr></thead><tbody>' +
       linhas.map(bloco).join('') + '</tbody></table>' +
-      '<div class="pl-mmrod"><div class="pl-rod">Tabela em R$ milhões. Clique numa loja (&#9776;) para ver a meta total de cada mês, em R$. '+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Objetivos em Excel</button></div>';
+      '<div class="pl-mmrod"><div class="pl-rod">Tabela em R$ milhões. Clique numa loja (&#9776;) para ver a meta total de cada mês, em R$. '+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Metas em Excel</button></div>';
   }
   if(sl.tipo==='acomp'){
     c = '<div class="pl-acomp"><div><h4>Acompanhar todo mês</h4><ul>'+sl.indicadores.map(function(x, k){ return '<li>'+E(x,P+'indicadores.'+k)+'</li>'; }).join('')+'</ul></div>' +
@@ -7063,14 +7064,19 @@ function plAjustar(){
     }
   });
 }
-// dias úteis por mês: seg. a sex., sem feriados nacionais, Carnaval (seg/ter), Sexta-feira Santa, Corpus Christi e 9/7 (SP); 24/12, 31/12 e Quarta de Cinzas valem meio dia
-function plDiasUteis(y){
+// dias úteis por mês: seg. a sex., sem feriados nacionais, Carnaval (seg/ter), Sexta-feira Santa, 9/7 (SP) e feriados municipais da cidade; 24/12, 31/12 e Quarta de Cinzas valem meio dia
+// feriados municipais por cidade da loja (lista do TJSP/CSM para 2026 e 2027); Corpus Christi só onde é feriado municipal
+var PL_CIDADE = {U00008:'SP', U00004:'SP', U00224:'SP', U00001:'SP', ECOMMERCE:'SP', U00009:'CPS', U00222:'RP', U00112:'SJRP', U00226:'SBC'};
+var PL_FERMUN = {SP:{f:[[1,25]], cc:1, nome:'São Paulo'}, CPS:{f:[[12,8]], a2027:[[8,12]], cc:1, nome:'Campinas'}, RP:{f:[[1,20],[6,19]], cc:0, nome:'Ribeirão Preto'}, SJRP:{f:[[3,19],[12,8]], cc:1, nome:'São José do Rio Preto'}, SBC:{f:[[8,20]], cc:1, nome:'São Bernardo do Campo'}};
+function plDiasUteis(y, cid){
+  var mun = PL_FERMUN[cid || 'SP'] || PL_FERMUN.SP;
   var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
   var pas = new Date(Date.UTC(y, Math.floor((h+l-7*m+114)/31)-1, ((h+l-7*m+114)%31)+1)), DIA = 864e5;
   var chave = function(t){ var x = new Date(t); return x.getUTCMonth()*100+x.getUTCDate(); };
   var fer = {}, meio = {};
   [[1,1],[4,21],[5,1],[7,9],[9,7],[10,12],[11,2],[11,15],[11,20],[12,25]].forEach(function(x){ fer[(x[0]-1)*100+x[1]] = 1; });
-  [-48,-47,-2,60].forEach(function(o){ fer[chave(pas.getTime()+o*DIA)] = 1; });
+  mun.f.concat(y>=2027 && mun.a2027 ? mun.a2027 : []).forEach(function(x){ fer[(x[0]-1)*100+x[1]] = 1; });
+  [-48,-47,-2].concat(mun.cc ? [60] : []).forEach(function(o){ fer[chave(pas.getTime()+o*DIA)] = 1; });
   meio[1124] = meio[1131] = 1; meio[chave(pas.getTime()-46*DIA)] = 1;
   var r = [0,0,0,0,0,0,0,0,0,0,0,0];
   for(var t = Date.UTC(y,0,1); new Date(t).getUTCFullYear()===y; t += DIA){
@@ -7080,7 +7086,7 @@ function plDiasUteis(y){
   }
   return r;
 }
-// planilha com os objetivos mês a mês (uma linha por loja e mês, pronta para importar)
+// planilha com os metas mês a mês (uma linha por loja e mês, pronta para importar)
 function plMetasExcel(i){
   var sl = plDoc().slides[i]; if(!sl) return;
   var MES = ['01','02','03','04','05','06','07','08','09','10','11','12'], dados = [];
@@ -7089,7 +7095,7 @@ function plMetasExcel(i){
       dados.push([l.canal, l.cod, l.n, MES[k]+'/2027', v, r, r ? Math.round((v/r-1)*1000)/10 : null]); });
   });
   carregarXlsx().catch(function(){ return null; }).then(function(X){
-    baixarPlanilha(X, 'objetivos_2027_por_loja', 'Objetivos 2027', ['Canal','Código da loja','Loja','Mês','Meta 2027 - total do mês (R$)','Vendido no mesmo mês de 2026 (R$)','Crescimento (%)'], dados, [12,14,26,9,26,30,14]);
+    baixarPlanilha(X, 'metas_2027_por_loja', 'Metas 2027', ['Canal','Código da loja','Loja','Mês','Meta 2027 - total do mês (R$)','Vendido no mesmo mês de 2026 (R$)','Crescimento (%)'], dados, [12,14,26,9,26,30,14]);
   });
 }
 function plDicaMostrar(el){
