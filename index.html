@@ -2324,7 +2324,15 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-pg{font-family:'JetBrains Mono',monospace; font-size:max(10.8px,1.82cqh); color:var(--text-muted);}
 .pl-h{font-family:'Sora',sans-serif; font-size:max(18.4px,5.72cqh); font-weight:800; line-height:1.12; margin:0; letter-spacing:-.01em;}
 .pl-h::after{content:''; display:block; width:6cqw; height:.55cqh; min-height:3px; border-radius:4px; background:var(--pbi-grad); margin-top:1.4cqh;}
-.pl-corpo{flex:1; min-height:0; display:flex; flex-direction:column; gap:1.8cqh; overflow:auto;}
+.pl-corpo{flex:1; min-height:0; overflow:hidden;}
+.pl-fit{display:flex; flex-direction:column; gap:1.8cqh; min-height:100%; transform-origin:0 0;}
+.pl-dica{cursor:help; text-decoration:underline dotted rgba(242,200,17,.7); text-underline-offset:3px;}
+.pl-dica-pop{position:fixed; z-index:9999; max-width:340px; padding:10px 12px; border-radius:10px; background:var(--surface); color:var(--text); border:1px solid rgba(242,200,17,.55); box-shadow:0 10px 30px rgba(0,0,0,.35); font-size:13px; line-height:1.45; pointer-events:none;}
+.pl-dica-pop[hidden]{display:none;}
+.pl-metas td.num, .pl-metas th.num{font-size:max(11.3px,2.34cqh);}
+.pl-metas tr.sub td{color:var(--text); font-weight:800; border-top:1px solid var(--border-strong);}
+.pl-metas tr.tot td{color:var(--status-txt); font-weight:800; border-top:2px solid var(--border-strong);}
+.pl-metas td.cr{color:var(--good); font-weight:800;}
 .pl-rod{font-size:max(10.3px,1.89cqh); color:var(--text-muted); line-height:1.45;}
 /* capa */
 .pl-capa{justify-content:center; gap:3cqh;}
@@ -2383,7 +2391,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-insight{padding:1.4cqh 1.4cqw; border-radius:12px; background:rgba(242,200,17,.08); border:1px solid rgba(242,200,17,.35); font-size:max(11.9px,2.41cqh); line-height:1.45; color:var(--text);}
 .pl-insight b{color:var(--status-txt);}
 /* trimestres */
-.pl-tri{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.6cqw; align-items:end; flex:1; min-height:0;}
+.pl-tri{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.6cqw; align-items:end; flex:1; min-height:0; padding-top:6cqh;}
 .pl-tri > div{display:flex; flex-direction:column; align-items:stretch; gap:1cqh; height:100%; justify-content:flex-end;}
 .pl-tri .col{border-radius:10px 10px 4px 4px; background:var(--pbi-grad); position:relative; min-height:8px;}
 .pl-tri .col span{position:absolute; top:-4.4cqh; left:0; right:0; text-align:center; font-family:'Sora',sans-serif; font-weight:800; font-size:max(15.1px,4.42cqh);}
@@ -2391,7 +2399,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-tri p{margin:0; font-size:max(10.8px,2.15cqh); color:var(--text-2); text-align:center; line-height:1.35; min-height:6.4cqh;}
 .pl-tri .peso{font-family:'JetBrains Mono',monospace; font-size:max(10.3px,1.95cqh); color:var(--text-muted); text-align:center;}
 /* acompanhamento */
-.pl-acomp{display:grid; grid-template-columns:1fr 1fr 1fr; gap:1.4cqw;}
+.pl-acomp{display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:1.4cqw;}
 .pl-acomp > div{padding:1.8cqh 1.4cqw; border-radius:12px; background:var(--surface); border:1px solid var(--border); display:flex; flex-direction:column; gap:1.2cqh;}
 .pl-acomp h4{margin:0; font-size:max(11.9px,2.21cqh); text-transform:uppercase; letter-spacing:.1em; color:var(--status-txt);}
 .pl-acomp ul, .pl-acomp ol{margin:0; padding-left:1.2em; display:flex; flex-direction:column; gap:1cqh; font-size:max(11.3px,2.34cqh); color:var(--text-2); line-height:1.4;}
@@ -2413,6 +2421,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
   .pl-slide{position:relative; display:none; padding:18px; gap:14px;}
   .pl-slide.on{display:flex;}
   .pl-cards, .pl-notas, .pl-cen, .pl-acomp, .pl-canais, .pl-tri{grid-template-columns:1fr;}
+  .pl-acomp{grid-auto-flow:row;}
 }
 #termoBalao{position:fixed; z-index:2000; display:none; max-width:340px; background:var(--surface); border:1px solid var(--border-strong); border-radius:10px; padding:9px 12px; box-shadow:0 10px 30px rgba(0,0,0,.45); font-size:12px; color:var(--text-2); line-height:1.5; pointer-events:none;}
 #termoBalao b{display:block; color:var(--text); font-weight:700; margin-bottom:3px;}
@@ -6886,13 +6895,13 @@ function renderPlanejamento(){
   });
 }
 // números reais de 2026 (com os filtros aplicados): mix por canal e peso de cada trimestre nos meses fechados
-function plReal(){
+function plReal(canais){
   var d = monthlyByCanal(), nAll = REAL.months.length, fech = [];
   for(var mi=0; mi<nAll; mi++){ var p = REAL.months[mi].split('-'); if(+p[0]===2026 && mi<nAll-1) fech.push({mi:mi, m:+p[1]}); }
   var porC = {}, tot = 0, porT = [0,0,0,0], mesesT = [0,0,0,0];
   fech.forEach(function(f){
     Object.keys(d.byC).forEach(function(c){ var v = d.byC[c][f.mi]||0; porC[c] = (porC[c]||0) + v; tot += v; });
-    var t = Math.floor((f.m-1)/3); porT[t] += d.tot[f.mi]||0; mesesT[t]++;
+    var t = Math.floor((f.m-1)/3); porT[t] += canais ? canais.reduce(function(a,c){ return a + ((d.byC[c]||[])[f.mi]||0); }, 0) : (d.tot[f.mi]||0); mesesT[t]++;
   });
   return {porC:porC, tot:tot, n:fech.length, porT:porT, mesesT:mesesT, ultMes:fech.length ? REAL.monthLabels[fech[fech.length-1].mi] : ''};
 }
@@ -6915,7 +6924,7 @@ function plSlide(sl, i, n, D){
   }
   if(sl.tipo==='tabela'){
     c = '<table class="pl-tab"><thead><tr>'+sl.cab.map(function(x, k){ return '<th>'+E(x,P+'cab.'+k)+'</th>'; }).join('')+'</tr></thead><tbody>' +
-      sl.linhas.map(function(l, r){ return '<tr>'+l.map(function(x, k){ return '<td>'+E(x,P+'linhas.'+r+'.'+k)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>' +
+      sl.linhas.map(function(l, r){ var dc = sl.dicas && sl.dicas[r]; return '<tr>'+l.map(function(x, k){ return '<td>'+(dc && k===l.length-1 ? '<span class="pl-dica" data-dica="'+plEsc(dc)+'">'+E(x,P+'linhas.'+r+'.'+k)+'</span>' : E(x,P+'linhas.'+r+'.'+k))+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>' +
       (sl.notas ? '<div class="pl-notas">'+sl.notas.map(function(x, k){ return '<div class="pl-nota"><b>'+E(x.t,P+'notas.'+k+'.t')+'</b><p>'+E(x.d,P+'notas.'+k+'.d')+'</p></div>'; }).join('')+'</div>' : '');
   }
   if(sl.tipo==='cenarios'){
@@ -6930,7 +6939,7 @@ function plSlide(sl, i, n, D){
     function cons(k){ return somaMix ? sl.canais.reduce(function(a,x){ return a + mix[x.canal]/somaMix*x[k]; }, 0) : 0; }
     var cC = cons('cons'), cB = cons('base'), cD = cons('des'), anual = temReal ? 12/R0.n : 0;
     var maxV = Math.max.apply(null, sl.canais.map(function(x){ return Math.max(x.des, x.base, x.cons); })) * 1.12;
-    c = '<div class="pl-canais"><table class="pl-tab"><thead><tr><th>Canal</th><th class="num">Mix '+(temReal?'real 2026':'ilustr.')+'</th><th class="num">Conserv.</th><th class="num">Base</th><th class="num">Desafio</th>'+(temReal?'<th class="num">Meta 2027 (base)</th>':'')+'</tr></thead><tbody>' +
+    c = '<div class="pl-canais"><table class="pl-tab"><thead><tr><th>Canal</th><th class="num">Peso '+(temReal?'real 2026':'2026')+'</th><th class="num">Conserv.</th><th class="num">Base</th><th class="num">Desafio</th>'+(temReal?'<th class="num">Meta 2027 (base)</th>':'')+'</tr></thead><tbody>' +
       sl.canais.map(function(x, k){
         var q = P+'canais.'+k+'.';
         var base26 = (R0.porC[x.canal]||0)*anual;
@@ -6942,29 +6951,36 @@ function plSlide(sl, i, n, D){
         var cc = canalCor(x.canal), l = x.cons/maxV*100, r = x.des/maxV*100, b = x.base/maxV*100;
         return '<div class="pl-bl"><span><span class="pl-dot" style="background:'+cc+'"></span>'+plEsc(x.nome)+'</span><div class="pl-trilho"><div class="fx" style="left:'+l+'%; width:'+(r-l)+'%; background:'+cc+'"></div><div class="bs" style="left:'+b+'%; background:'+cc+'"></div><span class="rt" style="left:'+b+'%; color:'+cc+'">'+plPct(x.base,0).replace(',0','')+'</span></div></div>';
       }).join('') + '<div class="pl-eixo"><span>0%</span><span>'+Math.round(maxV/2)+'%</span><span>'+Math.round(maxV)+'%</span></div></div></div>';
-    var dif = cB - sl.consolidadoDoc.base;
     c += '<div class="pl-insight">' + (temReal
-      ? '<b>Com o mix real de 2026</b> (jan a '+plEsc(R0.ultMes.toLowerCase())+', filtros aplicados), a meta base consolidada fica em <b>'+plPct(cB)+'</b>, contra '+plPct(sl.consolidadoDoc.base)+' no estudo com mix ilustrativo ('+(dif>=0?'+':'')+dif.toFixed(1).replace('.',',')+' p.p.). Base 2026 anualizada: '+fmtCurto(R0.tot*anual)+' → meta 2027: <b>'+fmtCurto(R0.tot*anual*(1+cB/100))+'</b>. '
-      : 'Mix ilustrativo do estudo. ') + E(sl.decomposicao,P+'decomposicao') + '</div>';
+      ? '<b>Com o peso real de cada canal em 2026</b> (jan a '+plEsc(R0.ultMes.toLowerCase())+', filtros aplicados), a meta consolidada fica em <b>'+plPct(cB)+'</b>. Base 2026 anualizada: '+fmtCurto(R0.tot*anual)+' → meta 2027: <b>'+fmtCurto(R0.tot*anual*(1+cB/100))+'</b>. '
+      : '') + E(sl.decomposicao,P+'decomposicao') + '</div>';
   }
   if(sl.tipo==='trimestres'){
-    var R1 = plReal(), maxT = Math.max.apply(null, sl.itens.map(function(x){ return x.v; }));
+    var R1 = plReal(sl.canais), maxT = Math.max.apply(null, sl.itens.map(function(x){ return x.v; }));
     // peso de cada trimestre: meses fechados de 2026; trimestre incompleto é completado pela média mensal dos seus meses
     var pesos = R1.porT.map(function(v, t){ return R1.mesesT[t] ? v/R1.mesesT[t]*3 : 0; }), somaP = pesos.reduce(function(a,b){ return a+b; }, 0);
     var temP = somaP>0 && pesos.every(function(v){ return v>0; });
     var pond = temP ? sl.itens.reduce(function(a,x,t){ return a + x.v*pesos[t]/somaP; }, 0) : 0;
     c = '<div class="pl-tri">'+sl.itens.map(function(x, t){
-      return '<div><div class="col" style="height:'+(x.v/maxT*62)+'%"><span>'+N(x.v,P+'itens.'+t+'.v',plPct(x.v,0))+'</span></div><b>'+E(x.t,P+'itens.'+t+'.t')+'</b><p>'+E(x.d,P+'itens.'+t+'.d')+'</p>'+(temP ? '<div class="peso">peso 2026: '+(pesos[t]/somaP*100).toFixed(0)+'%'+(R1.mesesT[t]<3?'*':'')+'</div>' : '')+'</div>';
+      return '<div><div class="col" style="height:'+(x.v/maxT*62)+'%"><span>'+N(x.v,P+'itens.'+t+'.v',plPct(x.v,x.v%1 ? 1 : 0))+'</span></div><b>'+E(x.t,P+'itens.'+t+'.t')+'</b><p>'+E(x.d,P+'itens.'+t+'.d')+'</p>'+(temP ? '<div class="peso">peso 2026: '+(pesos[t]/somaP*100).toFixed(0)+'%'+(R1.mesesT[t]<3?'*':'')+'</div>' : '')+'</div>';
     }).join('')+'</div>' +
-    '<div class="pl-insight">'+(temP ? '<b>Ponderado pelo peso real de cada trimestre em 2026: '+plPct(pond)+'</b> no ano. * trimestre com mês ainda aberto, completado pela média mensal dos meses fechados.' : 'Ponderado pelo peso típico de cada trimestre, o resultado fica perto de +7%.')+'</div>';
+    '<div class="pl-insight">'+(temP ? '<b>Ponderado pelo peso real de cada trimestre em 2026: '+plPct(pond)+'</b> no ano. ' : '')+(sl.nota!=null ? E(sl.nota,P+'nota') : '')+(temP && R1.mesesT.some(function(m){ return m<3; }) ? ' * trimestre com mês ainda aberto, completado pela média mensal dos meses fechados.' : '')+'</div>';
+  }
+  if(sl.tipo==='metas'){
+    var fN = function(v){ return v==null ? '—' : v.toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1}); };
+    c = '<table class="pl-tab pl-metas"><thead><tr>'+sl.cab.map(function(x, k){ return '<th'+(k ? ' class="num"' : '')+'>'+E(x,P+'cab.'+k)+'</th>'; }).join('')+'</tr></thead><tbody>' +
+      sl.linhas.map(function(l, r){ var q = P+'linhas.'+r+'.';
+        return '<tr'+(l.tipo ? ' class="'+plEsc(l.tipo)+'"' : '')+'><td>'+E(l.n,q+'n')+'</td>'+l.v.map(function(v, k){ var pc = k===sl.colPct;
+          return '<td class="num'+(pc ? ' cr' : '')+'">'+N(v,q+'v.'+k, pc ? plPct(v) : fN(v))+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>' +
+      (sl.notas ? '<div class="pl-notas">'+sl.notas.map(function(x, k){ return '<div class="pl-nota"><b>'+E(x.t,P+'notas.'+k+'.t')+'</b><p>'+E(x.d,P+'notas.'+k+'.d')+'</p></div>'; }).join('')+'</div>' : '');
   }
   if(sl.tipo==='acomp'){
     c = '<div class="pl-acomp"><div><h4>Acompanhar todo mês</h4><ul>'+sl.indicadores.map(function(x, k){ return '<li>'+E(x,P+'indicadores.'+k)+'</li>'; }).join('')+'</ul></div>' +
       '<div><h4>Gatilhos de revisão</h4><ul>'+sl.gatilhos.map(function(x, k){ return '<li><b>'+E(x.t,P+'gatilhos.'+k+'.t')+'</b>: '+E(x.d,P+'gatilhos.'+k+'.d')+'</li>'; }).join('')+'</ul></div>' +
-      '<div><h4>Próximos passos</h4><ol>'+sl.passos.map(function(x, k){ return '<li>'+E(x,P+'passos.'+k)+'</li>'; }).join('')+'</ol></div></div>' +
+      (sl.passos && sl.passos.length ? '<div><h4>Próximos passos</h4><ol>'+sl.passos.map(function(x, k){ return '<li>'+E(x,P+'passos.'+k)+'</li>'; }).join('')+'</ol></div>' : '')+'</div>' +
       (D.fontes ? '<div class="pl-rod">Fontes: '+D.fontes.map(function(x, k){ return E(x,'fontes.'+k); }).join(' · ')+'</div>' : '');
   }
-  return '<div class="pl-slide">'+topo+h+'<div class="pl-corpo">'+c+'</div></div>';
+  return '<div class="pl-slide">'+topo+h+'<div class="pl-corpo"><div class="pl-fit">'+c+'</div></div></div>';
 }
 function plMontar(){
   var D = plDoc(), st = document.getElementById('plStage'), n = D.slides.length;
@@ -6979,6 +6995,32 @@ function plMontar(){
   });
   document.getElementById('plDots').innerHTML = '<button type="button" data-i="0" title="Capa" aria-label="Capa"></button>' + D.slides.map(function(sl, i){ return '<button type="button" data-i="'+(i+1)+'" title="'+plEsc(sl.titulo)+'" aria-label="Slide '+(i+1)+'"></button>'; }).join('') + '<button type="button" data-i="'+(n+1)+'" title="Fim" aria-label="Fim"></button>';
   plIr(Math.min(PL.idx, n+1));
+  plAjustar();
+}
+// cada slide cabe inteiro na tela: se o conteúdo passar do espaço, ele é reduzido (sem barra de rolagem)
+function plAjustar(){
+  Array.prototype.forEach.call(document.querySelectorAll('#plStage .pl-corpo'), function(cp){
+    var f = cp.firstElementChild; if(!f) return;
+    f.style.transform = ''; f.style.width = ''; f.style.minHeight = '';
+    var H = cp.clientHeight, W = cp.clientWidth; if(!H || !W) return;
+    var s = 1;
+    for(var k=0; k<4; k++){
+      var h = f.scrollHeight*s, w = f.scrollWidth*s;
+      if(h <= H+1 && w <= W+1) break;
+      s = s*Math.min(H/h, W/w)*0.995;
+      f.style.transform = 'scale('+s+')'; f.style.width = (100/s)+'%'; f.style.minHeight = (100/s)+'%';
+    }
+  });
+}
+function plDicaMostrar(el){
+  var pop = document.getElementById('plDicaPop');
+  if(!pop){ pop = document.createElement('div'); pop.id = 'plDicaPop'; pop.className = 'pl-dica-pop'; pop.setAttribute('role', 'tooltip'); pop.hidden = true; (document.getElementById('plWrap')||document.body).appendChild(pop); }
+  if(!el){ pop.hidden = true; return; }
+  pop.textContent = el.getAttribute('data-dica'); pop.hidden = false;
+  var r = el.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  var x = Math.max(8, Math.min(window.innerWidth - pw - 8, r.left + r.width/2 - pw/2)), y = r.top - ph - 8;
+  if(y < 8) y = r.bottom + 8;
+  pop.style.left = x+'px'; pop.style.top = y+'px';
 }
 function plIr(i){
   var D = plDoc(); if(!D) return;
@@ -7043,6 +7085,11 @@ function plSalvar(){
   });
 }
 function plLigar(){
+  var stg = document.getElementById('plStage');
+  if(window.ResizeObserver) new ResizeObserver(function(){ plAjustar(); }).observe(stg);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(plAjustar);
+  stg.addEventListener('mouseover', function(e){ var d = e.target.closest && e.target.closest('[data-dica]'); plDicaMostrar(d && !PL.edit ? d : null); });
+  stg.addEventListener('mouseleave', function(){ plDicaMostrar(null); });
   document.getElementById('plAnt').addEventListener('click', function(){ plIr(PL.idx-1); });
   document.getElementById('plProx').addEventListener('click', function(){ plIr(PL.idx+1); });
   document.getElementById('plDots').addEventListener('click', function(e){ var b = e.target.closest('button'); if(b) plIr(+b.getAttribute('data-i')); });
@@ -7060,6 +7107,7 @@ function plLigar(){
   // número alterado: refaz os cálculos do slide (consolidado, metas, ponderação) ao sair do campo
   document.getElementById('plStage').addEventListener('focusout', function(e){
     if(PL.edit && e.target.hasAttribute && e.target.hasAttribute('data-num')){ plColetar(); plMontar(); }
+    else if(PL.edit) plAjustar();
   });
   document.getElementById('plStage').addEventListener('keydown', function(e){
     if(PL.edit && e.key==='Enter' && e.target.isContentEditable && !e.shiftKey){ e.preventDefault(); e.target.blur(); }
