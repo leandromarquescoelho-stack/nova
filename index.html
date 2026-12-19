@@ -7100,9 +7100,10 @@ function plSlide(sl, i, n, D){
       (function(){ if(!sl.hist) return '';
         if(foco){ var fi = +foco, l = fi<nL ? LJ[fi] : (fi===nL ? tA : (fi===nL+1 ? EC : tG));
           var h = fi<nL ? (l.h || [0,0]) : fi===nL ? [sl.hist[0].a, sl.hist[1].a] : fi===nL+1 ? [sl.hist[0].e, sl.hist[1].e] : null;
+          var h0 = fi<nL ? l.h0 : sl.hist0 ? (fi===nL ? sl.hist0.a : sl.hist0.e) : null;
           if(!h) return plMmGrafico(sl, tA, EC, soma, fM);
           var cor = fi===nL+1 ? canalCor('ECOMMERCE') : canalCor('ATACADO'), nome = fi===nL ? 'Atacado (todas as lojas)' : l.n;
-          return plMmGraf(nome+': vendas dos últimos 3 anos e meta 2027', [{r:String(sl.hist[0].ano), v:[h[0]]}, {r:String(sl.hist[1].ano), v:[h[1]]}, {r:'2026', v:[soma(l.r26)], est:1}, {r:'Meta 2027', v:[soma(l.m)], meta:1}], [{n:nome, c:cor}], fM); }
+          return plMmGraf(nome+': vendas dos últimos 3 anos e meta 2027', [{r:String(sl.hist[0].ano), v:[h[0]]}, {r:String(sl.hist[1].ano), v:[h[1]]}, {r:'2026', v:[soma(l.r26)], est:1}, {r:'Meta 2027', v:[soma(l.m)], meta:1}], [{n:nome, c:cor}], fM, h0!=null && sl.hist0 ? {r:String(sl.hist0.ano), v:[h0]} : null); }
         return Object.keys(ab).some(function(k){ return ab[k]; }) ? '' : plMmGrafico(sl, tA, EC, soma, fM); })() +
       '<div class="pl-mmrod"><div class="pl-rod">Tabela em R$ milhões. Clique em Atacado (&#9776;) para ver as lojas e numa loja para ver a meta total de cada mês, em R$. '+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Metas em Excel</button></div>';
   }
@@ -7167,17 +7168,19 @@ function plCapaValor(sl, D, P, E, DH){
 function plMmGrafico(sl, tA, EC, soma, fM){
   var cols = sl.hist.map(function(h){ return {r:String(h.ano), v:[h.a, h.e]}; })
     .concat([{r:'2026', v:[soma(tA.r26), soma(EC.r26)], est:1}, {r:'Meta 2027', v:[soma(tA.m), soma(EC.m)], meta:1}]);
-  return plMmGraf('Atacado + E-commerce: vendas dos últimos 3 anos e meta 2027', cols, [{n:'Atacado', c:canalCor('ATACADO')}, {n:'E-commerce', c:canalCor('ECOMMERCE')}], fM);
+  return plMmGraf('Atacado + E-commerce: vendas dos últimos 3 anos e meta 2027', cols, [{n:'Atacado', c:canalCor('ATACADO')}, {n:'E-commerce', c:canalCor('ECOMMERCE')}], fM, sl.hist0 ? {r:String(sl.hist0.ano), v:[sl.hist0.a, sl.hist0.e]} : null);
 }
 // gráfico de colunas empilhadas: cols = [{r, v:[por parte], est, meta}], partes = [{n, c}]; total, crescimento e dica em cada parte
-function plMmGraf(tit, cols, partes, fM){
+// ref: ano anterior ao primeiro (ex.: 2023), só para calcular o crescimento da primeira coluna
+function plMmGraf(tit, cols, partes, fM, ref){
   cols.forEach(function(x){ x.t = x.v.reduce(function(a,b){ return a + Math.max(0, b||0); }, 0); });
+  if(ref) ref.t = ref.v.reduce(function(a,b){ return a + Math.max(0, b||0); }, 0);
   var mx = Math.max.apply(null, cols.map(function(x){ return x.t; })) || 1, um = partes.length===1;
   var g = function(v, b){ return b>0 && v!=null ? (v/b-1)*100 : null; };
   var cr = function(v, b){ var x = g(v, b); return x==null ? '' : '<span class="'+(x>=0 ? 'up' : 'dn')+'">'+plPct(x)+'</span>'; };
   var vm = function(v){ return v>0 ? 'R$ '+fM(v)+' mi' : 'sem vendas'; };
   return '<div class="pl-mmg"><div class="pl-mmg-tit">'+plEsc(tit)+' <span class="pl-mmg-leg">'+partes.map(function(pt){ return '<i style="background:'+pt.c+'"></i>'+plEsc(pt.n)+' '; }).join('')+'<button type="button" class="pl-mmg-exp" data-pl-gx="1" title="Ampliar o gráfico" aria-label="Ampliar o gráfico">&#10530;</button></span></div><div class="pl-mmg-cols">' +
-    cols.map(function(x, k){ var p = cols[k-1], gt = p ? g(x.t, p.t) : null;
+    cols.map(function(x, k){ var p = k ? cols[k-1] : ref, gt = p ? g(x.t, p.t) : null;
       var dT = (x.meta ? 'Meta 2027' : 'Vendido em '+x.r+(x.est ? ' (dezembro estimado)' : ''))+': '+vm(x.t)+(gt!=null ? ', '+plPct(gt)+' sobre '+p.r : '')+'.';
       return '<div class="pl-mmg-c'+(x.meta ? ' meta' : '')+'"><div class="pl-mmg-tot"><b class="pl-dica" data-dica="'+plEsc(dT)+'">'+(x.t>0 ? 'R$ '+fM(x.t)+' mi' : '—')+'</b>'+(p ? '<em class="pl-dica" data-dica="Crescimento'+(um ? '' : ' do total')+' sobre '+plEsc(p.r)+(gt==null ? ': sem base para comparar.' : '.')+'">'+(cr(x.t, p.t) || '&nbsp;')+'</em>' : '<em>&nbsp;</em>')+'</div>' +
         '<div class="pl-mmg-bar" style="height:'+(x.t/mx*100)+'%">'+partes.map(function(pt, q){ return { pt:pt, q:q }; }).reverse().map(function(o){ var v = Math.max(0, x.v[o.q]||0), gp = p ? g(x.v[o.q], p.v[o.q]) : null;
