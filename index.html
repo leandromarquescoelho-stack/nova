@@ -2349,6 +2349,22 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-mm tr.filho td{background:rgba(255,255,255,.015);}
 .pl-mm .mm-qt{margin-left:.6cqw; color:var(--text-muted); font-size:.8em; font-weight:500;}
 .pl-editando .pl-mm td.mm-par .pl-ed{outline:1px dashed #F2C811; border-radius:4px; padding:0 .3em;}
+.pl-mmg{margin:1.4cqh 0 .6cqh; padding:1.2cqh 1.2cqw 1cqh; border:1px solid var(--border); border-radius:12px; background:var(--surface);}
+.pl-mmg-tit{display:flex; justify-content:space-between; align-items:center; font-size:max(10px,1.8cqh); text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); font-weight:800; margin-bottom:.8cqh;}
+.pl-mmg-leg{display:flex; align-items:center; gap:.5cqw; text-transform:none; letter-spacing:0; font-weight:600;}
+.pl-mmg-leg i, .pl-mmg-det i{display:inline-block; width:.8em; height:.8em; border-radius:2px; margin:0 .25em 0 .6em; vertical-align:middle;}
+.pl-mmg-cols{display:grid; grid-template-columns:repeat(4,1fr); gap:2.4cqw; height:30cqh; align-items:end;}
+.pl-mmg-c{display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; min-width:0;}
+.pl-mmg-tot{display:flex; flex-direction:column; align-items:center; margin-bottom:1.1cqh; line-height:1.15;}
+.pl-mmg-tot b{font-family:'JetBrains Mono',monospace; font-size:max(11px,2.2cqh); color:var(--text);}
+.pl-mmg-tot em{font-style:normal; font-size:max(10px,1.8cqh); font-weight:800;}
+.pl-mmg .up{color:#2fa84f;} .pl-mmg .dn{color:#e0453a;}
+.pl-mmg-bar{width:46%; display:flex; flex-direction:column; border-radius:6px 6px 0 0; overflow:hidden; min-height:4px;}
+.pl-mmg-c.meta .pl-mmg-bar{outline:2px dashed #F2C811; outline-offset:2px; opacity:.85;}
+.pl-mmg-c.meta .pl-mmg-ano{color:#F2C811;}
+.pl-mmg-ano{margin-top:.6cqh; font-weight:800; font-size:max(10.5px,1.9cqh); color:var(--text);}
+.pl-mmg-det{display:flex; gap:.6cqw; font-family:'JetBrains Mono',monospace; font-size:max(8.5px,1.45cqh); color:var(--text-muted); white-space:nowrap;}
+.pl-mmg-det i{margin-left:0;}
 .pl-mm td.mm-dica{color:var(--text-muted); font-size:.85em; font-style:italic;}
 .mm-grid{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.6cqh .5cqw;}
 .mm-mes{display:flex; flex-direction:column; align-items:center; gap:.2cqh; padding:.7cqh .2cqw; border-radius:8px; background:var(--surface); border:1px solid var(--border);}
@@ -7057,6 +7073,7 @@ function plSlide(sl, i, n, D){
           LJ.map(function(l, r){ return bloco(l, r, {filho:1, oculta:!g, pPath:P+'lojas.'+r+'.p'}); }).join('') +
           bloco(tA, nL, {filho:1, oculta:!g, semNum:1, nome:'Atacado mês a mês', cal:'GERAL'}); })() +
       bloco(EC, nL+1, {corridos:1, pPath:P+'ecom.p'}) + bloco(tG, nL+2, {cal:'GERAL'}) + '</tbody></table>' +
+      (Object.keys(ab).some(function(k){ return ab[k]; }) || !sl.hist ? '' : plMmGrafico(sl, tA, EC, soma, fM)) +
       '<div class="pl-mmrod"><div class="pl-rod">Tabela em R$ milhões. Clique em Atacado (&#9776;) para ver as lojas e numa loja para ver a meta total de cada mês, em R$. '+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Metas em Excel</button></div>';
   }
   if(sl.tipo==='acomp'){
@@ -7113,6 +7130,21 @@ function plCapaValor(sl, D, P, E, DH){
   var L = MM.lojas.concat([MM.ecom]), sm = function(k){ return L.reduce(function(a,l){ return a + l[k].reduce(function(x,y){ return x+y; }, 0); }, 0); };
   var b = sm('r26'), m = sm('m'), g = b ? (m/b-1)*100 : 0, txt = plPct(g);
   return DH(txt, txt+' quer dizer vender R$ '+Math.abs(g).toFixed(2).replace('.', ',')+(g>=0 ? ' a mais' : ' a menos')+' para cada R$ 100 vendidos em 2026, somando Atacado e E-commerce. Calculado pelos percentuais de cada loja e do E-commerce na página de metas por loja: meta 2027 de R$ '+(m/1e6).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1})+' mi.');
+}
+// gráfico da página de metas (com todos os menus fechados): Atacado + E-commerce empilhados, 3 anos fechados e a meta 2027, com totais e crescimento
+function plMmGrafico(sl, tA, EC, soma, fM){
+  var anos = sl.hist.map(function(h){ return {r:String(h.ano), a:h.a, e:h.e}; })
+    .concat([{r:'2026', a:soma(tA.r26), e:soma(EC.r26), est:1}, {r:'Meta 2027', a:soma(tA.m), e:soma(EC.m), meta:1}]);
+  anos.forEach(function(x){ x.t = x.a + x.e; });
+  var mx = Math.max.apply(null, anos.map(function(x){ return x.t; })), cA = canalCor('ATACADO'), cE = canalCor('ECOMMERCE');
+  var cr = function(v, b){ if(!b) return ''; var g = (v/b-1)*100; return '<span class="'+(g>=0 ? 'up' : 'dn')+'">'+plPct(g)+'</span>'; };
+  return '<div class="pl-mmg"><div class="pl-mmg-tit">Atacado + E-commerce: vendas dos últimos 3 anos e meta 2027 <span class="pl-mmg-leg"><i style="background:'+cA+'"></i>Atacado <i style="background:'+cE+'"></i>E-commerce</span></div><div class="pl-mmg-cols">' +
+    anos.map(function(x, k){ var p = anos[k-1];
+      return '<div class="pl-mmg-c'+(x.meta ? ' meta' : '')+'"><div class="pl-mmg-tot"><b>R$ '+fM(x.t)+' mi</b>'+(p ? '<em class="pl-dica" data-dica="Crescimento do total (Atacado + E-commerce) sobre '+plEsc(p.r)+'.">'+cr(x.t, p.t)+'</em>' : '<em>&nbsp;</em>')+'</div>' +
+        '<div class="pl-mmg-bar" style="height:'+(x.t/mx*100)+'%"><div style="flex:'+x.e+'; background:'+cE+'"></div><div style="flex:'+x.a+'; background:'+cA+'"></div></div>' +
+        '<div class="pl-mmg-ano">'+plEsc(x.r)+(x.est ? '*' : '')+'</div>' +
+        '<div class="pl-mmg-det"><span><i style="background:'+cA+'"></i>'+fM(x.a)+' '+(p ? cr(x.a, p.a) : '')+'</span><span><i style="background:'+cE+'"></i>'+fM(x.e)+' '+(p ? cr(x.e, p.e) : '')+'</span></div></div>';
+    }).join('') + '</div></div>';
 }
 function plDiasCorridos(y){ return [0,1,2,3,4,5,6,7,8,9,10,11].map(function(m){ return new Date(Date.UTC(y, m+1, 0)).getUTCDate(); }); }
 // feriados municipais por cidade da loja (lista do TJSP/CSM para 2026 e 2027); Corpus Christi só onde é feriado municipal
