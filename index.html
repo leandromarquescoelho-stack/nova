@@ -2373,6 +2373,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .mm-mes small{font-size:max(8.6px,1.45cqh); color:var(--text-muted); white-space:nowrap;}
 .mm-mes.abx b{color:var(--warning, #d9a400);}
 .pl-mm .mm-du, .mm-mes .mm-du{display:inline-block; margin-left:.35em; font-family:inherit; font-size:max(8px,1.25cqh); font-weight:500; letter-spacing:0; text-transform:none; color:var(--text-muted); opacity:.85; vertical-align:middle; white-space:nowrap; cursor:help;}
+.pl-mm .mm-base{display:block; margin:0; color:#F2C811; opacity:.9;}
 .mm-du i{font-style:normal; font-size:1.2em;}
 .mm-du.mais i{color:#2fa84f;} .mm-du.menos i{color:#e0453a;} .mm-du.igual i{color:var(--text-muted);}
 .pl-mmrod{display:flex; align-items:center; gap:1.4cqw;}
@@ -7059,7 +7060,8 @@ function plSlide(sl, i, n, D){
       return '<span class="mm-du '+cl+'" data-dica="'+(corr ? 'Dias corridos' : 'Dias úteis')+' de 2027'+(corr ? '' : ' em '+cidN)+': '+fD(v)+', contra '+fD(ref)+' em 2026 ('+(d>0 ? '+' : '')+fD(d)+'). Verde = mais dias para vender; vermelho = menos dias.">'+fD(v)+un()+' <i>'+sb+'</i></span>'; };
     var bloco = function(l, r, o){ o = o || {}; var a = soma(l.m), b = soma(l.r26), on = !!ab[r], cid = o.cal || PL_CIDADE[l.cod] || 'GERAL', esc = o.oculta ? ' hidden' : '';
       corr = !!o.corridos; du6 = corr ? plDiasCorridos(2026) : plDiasUteis(2026, cid); du7 = corr ? plDiasCorridos(2027) : plDiasUteis(2027, cid); cidN = PL_FERMUN[cid].nome;
-      var cr = o.pPath ? N(l.p!=null ? l.p : +((a/b-1)*100).toFixed(1), o.pPath, plPct((a/b-1)*100)) : plPct((a/b-1)*100);
+      var cr = o.pPath ? N(l.p!=null ? l.p : +((a/b-1)*100).toFixed(1), o.pPath, plPct(l.p!=null ? l.p : (a/b-1)*100)) : plPct((a/b-1)*100);
+      if(o.pPath && l.base) cr += '<span class="mm-du mm-base" data-dica="'+plEsc(l.baseNota || 'Base ajustada')+': R$ '+fM(l.base)+' mi. O percentual é aplicado sobre essa base. Sobre o vendido em 2026 a meta fica '+plPct((a/b-1)*100)+'.">base aj. · '+plPct((a/b-1)*100)+' s/ 2026</span>';
       var q = [0,1,2,3].map(function(t){ return soma(l.m.slice(t*3, t*3+3)); });
       var nums = o.semNum ? '<td colspan="7" class="mm-dica">Meta total de cada mês, somando todas as lojas</td>' : '<td class="num">'+fM(b)+duV(soma(du6))+'</td><td class="num forte">'+fM(a)+duM(soma(du7), soma(du6))+'</td><td class="num cr'+(o.pPath ? ' mm-par' : '')+'">'+cr+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('');
       return '<tr class="mm-l'+(o.filho ? ' filho' : (l.tipo ? ' '+l.tipo : ''))+(on ? ' aberta' : '')+'" data-pl-ab="'+r+'"'+esc+'><td><button type="button" class="mm-bt" aria-expanded="'+on+'" title="'+(on ? 'Fechar' : 'Ver')+' as metas mês a mês"><span class="mm-ic" aria-hidden="true">'+(on ? '&#10005;' : '&#9776;')+'</span>'+plEsc(o.nome || l.n)+'</button>'+(l.cod && l.cod!=='ECOMMERCE' ? '<span class="mm-cod">'+plEsc(l.cod)+'</span>' : '')+'</td>' + nums + '</tr>' +
@@ -7117,9 +7119,10 @@ function plAjustar(){
 // dias úteis por mês: seg. a sex., sem feriados nacionais, Carnaval (seg/ter), Sexta-feira Santa, 9/7 (SP) e feriados municipais da cidade; 24/12, 31/12 e Quarta de Cinzas valem meio dia
 // meta da loja a partir do parâmetro de crescimento (l.p, em %) sobre o vendido em 2026; os meses mantêm a proporção já calculada (ritmo, dias úteis e CBS)
 function plMmCalc(l){
-  var s26 = l.r26.reduce(function(a,b){ return a+b; }, 0), sm = l.m.reduce(function(a,b){ return a+b; }, 0);
-  if(l.p==null || !s26 || !sm) return l;
-  var alvo = s26*(1+l.p/100), m = l.m.map(function(v){ return Math.round(v/sm*alvo); });
+  // l.base: base ajustada (ex.: Ipiranga e E-commerce, afetados pela mudança do Belém); sem ela, a base é o vendido em 2026
+  var s26 = l.r26.reduce(function(a,b){ return a+b; }, 0), sm = l.m.reduce(function(a,b){ return a+b; }, 0), bs = l.base || s26;
+  if(l.p==null || !bs || !sm) return l;
+  var alvo = bs*(1+l.p/100), m = l.m.map(function(v){ return Math.round(v/sm*alvo); });
   m[11] += Math.round(alvo) - m.reduce(function(a,b){ return a+b; }, 0);
   var o = {}; Object.keys(l).forEach(function(k){ o[k] = l[k]; }); o.m = m; return o;
 }
