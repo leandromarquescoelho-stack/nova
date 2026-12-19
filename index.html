@@ -2385,7 +2385,8 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .mm-mes small{font-size:max(8.6px,1.45cqh); color:var(--text-muted); white-space:nowrap;}
 .mm-mes.abx b{color:var(--warning, #d9a400);}
 .pl-mm .mm-du, .mm-mes .mm-du{display:inline-block; margin-left:.35em; font-family:inherit; font-size:max(8px,1.25cqh); font-weight:500; letter-spacing:0; text-transform:none; color:var(--text-muted); opacity:.85; vertical-align:middle; white-space:nowrap; cursor:help;}
-.pl-mm .mm-base{display:block; margin:0; color:#F2C811; opacity:.9;}
+.pl-mm .mm-base{display:block; margin:0; color:#F2C811; opacity:.9; white-space:normal; line-height:1.2;}
+.pl-mm .mm-plab{display:block; font-size:max(8px,1.2cqh); color:var(--text-muted); text-transform:uppercase; letter-spacing:.05em;}
 .mm-du i{font-style:normal; font-size:1.2em;}
 .mm-du.mais i{color:#2fa84f;} .mm-du.menos i{color:#e0453a;} .mm-du.igual i{color:var(--text-muted);}
 .pl-mmrod{display:flex; align-items:center; gap:1.4cqw;}
@@ -7080,8 +7081,10 @@ function plSlide(sl, i, n, D){
     // loja aberta pelo menu fica sozinha na tela; ao fechar, a tabela volta ao normal
     var bloco = function(l, r, o){ o = o || {}; if(foco) o.oculta = String(r)!==foco; var a = soma(l.m), b = soma(l.r26), on = !!ab[r], cid = o.cal || PL_CIDADE[l.cod] || 'GERAL', esc = o.oculta ? ' hidden' : '';
       corr = !!o.corridos; du6 = corr ? plDiasCorridos(2026) : plDiasUteis(2026, cid); du7 = corr ? plDiasCorridos(2027) : plDiasUteis(2027, cid); cidN = PL_FERMUN[cid].nome;
-      var cr = o.pPath ? N(l.p!=null ? l.p : +((a/b-1)*100).toFixed(1), o.pPath, plPct(l.p!=null ? l.p : (a/b-1)*100)) : plPct((a/b-1)*100);
-      if(o.pPath && l.base) cr += '<span class="mm-du mm-base" data-dica="'+plEsc(l.baseNota || 'Base ajustada')+': R$ '+fM(l.base)+' mi. O percentual é aplicado sobre essa base. Sobre o vendido em 2026 a meta fica '+plPct((a/b-1)*100)+'.">base aj. · '+plPct((a/b-1)*100)+' s/ 2026</span>';
+      // Cresc.: sempre o crescimento real sobre 2026; o parâmetro da loja (l.p) só aparece, editável, no modo Editar
+      var gR = (a/b-1)*100, cr = plPct(gR), mot = l.motivo || (l.base ? 'Base ajustada' : '') ;
+      if(o.pPath && PL.edit) cr = '<span class="mm-plab">parâmetro</span>'+N(l.p!=null ? l.p : +gR.toFixed(1), o.pPath, plPct(l.p!=null ? l.p : gR))+'<span class="mm-du mm-base">real s/ 2026: '+plPct(gR)+'</span>';
+      else if(o.pPath && mot) cr += '<span class="mm-du mm-base" data-dica="'+plEsc((l.baseNota ? l.baseNota+': R$ '+fM(l.base)+' mi. ' : '')+'Parâmetro da loja: '+plPct(l.p!=null ? l.p : gR)+(l.base ? ' sobre a base ajustada' : '')+'.'+(l.piso ? ' Nenhum mês abaixo de R$ '+fR(l.piso)+', o que soma à meta do ano.' : '')+' Sobre o vendido em 2026: '+plPct(gR)+'.')+'">'+plEsc(mot)+'</span>';
       var q = [0,1,2,3].map(function(t){ return soma(l.m.slice(t*3, t*3+3)); });
       var nums = o.semNum ? '<td colspan="7" class="mm-dica">Meta total de cada mês, somando todas as lojas</td>' : '<td class="num">'+fM(b)+duV(soma(du6))+'</td><td class="num forte">'+fM(a)+duM(soma(du7), soma(du6))+'</td><td class="num cr'+(o.pPath ? ' mm-par' : '')+'">'+cr+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('');
       return '<tr class="mm-l'+(o.filho ? ' filho' : (l.tipo ? ' '+l.tipo : ''))+(on ? ' aberta' : '')+'" data-pl-ab="'+r+'"'+esc+'><td><button type="button" class="mm-bt" aria-expanded="'+on+'" title="'+(on ? 'Fechar' : 'Ver')+' as metas mês a mês"><span class="mm-ic" aria-hidden="true">'+(on ? '&#10005;' : '&#9776;')+'</span>'+plEsc(o.nome || l.n)+'</button>'+(l.cod && l.cod!=='ECOMMERCE' ? '<span class="mm-cod">'+plEsc(l.cod)+'</span>' : '')+'</td>' + nums + '</tr>' +
@@ -7089,7 +7092,7 @@ function plSlide(sl, i, n, D){
           var dd = du7[k] ? v/du7[k] : 0, dd6 = rr && du6[k] ? rr/du6[k] : 0, ud = corr ? 'dia corrido' : 'dia útil', uds = corr ? 'dias corridos' : 'dias úteis';
           var dica = 'Meta por '+ud+' em '+MES[k]+'/27: R$ '+fR(dd)+' (R$ '+fR(v)+' ÷ '+fD(du7[k])+' '+uds+').'+(dd6 ? ' Em '+MES[k]+'/26 vendemos R$ '+fR(dd6)+' por '+ud+' ('+fD(du6[k])+' '+uds+'), '+plPct((dd/dd6-1)*100)+'.' : '');
           return '<div class="mm-mes'+(d!=null && d<0 ? ' abx' : '')+'" data-dica="'+plEsc(dica)+'"><span>'+MES[k]+'/27 · total do mês</span><b>'+fR(v)+duM(du7[k], du6[k])+'</b><small>'+(rr ? '2026: '+fR(rr)+(k===11 ? '*' : '')+duV(du6[k])+' · '+plPct(d) : '')+'</small></div>'; }).join('')+'</div></td></tr>'; };
-    c = '<table class="pl-tab pl-metas pl-mm"><thead><tr><th><button type="button" class="mm-todas" data-pl-abtodas="1" title="'+(foco ? 'Voltar a todas as linhas' : (todas ? 'Fechar' : 'Abrir')+' todas as lojas')+'"><span class="mm-ic" aria-hidden="true">'+(foco ? '&#8592;' : '&#9776;')+'</span>'+(foco ? 'Ver todas' : (todas ? 'Fechar todas' : 'Abrir todas'))+'</button></th><th class="num">'+DH('Vendido 2026', 'Quanto a loja vendeu em 2026, em milhões de reais. Dezembro ainda está em andamento e foi estimado.')+'</th><th class="num">'+DH('Meta 2027', 'Quanto a loja precisa vender em 2027, em milhões de reais.')+'</th><th class="num">'+DH('Cresc.', 'Quanto a meta de 2027 é maior que o vendido em 2026, em porcentagem. É o parâmetro de cada loja e do E-commerce: no modo de edição, digite outro percentual e a meta da loja, os meses e os totais são recalculados.')+'</th><th class="num">'+DH('1º tri', 'Meta de janeiro a março, em milhões de reais.')+'</th><th class="num">'+DH('2º tri', 'Meta de abril a junho, em milhões de reais.')+'</th><th class="num">'+DH('3º tri', 'Meta de julho a setembro, em milhões de reais.')+'</th><th class="num">'+DH('4º tri', 'Meta de outubro a dezembro, em milhões de reais.')+'</th></tr></thead><tbody>' +
+    c = '<table class="pl-tab pl-metas pl-mm"><thead><tr><th><button type="button" class="mm-todas" data-pl-abtodas="1" title="'+(foco ? 'Voltar a todas as linhas' : (todas ? 'Fechar' : 'Abrir')+' todas as lojas')+'"><span class="mm-ic" aria-hidden="true">'+(foco ? '&#8592;' : '&#9776;')+'</span>'+(foco ? 'Ver todas' : (todas ? 'Fechar todas' : 'Abrir todas'))+'</button></th><th class="num">'+DH('Vendido 2026', 'Quanto a loja vendeu em 2026, em milhões de reais. Dezembro ainda está em andamento e foi estimado.')+'</th><th class="num">'+DH('Meta 2027', 'Quanto a loja precisa vender em 2027, em milhões de reais.')+'</th><th class="num">'+DH('Cresc.', 'Quanto a meta de 2027 é maior que o vendido em 2026, em porcentagem (crescimento real). Em amarelo, o motivo quando a loja tem uma regra específica. No modo Editar aparece o parâmetro de cada loja e do E-commerce: digite outro percentual e a meta da loja, os meses e os totais são recalculados.')+'</th><th class="num">'+DH('1º tri', 'Meta de janeiro a março, em milhões de reais.')+'</th><th class="num">'+DH('2º tri', 'Meta de abril a junho, em milhões de reais.')+'</th><th class="num">'+DH('3º tri', 'Meta de julho a setembro, em milhões de reais.')+'</th><th class="num">'+DH('4º tri', 'Meta de outubro a dezembro, em milhões de reais.')+'</th></tr></thead><tbody>' +
       (function(){ var g = !!ab.g, a = soma(tA.m), b = soma(tA.r26), q = [0,1,2,3].map(function(t){ return soma(tA.m.slice(t*3, t*3+3)); });
         corr = false; du6 = plDiasUteis(2026, 'GERAL'); du7 = plDiasUteis(2027, 'GERAL'); cidN = PL_FERMUN.GERAL.nome;
         return '<tr class="mm-l mm-grp sub'+(g ? ' aberta' : '')+'" data-pl-ab="g"'+(foco ? ' hidden' : '')+'><td><button type="button" class="mm-bt" aria-expanded="'+g+'" title="'+(g ? 'Fechar' : 'Ver')+' as lojas do Atacado"><span class="mm-ic" aria-hidden="true">'+(g ? '&#10005;' : '&#9776;')+'</span>Atacado<span class="mm-qt">'+nL+' lojas</span></button></td>' +
@@ -7100,9 +7103,10 @@ function plSlide(sl, i, n, D){
       (function(){ if(!sl.hist) return '';
         if(foco){ var fi = +foco, l = fi<nL ? LJ[fi] : (fi===nL ? tA : (fi===nL+1 ? EC : tG));
           var h = fi<nL ? (l.h || [0,0]) : fi===nL ? [sl.hist[0].a, sl.hist[1].a] : fi===nL+1 ? [sl.hist[0].e, sl.hist[1].e] : null;
+          var h0 = fi<nL ? l.h0 : sl.hist0 ? (fi===nL ? sl.hist0.a : sl.hist0.e) : null;
           if(!h) return plMmGrafico(sl, tA, EC, soma, fM);
           var cor = fi===nL+1 ? canalCor('ECOMMERCE') : canalCor('ATACADO'), nome = fi===nL ? 'Atacado (todas as lojas)' : l.n;
-          return plMmGraf(nome+': vendas dos últimos 3 anos e meta 2027', [{r:String(sl.hist[0].ano), v:[h[0]]}, {r:String(sl.hist[1].ano), v:[h[1]]}, {r:'2026', v:[soma(l.r26)], est:1}, {r:'Meta 2027', v:[soma(l.m)], meta:1}], [{n:nome, c:cor}], fM); }
+          return plMmGraf(nome+': vendas dos últimos 3 anos e meta 2027', [{r:String(sl.hist[0].ano), v:[h[0]]}, {r:String(sl.hist[1].ano), v:[h[1]]}, {r:'2026', v:[soma(l.r26)], est:1}, {r:'Meta 2027', v:[soma(l.m)], meta:1}], [{n:nome, c:cor}], fM, h0!=null && sl.hist0 ? {r:String(sl.hist0.ano), v:[h0]} : null); }
         return Object.keys(ab).some(function(k){ return ab[k]; }) ? '' : plMmGrafico(sl, tA, EC, soma, fM); })() +
       '<div class="pl-mmrod"><div class="pl-rod">Tabela em R$ milhões. Clique em Atacado (&#9776;) para ver as lojas e numa loja para ver a meta total de cada mês, em R$. '+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Metas em Excel</button></div>';
   }
@@ -7167,17 +7171,19 @@ function plCapaValor(sl, D, P, E, DH){
 function plMmGrafico(sl, tA, EC, soma, fM){
   var cols = sl.hist.map(function(h){ return {r:String(h.ano), v:[h.a, h.e]}; })
     .concat([{r:'2026', v:[soma(tA.r26), soma(EC.r26)], est:1}, {r:'Meta 2027', v:[soma(tA.m), soma(EC.m)], meta:1}]);
-  return plMmGraf('Atacado + E-commerce: vendas dos últimos 3 anos e meta 2027', cols, [{n:'Atacado', c:canalCor('ATACADO')}, {n:'E-commerce', c:canalCor('ECOMMERCE')}], fM);
+  return plMmGraf('Atacado + E-commerce: vendas dos últimos 3 anos e meta 2027', cols, [{n:'Atacado', c:canalCor('ATACADO')}, {n:'E-commerce', c:canalCor('ECOMMERCE')}], fM, sl.hist0 ? {r:String(sl.hist0.ano), v:[sl.hist0.a, sl.hist0.e]} : null);
 }
 // gráfico de colunas empilhadas: cols = [{r, v:[por parte], est, meta}], partes = [{n, c}]; total, crescimento e dica em cada parte
-function plMmGraf(tit, cols, partes, fM){
+// ref: ano anterior ao primeiro (ex.: 2023), só para calcular o crescimento da primeira coluna
+function plMmGraf(tit, cols, partes, fM, ref){
   cols.forEach(function(x){ x.t = x.v.reduce(function(a,b){ return a + Math.max(0, b||0); }, 0); });
+  if(ref) ref.t = ref.v.reduce(function(a,b){ return a + Math.max(0, b||0); }, 0);
   var mx = Math.max.apply(null, cols.map(function(x){ return x.t; })) || 1, um = partes.length===1;
   var g = function(v, b){ return b>0 && v!=null ? (v/b-1)*100 : null; };
   var cr = function(v, b){ var x = g(v, b); return x==null ? '' : '<span class="'+(x>=0 ? 'up' : 'dn')+'">'+plPct(x)+'</span>'; };
   var vm = function(v){ return v>0 ? 'R$ '+fM(v)+' mi' : 'sem vendas'; };
   return '<div class="pl-mmg"><div class="pl-mmg-tit">'+plEsc(tit)+' <span class="pl-mmg-leg">'+partes.map(function(pt){ return '<i style="background:'+pt.c+'"></i>'+plEsc(pt.n)+' '; }).join('')+'<button type="button" class="pl-mmg-exp" data-pl-gx="1" title="Ampliar o gráfico" aria-label="Ampliar o gráfico">&#10530;</button></span></div><div class="pl-mmg-cols">' +
-    cols.map(function(x, k){ var p = cols[k-1], gt = p ? g(x.t, p.t) : null;
+    cols.map(function(x, k){ var p = k ? cols[k-1] : ref, gt = p ? g(x.t, p.t) : null;
       var dT = (x.meta ? 'Meta 2027' : 'Vendido em '+x.r+(x.est ? ' (dezembro estimado)' : ''))+': '+vm(x.t)+(gt!=null ? ', '+plPct(gt)+' sobre '+p.r : '')+'.';
       return '<div class="pl-mmg-c'+(x.meta ? ' meta' : '')+'"><div class="pl-mmg-tot"><b class="pl-dica" data-dica="'+plEsc(dT)+'">'+(x.t>0 ? 'R$ '+fM(x.t)+' mi' : '—')+'</b>'+(p ? '<em class="pl-dica" data-dica="Crescimento'+(um ? '' : ' do total')+' sobre '+plEsc(p.r)+(gt==null ? ': sem base para comparar.' : '.')+'">'+(cr(x.t, p.t) || '&nbsp;')+'</em>' : '<em>&nbsp;</em>')+'</div>' +
         '<div class="pl-mmg-bar" style="height:'+(x.t/mx*100)+'%">'+partes.map(function(pt, q){ return { pt:pt, q:q }; }).reverse().map(function(o){ var v = Math.max(0, x.v[o.q]||0), gp = p ? g(x.v[o.q], p.v[o.q]) : null;
