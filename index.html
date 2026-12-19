@@ -2296,6 +2296,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-wrap{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:12px;}
 .pl-stage{position:relative; width:100%; aspect-ratio:16/9; max-height:calc(100vh - 230px); margin:0 auto; border-radius:12px; overflow:hidden; background:radial-gradient(120% 90% at 100% 0%, rgba(242,200,17,.09), transparent 55%), var(--surface-2); border:1px solid var(--border); container-type:size;}
 .pl-msg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:14px; padding:20px; text-align:center;}
+.pl-ver{position:absolute; right:1.6cqw; bottom:1cqh; font-size:max(8px,1.25cqh); color:var(--text-muted); opacity:.5; letter-spacing:.02em; pointer-events:none;}
 .pl-slide{position:absolute; inset:0; padding:4.2cqh 4.2cqw 3.6cqh; display:flex; flex-direction:column; gap:2.4cqh; opacity:0; visibility:hidden; transition:opacity .35s ease, transform .35s ease; transform:translateX(18px); color:var(--text);}
 .pl-slide.on{opacity:1; visibility:visible; transform:none;}
 .pl-slide.antes{transform:translateX(-18px);}
@@ -6978,7 +6979,7 @@ function plSlide(sl, i, n, D){
   if(sl.tipo==='capa'){
     return '<div class="pl-slide pl-capa">'+topo+'<h2 class="pl-big">'+E(sl.titulo,P+'titulo')+'</h2><div class="pl-sub">'+E(sl.sub,P+'sub')+'</div>' +
       (sl.destaque ? '<div class="pl-meta"><div><span>'+E(sl.destaque.rotulo,P+'destaque.rotulo')+'</span><em>'+E(sl.destaque.nota,P+'destaque.nota')+'</em></div><b>'+plCapaValor(sl, D, P, E, DH)+'</b></div>' : '') +
-      '<div class="pl-rod">'+E(sl.rodape,P+'rodape')+(D.data!=null ? ' · Atualizado em '+E(D.data,'data') : '')+'</div></div>';
+      '<div class="pl-rod">'+E(sl.rodape,P+'rodape')+(D.data!=null ? ' · Atualizado em '+E(D.data,'data') : '')+'</div>'+plVersao(D)+'</div>';
   }
   if(sl.tipo==='pontos'){
     c = '<div class="pl-pontos">'+sl.itens.map(function(x, k){ return '<div class="pl-ponto"><i>'+(k+1)+'</i><div><b>'+E(x.t,P+'itens.'+k+'.t')+'</b><p>'+E(x.d,P+'itens.'+k+'.d')+'</p></div></div>'; }).join('')+'</div>';
@@ -7111,13 +7112,13 @@ function plSlide(sl, i, n, D){
       (sl.passos && sl.passos.length ? '<div><h4>Próximos passos</h4><ol>'+sl.passos.map(function(x, k){ return '<li>'+E(x,P+'passos.'+k)+'</li>'; }).join('')+'</ol></div>' : '')+'</div>' +
       (D.fontes ? '<div class="pl-rod">Fontes: '+D.fontes.map(function(x, k){ return E(x,'fontes.'+k); }).join(' · ')+'</div>' : '');
   }
-  return '<div class="pl-slide">'+topo+h+'<div class="pl-corpo"><div class="pl-fit">'+c+'</div></div></div>';
+  return '<div class="pl-slide">'+topo+h+'<div class="pl-corpo"><div class="pl-fit">'+c+'</div></div>'+plVersao(D)+'</div>';
 }
 function plMontar(){
   var D = plDoc(), st = document.getElementById('plStage'), n = D.slides.length;
   // capa fixa com o logo antes do primeiro slide (não fica no banco); PL.idx 0 = capa, slide k do banco = PL.idx k+1
-  st.innerHTML = '<div class="pl-slide pl-logocapa"><span class="pl-logo" role="img" aria-label="NOVA Chevrolet"></span><h2 class="pl-capatit">Planejamento de Peças</h2></div>' + D.slides.map(function(sl, i){ return plSlide(sl, i, n, D); }).join('') +
-    '<div class="pl-slide pl-fim"><div class="pl-top"><span class="pl-logo pl-logo-mini" role="img" aria-label="NOVA Chevrolet"></span></div><h2 class="pl-fim-h">Juntos para um 2027 próspero!!!</h2><div class="pl-fim-s">Boas Vendas</div><div class="pl-fim-f">Fim</div></div>';
+  st.innerHTML = '<div class="pl-slide pl-logocapa"><span class="pl-logo" role="img" aria-label="NOVA Chevrolet"></span><h2 class="pl-capatit">Planejamento de Peças</h2>'+plVersao(D)+'</div>' + D.slides.map(function(sl, i){ return plSlide(sl, i, n, D); }).join('') +
+    '<div class="pl-slide pl-fim"><div class="pl-top"><span class="pl-logo pl-logo-mini" role="img" aria-label="NOVA Chevrolet"></span></div><h2 class="pl-fim-h">Juntos para um 2027 próspero!!!</h2><div class="pl-fim-s">Boas Vendas</div><div class="pl-fim-f">Fim</div>'+plVersao(D)+'</div>';
   var ed = document.getElementById('plEditar'); if(ed) ed.hidden = !(CURRENT_PROFILE && CURRENT_PROFILE.role==='bi') || PL.edit;
   if(PL.edit) Array.prototype.forEach.call(st.querySelectorAll('.pl-ed'), function(el){
     try{ el.contentEditable = 'plaintext-only'; } catch(e){ el.contentEditable = 'true'; }
@@ -7225,6 +7226,8 @@ function plTok(t, D){
     .replace(/\{meta_tot\}/g, function(){ return 'R$ '+(C.tot.meta/1e6).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1})+' mi'; })
     .replace(/\{inf\}/g, function(){ return n1(C.inf)+'%'; });
 }
+// versão e data, discretas no canto inferior direito de cada página
+function plVersao(D){ return D && D.versao ? '<div class="pl-ver">versão '+plEsc(D.versao)+(D.data ? ' - '+plEsc(D.data) : '')+'</div>' : ''; }
 function plDiasCorridos(y){ return [0,1,2,3,4,5,6,7,8,9,10,11].map(function(m){ return new Date(Date.UTC(y, m+1, 0)).getUTCDate(); }); }
 // feriados municipais por cidade da loja (lista do TJSP/CSM para 2026 e 2027); Corpus Christi só onde é feriado municipal
 var PL_CIDADE = {U00008:'SP', U00004:'SP', U00224:'SP', U00001:'SP', ECOMMERCE:'SP', U00009:'CPS', U00222:'RP', U00112:'SJRP', U00226:'SBC'};
