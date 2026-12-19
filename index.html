@@ -6945,7 +6945,7 @@ function plSlide(sl, i, n, D){
   var h = '<h3 class="pl-h">'+E(sl.titulo,P+'titulo')+'</h3>', c = '';
   if(sl.tipo==='capa'){
     return '<div class="pl-slide pl-capa">'+topo+'<h2 class="pl-big">'+E(sl.titulo,P+'titulo')+'</h2><div class="pl-sub">'+E(sl.sub,P+'sub')+'</div>' +
-      (sl.destaque ? '<div class="pl-meta"><div><span>'+E(sl.destaque.rotulo,P+'destaque.rotulo')+'</span><em>'+E(sl.destaque.nota,P+'destaque.nota')+'</em></div><b>'+E(sl.destaque.valor,P+'destaque.valor')+'</b></div>' : '') +
+      (sl.destaque ? '<div class="pl-meta"><div><span>'+E(sl.destaque.rotulo,P+'destaque.rotulo')+'</span><em>'+E(sl.destaque.nota,P+'destaque.nota')+'</em></div><b>'+plCapaValor(sl, D, P, E, DH)+'</b></div>' : '') +
       '<div class="pl-rod">'+E(sl.rodape,P+'rodape')+(D.data!=null ? ' · Atualizado em '+E(D.data,'data') : '')+'</div></div>';
   }
   if(sl.tipo==='pontos'){
@@ -7094,6 +7094,13 @@ function plMmCalc(l){
   var o = {}; Object.keys(l).forEach(function(k){ o[k] = l[k]; }); o.m = m; return o;
 }
 function plMmDoc(D){ var s = D && D.slides && D.slides.filter(function(x){ return x.tipo==='metasmes'; })[0]; return s ? {lojas:s.lojas.map(plMmCalc), ecom:plMmCalc(s.ecom)} : null; }
+// capa: com a página de metas por loja, o destaque mostra o crescimento total calculado pelos parâmetros (lojas + E-commerce)
+function plCapaValor(sl, D, P, E, DH){
+  var MM = plMmDoc(D); if(!MM) return E(sl.destaque.valor, P+'destaque.valor');
+  var L = MM.lojas.concat([MM.ecom]), sm = function(k){ return L.reduce(function(a,l){ return a + l[k].reduce(function(x,y){ return x+y; }, 0); }, 0); };
+  var b = sm('r26'), m = sm('m'), g = b ? (m/b-1)*100 : 0, txt = plPct(g);
+  return DH(txt, txt+' quer dizer vender R$ '+Math.abs(g).toFixed(2).replace('.', ',')+(g>=0 ? ' a mais' : ' a menos')+' para cada R$ 100 vendidos em 2026, somando Atacado e E-commerce. Calculado pelos percentuais de cada loja e do E-commerce na página de metas por loja: meta 2027 de R$ '+(m/1e6).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1})+' mi.');
+}
 function plDiasCorridos(y){ return [0,1,2,3,4,5,6,7,8,9,10,11].map(function(m){ return new Date(Date.UTC(y, m+1, 0)).getUTCDate(); }); }
 // feriados municipais por cidade da loja (lista do TJSP/CSM para 2026 e 2027); Corpus Christi só onde é feriado municipal
 var PL_CIDADE = {U00008:'SP', U00004:'SP', U00224:'SP', U00001:'SP', ECOMMERCE:'SP', U00009:'CPS', U00222:'RP', U00112:'SJRP', U00226:'SBC'};
