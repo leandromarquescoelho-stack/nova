@@ -6927,8 +6927,11 @@ function plReal(canais){
 }
 function plSlide(sl, i, n, D){
   var P = 'slides.'+i+'.';
-  function E(v, p){ return '<span class="pl-ed" data-p="'+p+'">'+plEsc(v)+'</span>'; }
-  function N(v, p, txt){ return '<span class="pl-ed" data-p="'+p+'" data-num="1">'+txt+'</span>'; }
+  // dica para leigo ao passar o mouse: sl.dicasP = {'itens.0.t': 'texto', ...} (caminho relativo ao slide)
+  function DK(p, h){ var dk = sl.dicasP && p.indexOf(P)===0 && sl.dicasP[p.slice(P.length)]; return dk ? '<span class="pl-dica" data-dica="'+plEsc(dk)+'">'+h+'</span>' : h; }
+  function DH(txt, dica){ return '<span class="pl-dica" data-dica="'+plEsc(dica)+'">'+txt+'</span>'; }
+  function E(v, p){ return DK(p, '<span class="pl-ed" data-p="'+p+'">'+plEsc(v)+'</span>'); }
+  function N(v, p, txt){ return DK(p, '<span class="pl-ed" data-p="'+p+'" data-num="1">'+txt+'</span>'); }
   var topo = '<div class="pl-top"><span class="pl-tag">'+E(D.titulo,'titulo')+'</span><span class="pl-topd"><span class="pl-pg">'+(i+1)+' / '+n+'</span><span class="pl-logo pl-logo-mini" role="img" aria-label="NOVA Chevrolet"></span></span></div>';
   var h = '<h3 class="pl-h">'+E(sl.titulo,P+'titulo')+'</h3>', c = '';
   if(sl.tipo==='capa'){
@@ -6959,7 +6962,7 @@ function plSlide(sl, i, n, D){
     function cons(k){ return somaMix ? sl.canais.reduce(function(a,x){ return a + mix[x.canal]/somaMix*x[k]; }, 0) : 0; }
     var cC = cons('cons'), cB = cons('base'), cD = cons('des'), anual = temReal ? 12/R0.n : 0;
     var maxV = Math.max.apply(null, sl.canais.map(function(x){ return Math.max(x.des, x.base, x.cons); })) * 1.12;
-    c = '<div class="pl-canais"><table class="pl-tab"><thead><tr><th>Canal</th><th class="num">Peso '+(temReal?'real 2026':'2026')+'</th><th class="num">Conserv.</th><th class="num">Base</th><th class="num">Desafio</th>'+(temReal?'<th class="num">Meta 2027 (base)</th>':'')+'</tr></thead><tbody>' +
+    c = '<div class="pl-canais"><table class="pl-tab"><thead><tr><th>Canal</th><th class="num">'+DH('Peso '+(temReal?'real 2026':'2026'), 'Quanto cada canal representa das vendas de Atacado + E-commerce em 2026. Como o Atacado pesa quase tudo, é ele que define o resultado total.')+'</th><th class="num">'+DH('Conserv.', 'Conservador: o mínimo aceitável, se a economia piorar.')+'</th><th class="num">'+DH('Base', 'A meta que vamos perseguir: o cenário mais provável.')+'</th><th class="num">'+DH('Desafio', 'O que dá para alcançar se tudo der certo, por exemplo se os juros caírem antes do esperado.')+'</th>'+(temReal?'<th class="num">'+DH('Meta 2027 (base)', 'Quanto precisamos vender em 2027, em reais: a venda de 2026 (projetada para o ano inteiro) mais o crescimento da meta base.')+'</th>':'')+'</tr></thead><tbody>' +
       sl.canais.map(function(x, k){
         var q = P+'canais.'+k+'.';
         var base26 = (R0.porC[x.canal]||0)*anual;
@@ -6982,7 +6985,7 @@ function plSlide(sl, i, n, D){
     var temP = somaP>0 && pesos.every(function(v){ return v>0; });
     var pond = temP ? sl.itens.reduce(function(a,x,t){ return a + x.v*pesos[t]/somaP; }, 0) : 0;
     c = '<div class="pl-tri">'+sl.itens.map(function(x, t){
-      return '<div><div class="rot">'+N(x.v,P+'itens.'+t+'.v',plPct(x.v,x.v%1 ? 1 : 0))+'</div><div class="col" style="height:'+(Math.max(0,x.v)/maxT*52)+'%"></div><b>'+E(x.t,P+'itens.'+t+'.t')+'</b><p>'+E(x.d,P+'itens.'+t+'.d')+'</p>'+(temP ? '<div class="peso">peso 2026: '+(pesos[t]/somaP*100).toFixed(0)+'%'+(R1.mesesT[t]<3?'*':'')+'</div>' : '')+'</div>';
+      return '<div><div class="rot">'+N(x.v,P+'itens.'+t+'.v',plPct(x.v,x.v%1 ? 1 : 0))+'</div><div class="col" style="height:'+(Math.max(0,x.v)/maxT*52)+'%"></div><b>'+E(x.t,P+'itens.'+t+'.t')+'</b><p>'+E(x.d,P+'itens.'+t+'.d')+'</p>'+(temP ? '<div class="peso">'+DH('peso 2026: '+(pesos[t]/somaP*100).toFixed(0)+'%'+(R1.mesesT[t]<3?'*':''), 'Quanto este trimestre representou das vendas de 2026. Trimestres que pesam mais influenciam mais o resultado do ano.')+'</div>' : '')+'</div>';
     }).join('')+'</div>' +
     '<div class="pl-insight">'+(temP ? '<b>Ponderado pelo peso real de cada trimestre em 2026: '+plPct(pond)+'</b> no ano. ' : '')+(sl.nota!=null ? E(sl.nota,P+'nota') : '')+(temP && R1.mesesT.some(function(m){ return m<3; }) ? ' * trimestre com mês ainda aberto, completado pela média mensal dos meses fechados.' : '')+'</div>';
   }
@@ -7010,7 +7013,7 @@ function plSlide(sl, i, n, D){
         '<td class="num">'+fM(b)+'</td><td class="num forte">'+fM(a)+'</td><td class="num cr">'+plPct((a/b-1)*100)+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('')+'</tr>' +
         '<tr class="mm-meses"'+(on ? '' : ' hidden')+'><td colspan="8"><div class="mm-grid">'+l.m.map(function(v,k){ var rr = l.r26[k], d = rr ? (v/rr-1)*100 : null;
           return '<div class="mm-mes'+(d!=null && d<0 ? ' abx' : '')+'"><span>'+MES[k]+'/27 · total do mês</span><b>'+fR(v)+'</b><small>'+(rr ? '2026: '+fR(rr)+(k===11 ? '*' : '')+' · '+plPct(d) : '')+'</small></div>'; }).join('')+'</div></td></tr>'; };
-    c = '<table class="pl-tab pl-metas pl-mm"><thead><tr><th><button type="button" class="mm-todas" data-pl-abtodas="1" title="'+(todas ? 'Fechar' : 'Abrir')+' todas as lojas"><span class="mm-ic" aria-hidden="true">&#9776;</span>'+(todas ? 'Fechar todas' : 'Abrir todas')+'</button></th><th class="num">Vendido 2026</th><th class="num">Meta 2027</th><th class="num">Cresc.</th><th class="num">1º tri</th><th class="num">2º tri</th><th class="num">3º tri</th><th class="num">4º tri</th></tr></thead><tbody>' +
+    c = '<table class="pl-tab pl-metas pl-mm"><thead><tr><th><button type="button" class="mm-todas" data-pl-abtodas="1" title="'+(todas ? 'Fechar' : 'Abrir')+' todas as lojas"><span class="mm-ic" aria-hidden="true">&#9776;</span>'+(todas ? 'Fechar todas' : 'Abrir todas')+'</button></th><th class="num">'+DH('Vendido 2026', 'Quanto a loja vendeu em 2026, em milhões de reais. Dezembro ainda está em andamento e foi estimado.')+'</th><th class="num">'+DH('Meta 2027', 'Quanto a loja precisa vender em 2027, em milhões de reais.')+'</th><th class="num">'+DH('Cresc.', 'Quanto a meta de 2027 é maior que o vendido em 2026, em porcentagem.')+'</th><th class="num">'+DH('1º tri', 'Meta de janeiro a março, em milhões de reais.')+'</th><th class="num">'+DH('2º tri', 'Meta de abril a junho, em milhões de reais.')+'</th><th class="num">'+DH('3º tri', 'Meta de julho a setembro, em milhões de reais.')+'</th><th class="num">'+DH('4º tri', 'Meta de outubro a dezembro, em milhões de reais.')+'</th></tr></thead><tbody>' +
       linhas.map(bloco).join('') + '</tbody></table>' +
       '<div class="pl-mmrod"><div class="pl-rod">Tabela em R$ milhões. Clique numa loja (&#9776;) para ver a meta total de cada mês, em R$. '+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Objetivos em Excel</button></div>';
   }
