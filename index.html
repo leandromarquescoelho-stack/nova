@@ -2333,15 +2333,23 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-metas tr.sub td{color:var(--text); font-weight:800; border-top:1px solid var(--border-strong);}
 .pl-metas tr.tot td{color:var(--status-txt); font-weight:800; border-top:2px solid var(--border-strong);}
 .pl-metas td.cr{color:var(--good); font-weight:800;}
-.pl-mm{font-size:max(10.3px,1.95cqh);}
-.pl-mm th, .pl-mm td{padding:.55cqh .45cqw;}
-.pl-mm tr.band td{padding-top:1cqh; border-bottom:0; color:var(--text); font-size:max(11.3px,2.15cqh);}
-.pl-mm tr.band td span{color:var(--text-muted); font-weight:400; margin-left:.6cqw;}
-.pl-mm tr.band td em{font-style:normal; color:var(--good); font-weight:800; margin-left:.6cqw;}
-.pl-mm tr.val td{border-bottom:1px solid var(--border-strong);}
-.pl-mm tr.val td.abx{color:var(--warning, #d9a400);}
-.pl-mm tr.sub.band td{color:var(--status-txt);}
-.pl-mm tr.val td.ano{color:var(--text); font-weight:800;}
+.pl-mm td{vertical-align:middle;}
+.pl-mm .mm-bt, .pl-mm .mm-todas{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; display:inline-flex; align-items:center; gap:.7cqw; text-align:left; font-weight:inherit;}
+.pl-mm .mm-todas{font-size:max(10.8px,1.95cqh); text-transform:uppercase; letter-spacing:.08em; color:var(--text-muted); font-weight:800;}
+.pl-mm .mm-ic{display:inline-flex; align-items:center; justify-content:center; width:max(20px,3.4cqh); height:max(20px,3.4cqh); border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--status-txt); font-size:max(11px,2cqh); line-height:1; flex:none;}
+.pl-mm tr.mm-l:hover .mm-ic, .pl-mm tr.aberta .mm-ic, .pl-mm .mm-todas:hover .mm-ic{border-color:#F2C811; background:rgba(242,200,17,.14);}
+.pl-mm tr.mm-l{cursor:pointer;}
+.pl-mm tr.mm-l:hover td{background:rgba(242,200,17,.05);}
+.pl-mm .mm-cod{margin-left:.6cqw; color:var(--text-muted); font-size:.85em;}
+.pl-mm tr.sub td, .pl-mm tr.tot td{font-weight:800;}
+.pl-mm tr.mm-meses td{padding:.4cqh 0 1.2cqh; background:rgba(242,200,17,.04);}
+.pl-mm tr.mm-meses[hidden]{display:none;}
+.mm-grid{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.6cqh .5cqw;}
+.mm-mes{display:flex; flex-direction:column; align-items:center; gap:.2cqh; padding:.7cqh .2cqw; border-radius:8px; background:var(--surface); border:1px solid var(--border);}
+.mm-mes span{font-size:max(9.7px,1.7cqh); text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); font-weight:800;}
+.mm-mes b{font-family:'JetBrains Mono',monospace; font-size:max(11px,2.3cqh); color:var(--text); white-space:nowrap;}
+.mm-mes small{font-size:max(8.6px,1.45cqh); color:var(--text-muted); white-space:nowrap;}
+.mm-mes.abx b{color:var(--warning, #d9a400);}
 .pl-mmrod{display:flex; align-items:center; gap:1.4cqw;}
 .pl-mmrod .pl-rod{flex:1;}
 .pl-xls{font:inherit; font-size:max(11px,1.95cqh); font-weight:800; padding:.9cqh 1.2cqw; border-radius:9px; border:0; background:var(--pbi-grad); color:var(--pbi-ink); cursor:pointer; white-space:nowrap;}
@@ -2403,12 +2411,12 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-insight{padding:1.4cqh 1.4cqw; border-radius:12px; background:rgba(242,200,17,.08); border:1px solid rgba(242,200,17,.35); font-size:max(11.9px,2.41cqh); line-height:1.45; color:var(--text);}
 .pl-insight b{color:var(--status-txt);}
 /* trimestres */
-.pl-tri{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.6cqw; align-items:end; flex:1; min-height:0; padding-top:6cqh;}
+.pl-tri{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.6cqw; align-items:end; flex:1; min-height:0; padding-top:1cqh;}
 .pl-tri > div{display:flex; flex-direction:column; align-items:stretch; gap:1cqh; height:100%; justify-content:flex-end;}
 .pl-tri .col{border-radius:10px 10px 4px 4px; background:var(--pbi-grad); position:relative; min-height:8px;}
-.pl-tri .col span{position:absolute; top:-4.4cqh; left:0; right:0; text-align:center; font-family:'Sora',sans-serif; font-weight:800; font-size:max(15.1px,4.42cqh);}
+.pl-tri .rot{text-align:center; font-family:'Sora',sans-serif; font-weight:800; font-size:max(15.1px,4.42cqh); line-height:1.1; flex:none;}
 .pl-tri b{font-family:'Sora',sans-serif; font-size:max(14px,3.38cqh); text-align:center;}
-.pl-tri p{margin:0; font-size:max(10.8px,2.15cqh); color:var(--text-2); text-align:center; line-height:1.35; min-height:6.4cqh;}
+.pl-tri p{margin:0; font-size:max(10.8px,2.15cqh); color:var(--text-2); text-align:center; line-height:1.35; min-height:10cqh;}
 .pl-tri .peso{font-family:'JetBrains Mono',monospace; font-size:max(10.3px,1.95cqh); color:var(--text-muted); text-align:center;}
 /* acompanhamento */
 .pl-acomp{display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:1.4cqw;}
@@ -6919,8 +6927,11 @@ function plReal(canais){
 }
 function plSlide(sl, i, n, D){
   var P = 'slides.'+i+'.';
-  function E(v, p){ return '<span class="pl-ed" data-p="'+p+'">'+plEsc(v)+'</span>'; }
-  function N(v, p, txt){ return '<span class="pl-ed" data-p="'+p+'" data-num="1">'+txt+'</span>'; }
+  // dica para leigo ao passar o mouse: sl.dicasP = {'itens.0.t': 'texto', ...} (caminho relativo ao slide)
+  function DK(p, h){ var dk = sl.dicasP && p.indexOf(P)===0 && sl.dicasP[p.slice(P.length)]; return dk ? '<span class="pl-dica" data-dica="'+plEsc(dk)+'">'+h+'</span>' : h; }
+  function DH(txt, dica){ return '<span class="pl-dica" data-dica="'+plEsc(dica)+'">'+txt+'</span>'; }
+  function E(v, p){ return DK(p, '<span class="pl-ed" data-p="'+p+'">'+plEsc(v)+'</span>'); }
+  function N(v, p, txt){ return DK(p, '<span class="pl-ed" data-p="'+p+'" data-num="1">'+txt+'</span>'); }
   var topo = '<div class="pl-top"><span class="pl-tag">'+E(D.titulo,'titulo')+'</span><span class="pl-topd"><span class="pl-pg">'+(i+1)+' / '+n+'</span><span class="pl-logo pl-logo-mini" role="img" aria-label="NOVA Chevrolet"></span></span></div>';
   var h = '<h3 class="pl-h">'+E(sl.titulo,P+'titulo')+'</h3>', c = '';
   if(sl.tipo==='capa'){
@@ -6951,7 +6962,7 @@ function plSlide(sl, i, n, D){
     function cons(k){ return somaMix ? sl.canais.reduce(function(a,x){ return a + mix[x.canal]/somaMix*x[k]; }, 0) : 0; }
     var cC = cons('cons'), cB = cons('base'), cD = cons('des'), anual = temReal ? 12/R0.n : 0;
     var maxV = Math.max.apply(null, sl.canais.map(function(x){ return Math.max(x.des, x.base, x.cons); })) * 1.12;
-    c = '<div class="pl-canais"><table class="pl-tab"><thead><tr><th>Canal</th><th class="num">Peso '+(temReal?'real 2026':'2026')+'</th><th class="num">Conserv.</th><th class="num">Base</th><th class="num">Desafio</th>'+(temReal?'<th class="num">Meta 2027 (base)</th>':'')+'</tr></thead><tbody>' +
+    c = '<div class="pl-canais"><table class="pl-tab"><thead><tr><th>Canal</th><th class="num">'+DH('Peso '+(temReal?'real 2026':'2026'), 'Quanto cada canal representa das vendas de Atacado + E-commerce em 2026. Como o Atacado pesa quase tudo, é ele que define o resultado total.')+'</th><th class="num">'+DH('Conserv.', 'Conservador: o mínimo aceitável, se a economia piorar.')+'</th><th class="num">'+DH('Base', 'A meta que vamos perseguir: o cenário mais provável.')+'</th><th class="num">'+DH('Desafio', 'O que dá para alcançar se tudo der certo, por exemplo se os juros caírem antes do esperado.')+'</th>'+(temReal?'<th class="num">'+DH('Meta 2027 (base)', 'Quanto precisamos vender em 2027, em reais: a venda de 2026 (projetada para o ano inteiro) mais o crescimento da meta base.')+'</th>':'')+'</tr></thead><tbody>' +
       sl.canais.map(function(x, k){
         var q = P+'canais.'+k+'.';
         var base26 = (R0.porC[x.canal]||0)*anual;
@@ -6974,7 +6985,7 @@ function plSlide(sl, i, n, D){
     var temP = somaP>0 && pesos.every(function(v){ return v>0; });
     var pond = temP ? sl.itens.reduce(function(a,x,t){ return a + x.v*pesos[t]/somaP; }, 0) : 0;
     c = '<div class="pl-tri">'+sl.itens.map(function(x, t){
-      return '<div><div class="col" style="height:'+(x.v/maxT*62)+'%"><span>'+N(x.v,P+'itens.'+t+'.v',plPct(x.v,x.v%1 ? 1 : 0))+'</span></div><b>'+E(x.t,P+'itens.'+t+'.t')+'</b><p>'+E(x.d,P+'itens.'+t+'.d')+'</p>'+(temP ? '<div class="peso">peso 2026: '+(pesos[t]/somaP*100).toFixed(0)+'%'+(R1.mesesT[t]<3?'*':'')+'</div>' : '')+'</div>';
+      return '<div><div class="rot">'+N(x.v,P+'itens.'+t+'.v',plPct(x.v,x.v%1 ? 1 : 0))+'</div><div class="col" style="height:'+(Math.max(0,x.v)/maxT*52)+'%"></div><b>'+E(x.t,P+'itens.'+t+'.t')+'</b><p>'+E(x.d,P+'itens.'+t+'.d')+'</p>'+(temP ? '<div class="peso">'+DH('peso 2026: '+(pesos[t]/somaP*100).toFixed(0)+'%'+(R1.mesesT[t]<3?'*':''), 'Quanto este trimestre representou das vendas de 2026. Trimestres que pesam mais influenciam mais o resultado do ano.')+'</div>' : '')+'</div>';
     }).join('')+'</div>' +
     '<div class="pl-insight">'+(temP ? '<b>Ponderado pelo peso real de cada trimestre em 2026: '+plPct(pond)+'</b> no ano. ' : '')+(sl.nota!=null ? E(sl.nota,P+'nota') : '')+(temP && R1.mesesT.some(function(m){ return m<3; }) ? ' * trimestre com mês ainda aberto, completado pela média mensal dos meses fechados.' : '')+'</div>';
   }
@@ -6989,16 +7000,22 @@ function plSlide(sl, i, n, D){
   if(sl.tipo==='metasmes'){
     var MES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
     var fK = function(v){ return Math.round(v/1000).toLocaleString('pt-BR'); };
+    var fR = function(v){ return Math.round(v).toLocaleString('pt-BR'); };
+    var fM = function(v){ return (v/1e6).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1}); };
     var soma = function(a){ return a.reduce(function(x,y){ return x+y; }, 0); };
     var tA = {n:'Total Atacado', tipo:'sub', m:MES.map(function(_,k){ return soma(sl.lojas.map(function(l){ return l.m[k]; })); }), r26:MES.map(function(_,k){ return soma(sl.lojas.map(function(l){ return l.r26[k]; })); })};
-    var tG = {n:'Total Atacado + E-commerce', tipo:'sub', m:tA.m.map(function(v,k){ return v+sl.ecom.m[k]; }), r26:tA.r26.map(function(v,k){ return v+sl.ecom.r26[k]; })};
-    var bloco = function(l){ var a = soma(l.m), b = soma(l.r26);
-      return '<tr class="band'+(l.tipo ? ' '+l.tipo : '')+'"><td colspan="14"><b>'+plEsc(l.n)+'</b>'+(l.cod && l.cod!=='ECOMMERCE' ? '<span>'+plEsc(l.cod)+'</span>' : '')+'<span>meta 2027: '+fmtCurto(a)+'</span><em>'+plPct((a/b-1)*100)+'</em></td></tr>' +
-        '<tr class="val"><td>Meta</td>'+l.m.map(function(v,k){ var r = l.r26[k], d = r ? (v/r-1)*100 : null;
-          return '<td class="num'+(d!=null && d<0 ? ' abx' : '')+'" title="'+MES[k]+'/2027: '+fmtCurto(v)+(r ? ' · '+MES[k]+'/2026'+(k===11 ? ' (estimado)' : '')+': '+fmtCurto(r)+' ('+plPct(d)+')' : '')+'">'+fK(v)+'</td>'; }).join('')+'<td class="num ano">'+fK(a)+'</td></tr>'; };
-    c = '<table class="pl-tab pl-mm"><thead><tr><th>R$ mil</th>'+MES.map(function(m){ return '<th class="num">'+m+'</th>'; }).join('')+'<th class="num">2027</th></tr></thead><tbody>' +
-      sl.lojas.map(bloco).join('') + bloco(tA) + bloco(sl.ecom) + bloco(tG) + '</tbody></table>' +
-      '<div class="pl-mmrod"><div class="pl-rod">'+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Objetivos em Excel</button></div>';
+    var tG = {n:'Total Atacado + E-commerce', tipo:'tot', m:tA.m.map(function(v,k){ return v+sl.ecom.m[k]; }), r26:tA.r26.map(function(v,k){ return v+sl.ecom.r26[k]; })};
+    var linhas = sl.lojas.concat([tA, sl.ecom, tG]), ab = PL.mmAb || (PL.mmAb = {});
+    var todas = linhas.every(function(_, r){ return ab[r]; });
+    var bloco = function(l, r){ var a = soma(l.m), b = soma(l.r26), on = !!ab[r];
+      var q = [0,1,2,3].map(function(t){ return soma(l.m.slice(t*3, t*3+3)); });
+      return '<tr class="mm-l'+(l.tipo ? ' '+l.tipo : '')+(on ? ' aberta' : '')+'" data-pl-ab="'+r+'"><td><button type="button" class="mm-bt" aria-expanded="'+on+'" title="'+(on ? 'Fechar' : 'Ver')+' as metas mês a mês"><span class="mm-ic" aria-hidden="true">'+(on ? '&#10005;' : '&#9776;')+'</span>'+plEsc(l.n)+'</button>'+(l.cod && l.cod!=='ECOMMERCE' ? '<span class="mm-cod">'+plEsc(l.cod)+'</span>' : '')+'</td>' +
+        '<td class="num">'+fM(b)+'</td><td class="num forte">'+fM(a)+'</td><td class="num cr">'+plPct((a/b-1)*100)+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('')+'</tr>' +
+        '<tr class="mm-meses"'+(on ? '' : ' hidden')+'><td colspan="8"><div class="mm-grid">'+l.m.map(function(v,k){ var rr = l.r26[k], d = rr ? (v/rr-1)*100 : null;
+          return '<div class="mm-mes'+(d!=null && d<0 ? ' abx' : '')+'"><span>'+MES[k]+'/27 · total do mês</span><b>'+fR(v)+'</b><small>'+(rr ? '2026: '+fR(rr)+(k===11 ? '*' : '')+' · '+plPct(d) : '')+'</small></div>'; }).join('')+'</div></td></tr>'; };
+    c = '<table class="pl-tab pl-metas pl-mm"><thead><tr><th><button type="button" class="mm-todas" data-pl-abtodas="1" title="'+(todas ? 'Fechar' : 'Abrir')+' todas as lojas"><span class="mm-ic" aria-hidden="true">&#9776;</span>'+(todas ? 'Fechar todas' : 'Abrir todas')+'</button></th><th class="num">'+DH('Vendido 2026', 'Quanto a loja vendeu em 2026, em milhões de reais. Dezembro ainda está em andamento e foi estimado.')+'</th><th class="num">'+DH('Meta 2027', 'Quanto a loja precisa vender em 2027, em milhões de reais.')+'</th><th class="num">'+DH('Cresc.', 'Quanto a meta de 2027 é maior que o vendido em 2026, em porcentagem.')+'</th><th class="num">'+DH('1º tri', 'Meta de janeiro a março, em milhões de reais.')+'</th><th class="num">'+DH('2º tri', 'Meta de abril a junho, em milhões de reais.')+'</th><th class="num">'+DH('3º tri', 'Meta de julho a setembro, em milhões de reais.')+'</th><th class="num">'+DH('4º tri', 'Meta de outubro a dezembro, em milhões de reais.')+'</th></tr></thead><tbody>' +
+      linhas.map(bloco).join('') + '</tbody></table>' +
+      '<div class="pl-mmrod"><div class="pl-rod">Tabela em R$ milhões. Clique numa loja (&#9776;) para ver a meta total de cada mês, em R$. '+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Objetivos em Excel</button></div>';
   }
   if(sl.tipo==='acomp'){
     c = '<div class="pl-acomp"><div><h4>Acompanhar todo mês</h4><ul>'+sl.indicadores.map(function(x, k){ return '<li>'+E(x,P+'indicadores.'+k)+'</li>'; }).join('')+'</ul></div>' +
@@ -7047,7 +7064,7 @@ function plMetasExcel(i){
       dados.push([l.canal, l.cod, l.n, MES[k]+'/2027', v, r, r ? Math.round((v/r-1)*1000)/10 : null]); });
   });
   carregarXlsx().catch(function(){ return null; }).then(function(X){
-    baixarPlanilha(X, 'objetivos_2027_por_loja', 'Objetivos 2027', ['Canal','Código da loja','Loja','Mês','Meta 2027 (R$)','Vendido no mesmo mês de 2026 (R$)','Crescimento (%)'], dados, [12,14,26,9,16,22,14]);
+    baixarPlanilha(X, 'objetivos_2027_por_loja', 'Objetivos 2027', ['Canal','Código da loja','Loja','Mês','Meta 2027 - total do mês (R$)','Vendido no mesmo mês de 2026 (R$)','Crescimento (%)'], dados, [12,14,26,9,26,30,14]);
   });
 }
 function plDicaMostrar(el){
@@ -7129,7 +7146,15 @@ function plLigar(){
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(plAjustar);
   stg.addEventListener('mouseover', function(e){ var d = e.target.closest && e.target.closest('[data-dica]'); plDicaMostrar(d && !PL.edit ? d : null); });
   stg.addEventListener('mouseleave', function(){ plDicaMostrar(null); });
-  stg.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-pl-xls]'); if(b){ e.stopPropagation(); plMetasExcel(+b.getAttribute('data-pl-xls')); } }, true);
+  stg.addEventListener('click', function(e){
+    if(!e.target.closest) return;
+    var b = e.target.closest('[data-pl-xls]'); if(b){ e.stopPropagation(); plMetasExcel(+b.getAttribute('data-pl-xls')); return; }
+    if(PL.edit && e.target.isContentEditable) return;
+    var ab = PL.mmAb || (PL.mmAb = {}), tg = e.target.closest('[data-pl-abtodas]'), ln = e.target.closest('[data-pl-ab]');
+    if(tg){ e.stopPropagation(); var tab = tg.closest('table'), rs = tab.querySelectorAll('[data-pl-ab]'), abrir = !Array.prototype.every.call(rs, function(x){ return ab[x.getAttribute('data-pl-ab')]; });
+      Array.prototype.forEach.call(rs, function(x){ ab[x.getAttribute('data-pl-ab')] = abrir; }); plColetar(); plMontar(); return; }
+    if(ln){ e.stopPropagation(); var k = ln.getAttribute('data-pl-ab'); ab[k] = !ab[k]; plColetar(); plMontar(); }
+  }, true);
   document.getElementById('plAnt').addEventListener('click', function(){ plIr(PL.idx-1); });
   document.getElementById('plProx').addEventListener('click', function(){ plIr(PL.idx+1); });
   document.getElementById('plDots').addEventListener('click', function(e){ var b = e.target.closest('button'); if(b) plIr(+b.getAttribute('data-i')); });
