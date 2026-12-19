@@ -2367,6 +2367,8 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-mmg-det i{margin-left:0;}
 .pl-mmg-exp{margin-left:1cqw; font:inherit; font-size:1.15em; line-height:1; color:var(--text-muted); background:var(--surface-2, rgba(255,255,255,.04)); border:1px solid var(--border-strong); border-radius:6px; padding:.15em .4em; cursor:pointer;}
 .pl-mmg-exp:hover, .pl-mmg-exp:focus-visible{color:#F2C811; border-color:#F2C811;}
+.pl-mmg-ov .pl-dica-pop{z-index:10001;}
+.pl-mmg-bar > div[data-dica]{cursor:help;}
 .pl-mmg-ov{position:fixed; inset:0; z-index:9999; background:rgba(5,8,14,.84); display:flex; align-items:center; justify-content:center;}
 .pl-mmg.grande{width:min(92vw,1500px); height:min(86vh,880px); margin:0; container-type:size; display:flex; flex-direction:column; padding:3cqh 2.5cqw; background:var(--surface, #151b26); box-shadow:0 20px 60px rgba(0,0,0,.5);}
 .pl-mmg.grande .pl-mmg-tit{font-size:2.6cqh;}
@@ -7094,7 +7096,13 @@ function plSlide(sl, i, n, D){
           LJ.map(function(l, r){ return bloco(l, r, {filho:1, oculta:!g, pPath:P+'lojas.'+r+'.p'}); }).join('') +
           bloco(tA, nL, {filho:1, oculta:!g, semNum:1, nome:'Atacado mês a mês', cal:'GERAL'}); })() +
       bloco(EC, nL+1, {corridos:1, pPath:P+'ecom.p'}) + bloco(tG, nL+2, {cal:'GERAL'}) + '</tbody></table>' +
-      (Object.keys(ab).some(function(k){ return ab[k]; }) || !sl.hist ? '' : plMmGrafico(sl, tA, EC, soma, fM)) +
+      (function(){ if(!sl.hist) return '';
+        if(foco){ var fi = +foco, l = fi<nL ? LJ[fi] : (fi===nL ? tA : (fi===nL+1 ? EC : tG));
+          var h = fi<nL ? (l.h || [0,0]) : fi===nL ? [sl.hist[0].a, sl.hist[1].a] : fi===nL+1 ? [sl.hist[0].e, sl.hist[1].e] : null;
+          if(!h) return plMmGrafico(sl, tA, EC, soma, fM);
+          var cor = fi===nL+1 ? canalCor('ECOMMERCE') : canalCor('ATACADO'), nome = fi===nL ? 'Atacado (todas as lojas)' : l.n;
+          return plMmGraf(nome+': vendas dos últimos 3 anos e meta 2027', [{r:String(sl.hist[0].ano), v:[h[0]]}, {r:String(sl.hist[1].ano), v:[h[1]]}, {r:'2026', v:[soma(l.r26)], est:1}, {r:'Meta 2027', v:[soma(l.m)], meta:1}], [{n:nome, c:cor}], fM); }
+        return Object.keys(ab).some(function(k){ return ab[k]; }) ? '' : plMmGrafico(sl, tA, EC, soma, fM); })() +
       '<div class="pl-mmrod"><div class="pl-rod">Tabela em R$ milhões. Clique em Atacado (&#9776;) para ver as lojas e numa loja para ver a meta total de cada mês, em R$. '+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Metas em Excel</button></div>';
   }
   if(sl.tipo==='acomp'){
@@ -7143,6 +7151,7 @@ function plMmCalc(l){
   if(l.p==null || !bs || !sm) return l;
   var alvo = bs*(1+l.p/100), m = l.m.map(function(v){ return Math.round(v/sm*alvo); });
   m[11] += Math.round(alvo) - m.reduce(function(a,b){ return a+b; }, 0);
+  if(l.piso) m = m.map(function(v){ return Math.max(v, l.piso); });   // piso mensal (ex.: E-commerce nunca abaixo de R$ 1 mi): a meta do ano sobe o que faltar
   var o = {}; Object.keys(l).forEach(function(k){ o[k] = l[k]; }); o.m = m; return o;
 }
 function plMmDoc(D){ var s = D && D.slides && D.slides.filter(function(x){ return x.tipo==='metasmes'; })[0]; return s ? {lojas:s.lojas.map(plMmCalc), ecom:plMmCalc(s.ecom)} : null; }
@@ -7155,17 +7164,25 @@ function plCapaValor(sl, D, P, E, DH){
 }
 // gráfico da página de metas (com todos os menus fechados): Atacado + E-commerce empilhados, 3 anos fechados e a meta 2027, com totais e crescimento
 function plMmGrafico(sl, tA, EC, soma, fM){
-  var anos = sl.hist.map(function(h){ return {r:String(h.ano), a:h.a, e:h.e}; })
-    .concat([{r:'2026', a:soma(tA.r26), e:soma(EC.r26), est:1}, {r:'Meta 2027', a:soma(tA.m), e:soma(EC.m), meta:1}]);
-  anos.forEach(function(x){ x.t = x.a + x.e; });
-  var mx = Math.max.apply(null, anos.map(function(x){ return x.t; })), cA = canalCor('ATACADO'), cE = canalCor('ECOMMERCE');
-  var cr = function(v, b){ if(!b) return ''; var g = (v/b-1)*100; return '<span class="'+(g>=0 ? 'up' : 'dn')+'">'+plPct(g)+'</span>'; };
-  return '<div class="pl-mmg"><div class="pl-mmg-tit">Atacado + E-commerce: vendas dos últimos 3 anos e meta 2027 <span class="pl-mmg-leg"><i style="background:'+cA+'"></i>Atacado <i style="background:'+cE+'"></i>E-commerce<button type="button" class="pl-mmg-exp" data-pl-gx="1" title="Ampliar o gráfico" aria-label="Ampliar o gráfico">&#10530;</button></span></div><div class="pl-mmg-cols">' +
-    anos.map(function(x, k){ var p = anos[k-1];
-      return '<div class="pl-mmg-c'+(x.meta ? ' meta' : '')+'"><div class="pl-mmg-tot"><b>R$ '+fM(x.t)+' mi</b>'+(p ? '<em class="pl-dica" data-dica="Crescimento do total (Atacado + E-commerce) sobre '+plEsc(p.r)+'.">'+cr(x.t, p.t)+'</em>' : '<em>&nbsp;</em>')+'</div>' +
-        '<div class="pl-mmg-bar" style="height:'+(x.t/mx*100)+'%"><div style="flex:'+x.e+'; background:'+cE+'"></div><div style="flex:'+x.a+'; background:'+cA+'"></div></div>' +
+  var cols = sl.hist.map(function(h){ return {r:String(h.ano), v:[h.a, h.e]}; })
+    .concat([{r:'2026', v:[soma(tA.r26), soma(EC.r26)], est:1}, {r:'Meta 2027', v:[soma(tA.m), soma(EC.m)], meta:1}]);
+  return plMmGraf('Atacado + E-commerce: vendas dos últimos 3 anos e meta 2027', cols, [{n:'Atacado', c:canalCor('ATACADO')}, {n:'E-commerce', c:canalCor('ECOMMERCE')}], fM);
+}
+// gráfico de colunas empilhadas: cols = [{r, v:[por parte], est, meta}], partes = [{n, c}]; total, crescimento e dica em cada parte
+function plMmGraf(tit, cols, partes, fM){
+  cols.forEach(function(x){ x.t = x.v.reduce(function(a,b){ return a + Math.max(0, b||0); }, 0); });
+  var mx = Math.max.apply(null, cols.map(function(x){ return x.t; })) || 1, um = partes.length===1;
+  var g = function(v, b){ return b>0 && v!=null ? (v/b-1)*100 : null; };
+  var cr = function(v, b){ var x = g(v, b); return x==null ? '' : '<span class="'+(x>=0 ? 'up' : 'dn')+'">'+plPct(x)+'</span>'; };
+  var vm = function(v){ return v>0 ? 'R$ '+fM(v)+' mi' : 'sem vendas'; };
+  return '<div class="pl-mmg"><div class="pl-mmg-tit">'+plEsc(tit)+' <span class="pl-mmg-leg">'+partes.map(function(pt){ return '<i style="background:'+pt.c+'"></i>'+plEsc(pt.n)+' '; }).join('')+'<button type="button" class="pl-mmg-exp" data-pl-gx="1" title="Ampliar o gráfico" aria-label="Ampliar o gráfico">&#10530;</button></span></div><div class="pl-mmg-cols">' +
+    cols.map(function(x, k){ var p = cols[k-1], gt = p ? g(x.t, p.t) : null;
+      var dT = (x.meta ? 'Meta 2027' : 'Vendido em '+x.r+(x.est ? ' (dezembro estimado)' : ''))+': '+vm(x.t)+(gt!=null ? ', '+plPct(gt)+' sobre '+p.r : '')+'.';
+      return '<div class="pl-mmg-c'+(x.meta ? ' meta' : '')+'"><div class="pl-mmg-tot"><b class="pl-dica" data-dica="'+plEsc(dT)+'">'+(x.t>0 ? 'R$ '+fM(x.t)+' mi' : '—')+'</b>'+(p ? '<em class="pl-dica" data-dica="Crescimento'+(um ? '' : ' do total')+' sobre '+plEsc(p.r)+(gt==null ? ': sem base para comparar.' : '.')+'">'+(cr(x.t, p.t) || '&nbsp;')+'</em>' : '<em>&nbsp;</em>')+'</div>' +
+        '<div class="pl-mmg-bar" style="height:'+(x.t/mx*100)+'%">'+partes.map(function(pt, q){ return { pt:pt, q:q }; }).reverse().map(function(o){ var v = Math.max(0, x.v[o.q]||0), gp = p ? g(x.v[o.q], p.v[o.q]) : null;
+          return '<div data-dica="'+plEsc(o.pt.n+' '+x.r+': '+vm(v)+(gp!=null ? ', '+plPct(gp)+' sobre '+p.r : '')+'.')+'" style="flex:'+v+'; background:'+o.pt.c+'"></div>'; }).join('')+'</div>' +
         '<div class="pl-mmg-ano">'+plEsc(x.r)+(x.est ? '*' : '')+'</div>' +
-        '<div class="pl-mmg-det"><span><i style="background:'+cA+'"></i>'+fM(x.a)+' '+(p ? cr(x.a, p.a) : '')+'</span><span><i style="background:'+cE+'"></i>'+fM(x.e)+' '+(p ? cr(x.e, p.e) : '')+'</span></div></div>';
+        (um ? '' : '<div class="pl-mmg-det">'+partes.map(function(pt, q){ return '<span><i style="background:'+pt.c+'"></i>'+fM(Math.max(0, x.v[q]||0))+' '+(p ? cr(x.v[q], p.v[q]) : '')+'</span>'; }).join('')+'</div>')+'</div>';
     }).join('') + '</div></div>';
 }
 // gráfico ampliado: cópia do gráfico numa camada sobre a tela; ✕, Esc ou clique fora voltam ao normal
@@ -7174,9 +7191,12 @@ function plMmgAmpliar(g){
   var ov = document.createElement('div'); ov.className = 'pl-mmg-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Gráfico ampliado');
   ov.innerHTML = '<div class="pl-mmg grande">'+g.innerHTML+'</div>';
   var bt = ov.querySelector('[data-pl-gx]'); if(bt){ bt.outerHTML = '<button type="button" class="pl-mmg-exp" data-pl-gxf="1" title="Voltar ao normal" aria-label="Fechar o gráfico ampliado">&#10005;</button>'; }
-  function fechar(){ ov.remove(); document.removeEventListener('keydown', tecla, true); }
+  function fechar(){ var pop = document.getElementById('plDicaPop'); if(pop && pop.parentNode===ov){ pop.hidden = true; (document.getElementById('plWrap')||document.body).appendChild(pop); } ov.remove(); document.removeEventListener('keydown', tecla, true); }
   function tecla(e){ if(e.key==='Escape'){ e.stopPropagation(); fechar(); } }
   ov.addEventListener('click', function(e){ if(e.target===ov || (e.target.closest && e.target.closest('[data-pl-gxf]'))) fechar(); });
+  // dicas também no gráfico ampliado: a caixa da dica vai para dentro da camada enquanto ela estiver aberta
+  ov.addEventListener('mouseover', function(e){ var d = e.target.closest && e.target.closest('[data-dica]'); plDicaMostrar(d || null); var pop = document.getElementById('plDicaPop'); if(pop && pop.parentNode!==ov) ov.appendChild(pop); });
+  ov.addEventListener('mouseleave', function(){ plDicaMostrar(null); });
   document.addEventListener('keydown', tecla, true);
   (document.fullscreenElement || document.body).appendChild(ov);
   var f = ov.querySelector('[data-pl-gxf]'); if(f) f.focus();
