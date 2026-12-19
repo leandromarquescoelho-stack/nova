@@ -2333,15 +2333,23 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-metas tr.sub td{color:var(--text); font-weight:800; border-top:1px solid var(--border-strong);}
 .pl-metas tr.tot td{color:var(--status-txt); font-weight:800; border-top:2px solid var(--border-strong);}
 .pl-metas td.cr{color:var(--good); font-weight:800;}
-.pl-mm{font-size:max(10.3px,1.95cqh);}
-.pl-mm th, .pl-mm td{padding:.55cqh .45cqw;}
-.pl-mm tr.band td{padding-top:1cqh; border-bottom:0; color:var(--text); font-size:max(11.3px,2.15cqh);}
-.pl-mm tr.band td span{color:var(--text-muted); font-weight:400; margin-left:.6cqw;}
-.pl-mm tr.band td em{font-style:normal; color:var(--good); font-weight:800; margin-left:.6cqw;}
-.pl-mm tr.val td{border-bottom:1px solid var(--border-strong);}
-.pl-mm tr.val td.abx{color:var(--warning, #d9a400);}
-.pl-mm tr.sub.band td{color:var(--status-txt);}
-.pl-mm tr.val td.ano{color:var(--text); font-weight:800;}
+.pl-mm td{vertical-align:middle;}
+.pl-mm .mm-bt, .pl-mm .mm-todas{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; display:inline-flex; align-items:center; gap:.7cqw; text-align:left; font-weight:inherit;}
+.pl-mm .mm-todas{font-size:max(10.8px,1.95cqh); text-transform:uppercase; letter-spacing:.08em; color:var(--text-muted); font-weight:800;}
+.pl-mm .mm-ic{display:inline-flex; align-items:center; justify-content:center; width:max(20px,3.4cqh); height:max(20px,3.4cqh); border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--status-txt); font-size:max(11px,2cqh); line-height:1; flex:none;}
+.pl-mm tr.mm-l:hover .mm-ic, .pl-mm tr.aberta .mm-ic, .pl-mm .mm-todas:hover .mm-ic{border-color:#F2C811; background:rgba(242,200,17,.14);}
+.pl-mm tr.mm-l{cursor:pointer;}
+.pl-mm tr.mm-l:hover td{background:rgba(242,200,17,.05);}
+.pl-mm .mm-cod{margin-left:.6cqw; color:var(--text-muted); font-size:.85em;}
+.pl-mm tr.sub td, .pl-mm tr.tot td{font-weight:800;}
+.pl-mm tr.mm-meses td{padding:.4cqh 0 1.2cqh; background:rgba(242,200,17,.04);}
+.pl-mm tr.mm-meses[hidden]{display:none;}
+.mm-grid{display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:.5cqw;}
+.mm-mes{display:flex; flex-direction:column; align-items:center; gap:.2cqh; padding:.7cqh .2cqw; border-radius:8px; background:var(--surface); border:1px solid var(--border);}
+.mm-mes span{font-size:max(9.7px,1.7cqh); text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); font-weight:800;}
+.mm-mes b{font-family:'JetBrains Mono',monospace; font-size:max(11px,2.2cqh); color:var(--text);}
+.mm-mes small{font-size:max(8.6px,1.45cqh); color:var(--text-muted); white-space:nowrap;}
+.mm-mes.abx b{color:var(--warning, #d9a400);}
 .pl-mmrod{display:flex; align-items:center; gap:1.4cqw;}
 .pl-mmrod .pl-rod{flex:1;}
 .pl-xls{font:inherit; font-size:max(11px,1.95cqh); font-weight:800; padding:.9cqh 1.2cqw; border-radius:9px; border:0; background:var(--pbi-grad); color:var(--pbi-ink); cursor:pointer; white-space:nowrap;}
@@ -6989,16 +6997,21 @@ function plSlide(sl, i, n, D){
   if(sl.tipo==='metasmes'){
     var MES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
     var fK = function(v){ return Math.round(v/1000).toLocaleString('pt-BR'); };
+    var fM = function(v){ return (v/1e6).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1}); };
     var soma = function(a){ return a.reduce(function(x,y){ return x+y; }, 0); };
     var tA = {n:'Total Atacado', tipo:'sub', m:MES.map(function(_,k){ return soma(sl.lojas.map(function(l){ return l.m[k]; })); }), r26:MES.map(function(_,k){ return soma(sl.lojas.map(function(l){ return l.r26[k]; })); })};
-    var tG = {n:'Total Atacado + E-commerce', tipo:'sub', m:tA.m.map(function(v,k){ return v+sl.ecom.m[k]; }), r26:tA.r26.map(function(v,k){ return v+sl.ecom.r26[k]; })};
-    var bloco = function(l){ var a = soma(l.m), b = soma(l.r26);
-      return '<tr class="band'+(l.tipo ? ' '+l.tipo : '')+'"><td colspan="14"><b>'+plEsc(l.n)+'</b>'+(l.cod && l.cod!=='ECOMMERCE' ? '<span>'+plEsc(l.cod)+'</span>' : '')+'<span>meta 2027: '+fmtCurto(a)+'</span><em>'+plPct((a/b-1)*100)+'</em></td></tr>' +
-        '<tr class="val"><td>Meta</td>'+l.m.map(function(v,k){ var r = l.r26[k], d = r ? (v/r-1)*100 : null;
-          return '<td class="num'+(d!=null && d<0 ? ' abx' : '')+'" title="'+MES[k]+'/2027: '+fmtCurto(v)+(r ? ' · '+MES[k]+'/2026'+(k===11 ? ' (estimado)' : '')+': '+fmtCurto(r)+' ('+plPct(d)+')' : '')+'">'+fK(v)+'</td>'; }).join('')+'<td class="num ano">'+fK(a)+'</td></tr>'; };
-    c = '<table class="pl-tab pl-mm"><thead><tr><th>R$ mil</th>'+MES.map(function(m){ return '<th class="num">'+m+'</th>'; }).join('')+'<th class="num">2027</th></tr></thead><tbody>' +
-      sl.lojas.map(bloco).join('') + bloco(tA) + bloco(sl.ecom) + bloco(tG) + '</tbody></table>' +
-      '<div class="pl-mmrod"><div class="pl-rod">'+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Objetivos em Excel</button></div>';
+    var tG = {n:'Total Atacado + E-commerce', tipo:'tot', m:tA.m.map(function(v,k){ return v+sl.ecom.m[k]; }), r26:tA.r26.map(function(v,k){ return v+sl.ecom.r26[k]; })};
+    var linhas = sl.lojas.concat([tA, sl.ecom, tG]), ab = PL.mmAb || (PL.mmAb = {});
+    var todas = linhas.every(function(_, r){ return ab[r]; });
+    var bloco = function(l, r){ var a = soma(l.m), b = soma(l.r26), on = !!ab[r];
+      var q = [0,1,2,3].map(function(t){ return soma(l.m.slice(t*3, t*3+3)); });
+      return '<tr class="mm-l'+(l.tipo ? ' '+l.tipo : '')+(on ? ' aberta' : '')+'" data-pl-ab="'+r+'"><td><button type="button" class="mm-bt" aria-expanded="'+on+'" title="'+(on ? 'Fechar' : 'Ver')+' as metas mês a mês"><span class="mm-ic" aria-hidden="true">'+(on ? '&#10005;' : '&#9776;')+'</span>'+plEsc(l.n)+'</button>'+(l.cod && l.cod!=='ECOMMERCE' ? '<span class="mm-cod">'+plEsc(l.cod)+'</span>' : '')+'</td>' +
+        '<td class="num">'+fM(b)+'</td><td class="num forte">'+fM(a)+'</td><td class="num cr">'+plPct((a/b-1)*100)+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('')+'</tr>' +
+        '<tr class="mm-meses"'+(on ? '' : ' hidden')+'><td colspan="8"><div class="mm-grid">'+l.m.map(function(v,k){ var rr = l.r26[k], d = rr ? (v/rr-1)*100 : null;
+          return '<div class="mm-mes'+(d!=null && d<0 ? ' abx' : '')+'"><span>'+MES[k]+'</span><b>'+fK(v)+'</b><small>'+(rr ? '2026: '+fK(rr)+(k===11 ? '*' : '')+' · '+plPct(d) : '')+'</small></div>'; }).join('')+'</div></td></tr>'; };
+    c = '<table class="pl-tab pl-metas pl-mm"><thead><tr><th><button type="button" class="mm-todas" data-pl-abtodas="1" title="'+(todas ? 'Fechar' : 'Abrir')+' todas as lojas"><span class="mm-ic" aria-hidden="true">&#9776;</span>'+(todas ? 'Fechar todas' : 'Abrir todas')+'</button></th><th class="num">Vendido 2026</th><th class="num">Meta 2027</th><th class="num">Cresc.</th><th class="num">1º tri</th><th class="num">2º tri</th><th class="num">3º tri</th><th class="num">4º tri</th></tr></thead><tbody>' +
+      linhas.map(bloco).join('') + '</tbody></table>' +
+      '<div class="pl-mmrod"><div class="pl-rod">R$ milhões; meses em R$ mil. Clique numa loja (&#9776;) para ver a meta de cada mês. '+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Objetivos em Excel</button></div>';
   }
   if(sl.tipo==='acomp'){
     c = '<div class="pl-acomp"><div><h4>Acompanhar todo mês</h4><ul>'+sl.indicadores.map(function(x, k){ return '<li>'+E(x,P+'indicadores.'+k)+'</li>'; }).join('')+'</ul></div>' +
@@ -7129,7 +7142,15 @@ function plLigar(){
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(plAjustar);
   stg.addEventListener('mouseover', function(e){ var d = e.target.closest && e.target.closest('[data-dica]'); plDicaMostrar(d && !PL.edit ? d : null); });
   stg.addEventListener('mouseleave', function(){ plDicaMostrar(null); });
-  stg.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-pl-xls]'); if(b){ e.stopPropagation(); plMetasExcel(+b.getAttribute('data-pl-xls')); } }, true);
+  stg.addEventListener('click', function(e){
+    if(!e.target.closest) return;
+    var b = e.target.closest('[data-pl-xls]'); if(b){ e.stopPropagation(); plMetasExcel(+b.getAttribute('data-pl-xls')); return; }
+    if(PL.edit && e.target.isContentEditable) return;
+    var ab = PL.mmAb || (PL.mmAb = {}), tg = e.target.closest('[data-pl-abtodas]'), ln = e.target.closest('[data-pl-ab]');
+    if(tg){ e.stopPropagation(); var tab = tg.closest('table'), rs = tab.querySelectorAll('[data-pl-ab]'), abrir = !Array.prototype.every.call(rs, function(x){ return ab[x.getAttribute('data-pl-ab')]; });
+      Array.prototype.forEach.call(rs, function(x){ ab[x.getAttribute('data-pl-ab')] = abrir; }); plColetar(); plMontar(); return; }
+    if(ln){ e.stopPropagation(); var k = ln.getAttribute('data-pl-ab'); ab[k] = !ab[k]; plColetar(); plMontar(); }
+  }, true);
   document.getElementById('plAnt').addEventListener('click', function(){ plIr(PL.idx-1); });
   document.getElementById('plProx').addEventListener('click', function(){ plIr(PL.idx+1); });
   document.getElementById('plDots').addEventListener('click', function(e){ var b = e.target.closest('button'); if(b) plIr(+b.getAttribute('data-i')); });
