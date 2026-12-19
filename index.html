@@ -6924,13 +6924,16 @@ function renderPlanejamento(){
   });
 }
 // números reais de 2026 (com os filtros aplicados): mix por canal e peso de cada trimestre nos meses fechados
+// o planejamento considera só Atacado e E-commerce: Oficina, Acessórios e outros canais ficam fora de todos os cálculos
+var PL_CANAIS = ['ATACADO','ECOMMERCE'];
 function plReal(canais){
+  canais = canais && canais.length ? canais : PL_CANAIS;
   var d = monthlyByCanal(), nAll = REAL.months.length, fech = [];
   for(var mi=0; mi<nAll; mi++){ var p = REAL.months[mi].split('-'); if(+p[0]===2026 && mi<nAll-1) fech.push({mi:mi, m:+p[1]}); }
   var porC = {}, tot = 0, porT = [0,0,0,0], mesesT = [0,0,0,0];
   fech.forEach(function(f){
-    Object.keys(d.byC).forEach(function(c){ var v = d.byC[c][f.mi]||0; porC[c] = (porC[c]||0) + v; tot += v; });
-    var t = Math.floor((f.m-1)/3); porT[t] += canais ? canais.reduce(function(a,c){ return a + ((d.byC[c]||[])[f.mi]||0); }, 0) : (d.tot[f.mi]||0); mesesT[t]++;
+    canais.forEach(function(c){ var v = (d.byC[c]||[])[f.mi]||0; porC[c] = (porC[c]||0) + v; tot += v; });
+    var t = Math.floor((f.m-1)/3); porT[t] += canais.reduce(function(a,c){ return a + ((d.byC[c]||[])[f.mi]||0); }, 0); mesesT[t]++;
   });
   return {porC:porC, tot:tot, n:fech.length, porT:porT, mesesT:mesesT, ultMes:fech.length ? REAL.monthLabels[fech[fech.length-1].mi] : ''};
 }
@@ -6966,7 +6969,7 @@ function plSlide(sl, i, n, D){
     }).join('')+'</div>'+(sl.rodape!=null ? '<div class="pl-rod">'+E(sl.rodape,P+'rodape')+'</div>' : '');
   }
   if(sl.tipo==='canais'){
-    var R0 = plReal(), temReal = R0.tot>0, mix = {}, somaMix = 0;
+    var R0 = plReal(sl.canais.map(function(x){ return x.canal; })), temReal = R0.tot>0, mix = {}, somaMix = 0;
     sl.canais.forEach(function(x){ var v = temReal ? (R0.porC[x.canal]||0) : (sl.mixIlustrativo[x.canal]||0); mix[x.canal] = v; somaMix += v; });
     function cons(k){ return somaMix ? sl.canais.reduce(function(a,x){ return a + mix[x.canal]/somaMix*x[k]; }, 0) : 0; }
     var cC = cons('cons'), cB = cons('base'), cD = cons('des'), anual = temReal ? 12/R0.n : 0;
