@@ -2373,8 +2373,6 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-mmg-ov{position:fixed; inset:0; z-index:9999; background:rgba(5,8,14,.84); display:flex; align-items:center; justify-content:center;}
 .pl-mmg.grande{width:min(92vw,1500px); height:min(86vh,880px); margin:0; container-type:size; display:flex; flex-direction:column; padding:3cqh 2.5cqw; background:var(--surface, #151b26); box-shadow:0 20px 60px rgba(0,0,0,.5);}
 .pl-mmg.grande .pl-mmg-tit{font-size:2.6cqh;}
-.pl-mmg.grande > .mm-grid{margin:0 0 2cqh; gap:1cqh .8cqw;}
-.pl-mmg.grande > .mm-grid .mm-mes{padding:1cqh .3cqw;}
 .pl-mmg.grande .pl-mmg-cols{flex:1; height:auto; min-height:0; gap:4cqw;}
 .pl-mmg.grande .pl-mmg-tot b{font-size:3.6cqh;} .pl-mmg.grande .pl-mmg-tot em{font-size:2.8cqh;}
 .pl-mmg.grande .pl-mmg-ano{font-size:3cqh;} .pl-mmg.grande .pl-mmg-det{font-size:2.2cqh; flex-direction:column; align-items:center; gap:.4cqh;}
@@ -7217,10 +7215,6 @@ function plMmgAmpliar(g){
   if(!g) return; plDicaMostrar(null);
   var ov = document.createElement('div'); ov.className = 'pl-mmg-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Gráfico ampliado');
   ov.innerHTML = '<div class="pl-mmg grande">'+g.innerHTML+'</div>';
-  // loja em destaque: o bloco dos 12 meses vai junto para a tela ampliada (só leitura)
-  var sld = g.closest('.pl-slide'), grd = sld && sld.querySelector('tr.mm-meses:not([hidden]) .mm-grid');
-  if(grd){ var cp = grd.cloneNode(true); Array.prototype.forEach.call(cp.querySelectorAll('[contenteditable]'), function(el){ el.removeAttribute('contenteditable'); el.classList.remove('pl-ed'); });
-    var tt = ov.querySelector('.pl-mmg-tit'); if(tt) tt.insertAdjacentElement('afterend', cp); }
   var bt = ov.querySelector('[data-pl-gx]'); if(bt){ bt.outerHTML = '<button type="button" class="pl-mmg-exp" data-pl-gxf="1" title="Voltar ao normal" aria-label="Fechar o gráfico ampliado">&#10005;</button>'; }
   function fechar(){ var pop = document.getElementById('plDicaPop'); if(pop && pop.parentNode===ov){ pop.hidden = true; (document.getElementById('plWrap')||document.body).appendChild(pop); } ov.remove(); document.removeEventListener('keydown', tecla, true); }
   function tecla(e){ if(e.key==='Escape'){ e.stopPropagation(); fechar(); } }
