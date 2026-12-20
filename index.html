@@ -2415,6 +2415,9 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-mm .mm-edpar{display:flex; gap:1.2cqw; justify-content:flex-end; align-items:baseline;}
 .pl-mm .mm-edpar > div{display:flex; flex-direction:row; align-items:baseline; gap:.4cqw;}   /* rótulo ao lado do campo: a linha fica da mesma altura que no modo de exibição */
 .pl-editando .pl-mm td.mm-par .pl-ed{padding:0 .2em; outline-offset:0;}
+/* campos com largura fixa: % e mínimo ficam alinhados em todas as lojas e no E-commerce */
+.pl-editando .pl-mm .mm-edpar > div:first-child .pl-ed{min-width:4.4em; text-align:right; box-sizing:border-box;}
+.pl-editando .pl-mm .mm-edpar > div:last-child .pl-ed{min-width:2.6em; text-align:right; box-sizing:border-box;}
 .pl-mm .mm-edpar .mm-plab{font-size:max(9px,1.4cqh); color:#F2C811; opacity:.85; white-space:nowrap;}
 .pl-mm .mm-plab{display:block; font-size:max(8px,1.2cqh); color:var(--text-muted); text-transform:uppercase; letter-spacing:.05em;}
 .mm-du i{font-style:normal; font-size:1.2em;}
