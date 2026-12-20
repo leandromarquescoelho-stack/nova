@@ -7181,7 +7181,9 @@ function plSlide(sl, i, n, D){
           if(!h) return plMmGrafico(sl, tA, EC, soma, fM);
           var cor = fi===nL+1 ? canalCor('ECOMMERCE') : canalCor('ATACADO'), nome = fi===nL ? 'Atacado (todas as lojas)' : l.n;
           return plMmGraf(nome+': vendas dos últimos 3 anos e meta 2027', [{r:String(sl.hist[0].ano), v:[h[0]]}, {r:String(sl.hist[1].ano), v:[h[1]]}, {r:'2026', v:[soma(l.r26)], est:1}, {r:'Meta 2027', v:[soma(l.m)], meta:1}], [{n:nome, c:cor}], fM, h0!=null && sl.hist0 ? {r:String(sl.hist0.ano), v:[h0]} : null); }
-        return Object.keys(ab).some(function(k){ return ab[k]; }) ? '' : plMmGrafico(sl, tA, EC, soma, fM); })() +
+        // gráfico com todos os menus fechados: loja aberta dentro do Atacado fechado não conta (fica escondida)
+        var algum = !!ab.g || [nL, nL+1, nL+2].some(function(k){ return ab[k]; });
+        return algum ? '' : plMmGrafico(sl, tA, EC, soma, fM); })() +
       '<div class="pl-mmrod"><div class="pl-mminfo-w"><button type="button" class="pl-mminfo-bt" data-pl-info="1" aria-label="Como ler esta página">&#9432; Como ler esta página</button><div class="pl-mminfo pl-rod">Tabela em R$ milhões. Clique em Atacado (&#9776;) para ver as lojas e numa loja para ver a meta total de cada mês, em R$. '+E(sl.nota,P+'nota')+'</div></div><span class="pl-mmrod-esp"></span><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Metas em Excel</button></div>';
   }
   if(sl.tipo==='acomp'){
@@ -7493,7 +7495,7 @@ function plLigar(){
       var tab = tg.closest('table'), rs = tab.querySelectorAll('[data-pl-ab]'), abrir = !Array.prototype.every.call(rs, function(x){ return ab[x.getAttribute('data-pl-ab')]; });
       Array.prototype.forEach.call(rs, function(x){ ab[x.getAttribute('data-pl-ab')] = abrir; }); plColetar(); plMontar(); return; }
     if(ln){ e.stopPropagation(); var k = ln.getAttribute('data-pl-ab');
-      if(k==='g'){ ab.g = !ab.g; }
+      if(k==='g'){ ab.g = !ab.g; if(!ab.g) Array.prototype.forEach.call(ln.closest('table').querySelectorAll('tr.mm-l.filho[data-pl-ab]'), function(r){ ab[r.getAttribute('data-pl-ab')] = false; }); }
       else if(ab[k]){ ab[k] = false; if(String(PL.mmFoco)===k) PL.mmFoco = null; }
       else { var g = ab.g; Object.keys(ab).forEach(function(x){ ab[x] = false; }); ab.g = g; ab[k] = true; PL.mmFoco = k; }
       plColetar(); plMontar(); }
