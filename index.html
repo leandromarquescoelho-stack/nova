@@ -2498,10 +2498,10 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-apres{margin-left:12px; font:inherit; font-size:13px; font-weight:800; padding:9px 16px; border-radius:10px; border:0; background:var(--pbi-grad); color:var(--pbi-ink); cursor:pointer; box-shadow:var(--pbi-glow);}
 .pl-wrap:fullscreen{border-radius:0; padding:18px; justify-content:center; background:var(--bg);}
 .pl-wrap:fullscreen .pl-stage{max-height:calc(100vh - 80px); width:min(100%, calc((100vh - 80px)*16/9));}
-/* modo apresentação + Editar: a barra com Salvar/Cancelar vai para dentro da tela cheia, no topo */
-.pl-wrap:fullscreen > .pl-edbar{margin:0 auto 10px; padding:6px 10px; width:min(100%, calc((100vh - 136px)*16/9)); box-sizing:border-box; justify-content:flex-end;}
-.pl-wrap:fullscreen > .pl-edbar .pl-edtxt{margin-right:auto; font-size:12px;}
-.pl-wrap.pl-editando:fullscreen .pl-stage{max-height:calc(100vh - 136px); width:min(100%, calc((100vh - 136px)*16/9));}
+/* barra do modo edição no rodapé, ao lado de Apresentar: o slide mantém o tamanho (também em tela cheia) */
+.pl-ctrl > .pl-edbar{margin:0 0 0 6px; padding:4px 8px; gap:6px; flex-wrap:nowrap;}
+.pl-ctrl > .pl-edbar .pl-edtxt{margin-right:4px; font-size:12px; color:#F2C811; white-space:nowrap; cursor:help;}
+.pl-ctrl > .pl-edbar button{padding:5px 9px; font-size:12px; white-space:nowrap;}
 @media (max-width:900px){
   .pl-stage{aspect-ratio:auto; height:auto; max-height:none; min-height:70vh; container-type:inline-size;}
   .pl-slide{position:relative; display:none; padding:18px; gap:14px;}
@@ -4156,16 +4156,6 @@ body.cx-on{overflow:hidden;}
       <!-- ============ PLANEJAMENTO ============ -->
       <section class="view-panel" data-view-panel="planejamento" style="display:none;">
         <div class="pl-guias" id="plGuias" role="tablist"><button type="button" class="on" data-ano="2027v2" role="tab" aria-selected="true">2027</button></div>
-        <div class="pl-edbar" id="plEdBar" hidden>
-          <span class="pl-edtxt">Modo edição: clique num texto ou número do slide para alterar.</span>
-          <button type="button" data-op="esq" title="Mover este slide para a esquerda">&#9664; Mover</button>
-          <button type="button" data-op="dir" title="Mover este slide para a direita">Mover &#9654;</button>
-          <button type="button" data-op="dup" title="Duplicar este slide">Duplicar</button>
-          <button type="button" data-op="del" title="Excluir este slide">Excluir slide</button>
-          <span class="pl-edsep"></span>
-          <button type="button" data-op="cancelar">Cancelar</button>
-          <button type="button" data-op="salvar" class="pl-edsalvar">Salvar</button>
-        </div>
         <div class="pl-wrap" id="plWrap">
           <div class="pl-stage" id="plStage"><div class="pl-msg status-txt">Carregando a apresentação…</div></div>
           <div class="pl-ctrl">
@@ -4175,6 +4165,16 @@ body.cx-on{overflow:hidden;}
             <button type="button" class="pl-nav" id="plProx" aria-label="Próximo slide">&#8250;</button>
             <button type="button" class="pl-editar" id="plEditar" hidden title="Editar textos e números desta apresentação">&#9998; Editar</button>
             <button type="button" class="pl-apres" id="plApres" title="Apresentar em tela cheia (setas do teclado para navegar, Esc para sair)">&#9654; Apresentar</button>
+            <div class="pl-edbar" id="plEdBar" hidden>
+              <span class="pl-edtxt" title="Clique num texto ou número do slide para alterar.">&#9998; Editando</span>
+              <button type="button" data-op="esq" title="Mover este slide para a esquerda" aria-label="Mover este slide para a esquerda">&#9664;</button>
+              <button type="button" data-op="dir" title="Mover este slide para a direita" aria-label="Mover este slide para a direita">&#9654;</button>
+              <button type="button" data-op="dup" title="Duplicar este slide">Duplicar</button>
+              <button type="button" data-op="del" title="Excluir este slide">Excluir</button>
+              <span class="pl-edsep"></span>
+              <button type="button" data-op="cancelar">Cancelar</button>
+              <button type="button" data-op="salvar" class="pl-edsalvar">Salvar</button>
+            </div>
           </div>
         </div>
       </section>
@@ -7445,13 +7445,6 @@ function plLigar(){
     if(document.fullscreenElement){ document.exitFullscreen(); return; }
     if(w.requestFullscreen) w.requestFullscreen().catch(function(){});
   });
-  // em tela cheia só o plWrap aparece: a barra de edição entra nele e volta ao lugar ao sair
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(ev){ document.addEventListener(ev, function(){
-    var w = document.getElementById('plWrap'), b = document.getElementById('plEdBar'); if(!w || !b) return;
-    if((document.fullscreenElement || document.webkitFullscreenElement)===w){ if(b.parentNode!==w) w.insertBefore(b, w.firstChild); }
-    else if(b.parentNode===w) w.parentNode.insertBefore(b, w);
-    setTimeout(plAjustar, 60);
-  }); });
   document.getElementById('plEditar').addEventListener('click', function(){ if(PL.dados[PL.ano]) plModoEdicao(true); });
   document.getElementById('plEdBar').addEventListener('click', function(e){ var b = e.target.closest('button[data-op]'); if(b && !b.disabled) plOperar(b.getAttribute('data-op')); });
   // número alterado: refaz os cálculos do slide (consolidado, metas, ponderação) ao sair do campo
