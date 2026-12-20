@@ -2373,7 +2373,17 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-mmg-ov{position:fixed; inset:0; z-index:9999; background:rgba(5,8,14,.84); display:flex; align-items:center; justify-content:center;}
 .pl-mmg.grande{width:min(92vw,1500px); height:min(86vh,880px); margin:0; container-type:size; display:flex; flex-direction:column; padding:3cqh 2.5cqw; background:var(--surface, #151b26); box-shadow:0 20px 60px rgba(0,0,0,.5);}
 .pl-mmg.grande .pl-mmg-tit{font-size:2.6cqh;}
-.pl-mmg.grande .pl-mmg-cols{flex:1; height:auto; min-height:0; gap:4cqw;}
+.pl-mmg.grande .pl-mmg-cols{flex:1; height:auto; min-height:0; gap:4cqw; padding-top:2cqh;}
+.pl-mmg.grande .pl-mmg-c{height:74%;}   /* folga acima das colunas para o total e o % */
+.pl-mm tr.mm-meses > td{position:relative;}
+.pl-mm tr.mm-meses > td{padding-right:2.6cqw;}
+.pl-mm .mm-mx{position:absolute; top:.4cqh; right:.1cqw; z-index:2; font-size:max(10px,1.6cqh); margin:0;}
+.pl-mmx .mm-grid{flex:1; min-height:0; grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:1fr; gap:1.6cqh 1.2cqw;}
+.pl-mmx .mm-mes{justify-content:center; gap:1cqh; padding:1.5cqh .6cqw; border-radius:12px;}
+.pl-mmx .mm-mes span{font-size:2.3cqh;}
+.pl-mmx .mm-mes b{font-size:4.4cqh;}
+.pl-mmx .mm-mes small, .pl-mmx .mm-mes .mm-ajn{font-size:2cqh;}
+.pl-mmx .mm-mes .mm-du{font-size:1.9cqh;}
 .pl-mmg.grande .pl-mmg-tot b{font-size:3.6cqh;} .pl-mmg.grande .pl-mmg-tot em{font-size:2.8cqh;}
 .pl-mmg.grande .pl-mmg-ano{font-size:3cqh;} .pl-mmg.grande .pl-mmg-det{font-size:2.2cqh; flex-direction:column; align-items:center; gap:.4cqh;}
 .mm-mes[data-dica]{cursor:help;}
@@ -7100,7 +7110,7 @@ function plSlide(sl, i, n, D){
       var q = [0,1,2,3].map(function(t){ return soma(l.m.slice(t*3, t*3+3)); });
       var nums = o.semNum ? '<td colspan="7" class="mm-dica">Meta total de cada mês, somando todas as lojas</td>' : '<td class="num">'+fM(b)+duV(soma(du6))+'</td><td class="num forte">'+fM(a)+duM(soma(du7), soma(du6))+'</td><td class="num cr'+(o.pPath ? ' mm-par' : '')+'">'+cr+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('');
       return '<tr class="mm-l'+(o.filho ? ' filho' : (l.tipo ? ' '+l.tipo : ''))+(on ? ' aberta' : '')+'" data-pl-ab="'+r+'"'+esc+'><td><button type="button" class="mm-bt" aria-expanded="'+on+'" title="'+(on ? 'Fechar' : 'Ver')+' as metas mês a mês"><span class="mm-ic" aria-hidden="true">'+(on ? '&#10005;' : '&#9776;')+'</span>'+plEsc(o.nome || l.n)+'</button>'+(l.cod && l.cod!=='ECOMMERCE' ? '<span class="mm-cod">'+plEsc(l.cod)+'</span>' : '')+'</td>' + nums + '</tr>' +
-        '<tr class="mm-meses'+(o.filho ? ' filho' : '')+'"'+(on && !o.oculta ? '' : ' hidden')+'><td colspan="8"><div class="mm-grid">'+l.m.map(function(v,k){ var rr = l.r26[k], d = rr ? (v/rr-1)*100 : null;
+        '<tr class="mm-meses'+(o.filho ? ' filho' : '')+'"'+(on && !o.oculta ? '' : ' hidden')+'><td colspan="8"><button type="button" class="pl-mmg-exp mm-mx" data-pl-mx="1" title="Ampliar os meses" aria-label="Ampliar os meses">&#10530;</button><div class="mm-grid">'+l.m.map(function(v,k){ var rr = l.r26[k], d = rr ? (v/rr-1)*100 : null;
           var dd = du7[k] ? v/du7[k] : 0, dd6 = rr && du6[k] ? rr/du6[k] : 0, ud = corr ? 'dia corrido' : 'dia útil', uds = corr ? 'dias corridos' : 'dias úteis';
           var dica = 'Meta por '+ud+' em '+MES[k]+'/27: R$ '+fR(dd)+' (R$ '+fR(v)+' ÷ '+fD(du7[k])+' '+uds+').'+(dd6 ? ' Em '+MES[k]+'/26 vendemos R$ '+fR(dd6)+' por '+ud+' ('+fD(du6[k])+' '+uds+'), '+plPct((dd/dd6-1)*100)+'.' : '');
           var aj = l.mCalc && l.aj && +l.aj[k]>0, vc = aj ? l.mCalc[k] : v;
@@ -7211,10 +7221,10 @@ function plMmGraf(tit, cols, partes, fM, ref){
     }).join('') + '</div></div>';
 }
 // gráfico ampliado: cópia do gráfico numa camada sobre a tela; ✕, Esc ou clique fora voltam ao normal
-function plMmgAmpliar(g){
-  if(!g) return; plDicaMostrar(null);
-  var ov = document.createElement('div'); ov.className = 'pl-mmg-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Gráfico ampliado');
-  ov.innerHTML = '<div class="pl-mmg grande">'+g.innerHTML+'</div>';
+function plMmgAmpliar(g, html){
+  if(!g && !html) return; plDicaMostrar(null);
+  var ov = document.createElement('div'); ov.className = 'pl-mmg-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', html ? 'Meses ampliados' : 'Gráfico ampliado');
+  ov.innerHTML = html || '<div class="pl-mmg grande">'+g.innerHTML+'</div>';
   var bt = ov.querySelector('[data-pl-gx]'); if(bt){ bt.outerHTML = '<button type="button" class="pl-mmg-exp" data-pl-gxf="1" title="Voltar ao normal" aria-label="Fechar o gráfico ampliado">&#10005;</button>'; }
   function fechar(){ var pop = document.getElementById('plDicaPop'); if(pop && pop.parentNode===ov){ pop.hidden = true; (document.getElementById('plWrap')||document.body).appendChild(pop); } ov.remove(); document.removeEventListener('keydown', tecla, true); }
   function tecla(e){ if(e.key==='Escape'){ e.stopPropagation(); fechar(); } }
@@ -7378,6 +7388,11 @@ function plLigar(){
     if(PL.edit && e.target.isContentEditable) return;
     var ab = PL.mmAb || (PL.mmAb = {}), tg = e.target.closest('[data-pl-abtodas]'), ln = e.target.closest('[data-pl-ab]');
     var gx = e.target.closest('[data-pl-gx]'); if(gx){ e.stopPropagation(); plMmgAmpliar(gx.closest('.pl-mmg')); return; }
+    // ⤢ do bloco dos meses: amplia só os 12 meses da linha (cópia só de leitura)
+    var mx = e.target.closest('[data-pl-mx]'); if(mx){ e.stopPropagation(); var tr = mx.closest('tr'), lh = tr.previousElementSibling, grd = tr.querySelector('.mm-grid').cloneNode(true);
+      Array.prototype.forEach.call(grd.querySelectorAll('[contenteditable], .pl-ed'), function(el){ el.removeAttribute('contenteditable'); el.classList.remove('pl-ed'); });
+      var nm = lh ? (lh.querySelector('.mm-bt').textContent || '').replace(/^[\s\u2630\u2715]+/, '').trim() : '';
+      plMmgAmpliar(null, '<div class="pl-mmg grande pl-mmx"><div class="pl-mmg-tit">'+plEsc(nm)+': metas mês a mês 2027 <span class="pl-mmg-leg"><button type="button" class="pl-mmg-exp" data-pl-gxf="1" title="Voltar ao normal" aria-label="Fechar os meses ampliados">&#10005;</button></span></div>'+grd.outerHTML+'</div>'); return; }
     if(tg){ e.stopPropagation();
       if(PL.mmFoco!=null){ ab[PL.mmFoco] = false; PL.mmFoco = null; plColetar(); plMontar(); return; }
       var tab = tg.closest('table'), rs = tab.querySelectorAll('[data-pl-ab]'), abrir = !Array.prototype.every.call(rs, function(x){ return ab[x.getAttribute('data-pl-ab')]; });
