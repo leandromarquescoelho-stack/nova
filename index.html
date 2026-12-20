@@ -2387,6 +2387,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-mmx .mm-mes small, .pl-mmx .mm-mes .mm-ajn{font-size:2cqh;}
 .pl-mmx .mm-mes .mm-du{font-size:1.9cqh;}
 .pl-mm tr.mm-grp > td:first-child{position:relative;}
+.pl-trilho .bs.pl-sug{opacity:.45; width:2px;}
 .pl-mm .mm-edhint{position:absolute; right:.4em; top:50%; transform:translateY(-50%); white-space:nowrap; font-size:max(8.5px,1.3cqh); font-weight:600; color:#F2C811;}
 .pl-mm .mm-crv{display:inline-block; width:6.2em; text-align:left; margin-left:.45em; font-size:max(8.5px,1.35cqh); font-weight:500; color:var(--text-muted); opacity:.85; cursor:help;}
 /* Vendido/Meta: os dias ao lado do valor têm largura fixa, para os valores ficarem alinhados na vertical */
@@ -7053,20 +7054,41 @@ function plSlide(sl, i, n, D){
     if(MMc && baseT) cB = (metaT/baseT-1)*100;
     var maxV = Math.max.apply(null, sl.canais.map(function(x){ return Math.max(pv(x,'des'), pv(x,'base'), pv(x,'cons')); })) * 1.12;
     var NP = function(x, k, q){ return CM ? '<span class="pl-auto" title="Calculado pelos percentuais da página de metas por loja">'+plPct(pv(x,k))+'</span>' : N(x[k], q+k, plPct(x[k])); };
-    c = '<div class="pl-canais"><table class="pl-tab"><thead><tr><th>Canal</th><th class="num">'+DH('Peso '+(temReal?'real 2026':'2026'), 'Quanto cada canal representa das vendas de Atacado + E-commerce em 2026. Como o Atacado pesa quase tudo, é ele que define o resultado total.')+'</th><th class="num">'+DH('Conserv.', 'Conservador: o mínimo aceitável, se a economia piorar.')+'</th><th class="num">'+DH('Base', 'A meta que vamos perseguir: o cenário mais provável.')+'</th><th class="num">'+DH('Desafio', 'O que dá para alcançar se tudo der certo, por exemplo se os juros caírem antes do esperado.')+'</th>'+(temReal?'<th class="num">'+DH('Meta 2027 (base)', 'Quanto precisamos vender em 2027, em reais. É a soma das metas por loja (Atacado) e da meta do E-commerce, as mesmas da página de metas por loja.')+'</th>':'')+'</tr></thead><tbody>' +
-      sl.canais.map(function(x, k){
-        var q = P+'canais.'+k+'.';
-        return '<tr title="'+plEsc(x.racional)+'"><td><span class="pl-dot" style="background:'+canalCor(x.canal)+'"></span>'+E(x.nome,q+'nome')+'</td><td class="num">'+(somaMix ? (mix[x.canal]/somaMix*100).toFixed(0)+'%' : '—')+'</td><td class="num">'+NP(x,'cons',q)+'</td><td class="num forte">'+NP(x,'base',q)+'</td><td class="num">'+NP(x,'des',q)+'</td>'+(temReal?'<td class="num">'+fmtCurto(metaC[x.canal])+'</td>':'')+'</tr>';
-      }).join('') +
-      '<tr class="tot"><td>Consolidado</td><td class="num">100%</td><td class="num">'+plPct(cC)+'</td><td class="num forte">'+plPct(cB)+'</td><td class="num">'+plPct(cD)+'</td>'+(temReal?'<td class="num">'+fmtCurto(metaT)+'</td>':'')+'</tr></tbody></table>' +
-      '<div class="pl-barras"><div class="tit">Meta base por canal · traço = faixa conservador a desafio</div>' +
-      sl.canais.map(function(x){
-        var cc = canalCor(x.canal), l = pv(x,'cons')/maxV*100, r = pv(x,'des')/maxV*100, b = pv(x,'base')/maxV*100;
-        return '<div class="pl-bl"><span><span class="pl-dot" style="background:'+cc+'"></span>'+plEsc(x.nome)+'</span><div class="pl-trilho"><div class="fx" style="left:'+l+'%; width:'+(r-l)+'%; background:'+cc+'"></div><div class="bs" style="left:'+b+'%; background:'+cc+'"></div><span class="rt" style="left:'+b+'%; color:'+cc+'">'+plPct(pv(x,'base'),1).replace(',0','')+'</span></div></div>';
-      }).join('') + '<div class="pl-eixo"><span>0%</span><span>'+Math.round(maxV/2)+'%</span><span>'+Math.round(maxV)+'%</span></div></div></div>';
+    if(MMc && temReal){
+      // 1 = sugestão original (parâmetros padrão, sem base ajustada, mínimos ou meses editados); 2 = metas ajustadas (as da página de metas por loja)
+      var SG = sl.sugestao || {ata:6, eco:13}, sgL = function(l, p){ return smA(plMmCalc({m:l.m, r26:l.r26, p:p}).m); }, sugC = {};
+      sl.canais.forEach(function(x){ sugC[x.canal] = x.canal==='ECOMMERCE' ? sgL(MMc.ecom, SG.eco) : smA(MMc.lojas.filter(function(l){ return (l.canal||'ATACADO')===x.canal; }).map(function(l){ return sgL(l, SG.ata); })); });
+      var sugT = smA(sl.canais.map(function(x){ return sugC[x.canal]; })), gP = function(v, b0){ return b0 ? (v/b0-1)*100 : 0; };
+      var sP = function(x){ return gP(sugC[x.canal], base26C[x.canal]); }, aP = function(x){ return gP(metaC[x.canal], base26C[x.canal]); };
+      var mxV = Math.max.apply(null, sl.canais.map(function(x){ return Math.max(sP(x), aP(x)); })) * 1.3 || 1;
+      var DA = function(v, txt){ return '<span class="pl-dica" data-dica="'+plEsc(txt)+'">'+v+'</span>'; };
+      c = '<div class="pl-canais"><table class="pl-tab"><thead><tr><th>Canal</th><th class="num">'+DH('Peso real 2026', 'Quanto cada canal representa das vendas de Atacado + E-commerce em 2026. Como o Atacado pesa quase tudo, é ele que define o resultado total.')+'</th><th class="num">'+DH('1 · Sugestão', 'Sugestão original, sem ajustes: Atacado +'+SG.ata+'% em cada loja e E-commerce +'+SG.eco+'%, sobre o vendido em 2026, sem base ajustada, mínimos por mês ou meses alterados à mão.')+'</th><th class="num">'+DH('2 · Ajustada', 'Meta com os seus ajustes: percentual de cada loja, base ajustada (mudança do Belém), mínimo por mês e meses alterados à mão. É a mesma da página de metas por loja.')+'</th><th class="num">'+DH('Meta 2027 (ajustada)', 'Quanto precisamos vender em 2027, em reais, com os ajustes. É a soma das metas por loja (Atacado) e da meta do E-commerce.')+'</th></tr></thead><tbody>' +
+        sl.canais.map(function(x, k){ var q = P+'canais.'+k+'.', d = metaC[x.canal]-sugC[x.canal];
+          return '<tr title="'+plEsc(x.racional)+'"><td><span class="pl-dot" style="background:'+canalCor(x.canal)+'"></span>'+E(x.nome,q+'nome')+'</td><td class="num">'+(somaMix ? (mix[x.canal]/somaMix*100).toFixed(0)+'%' : '—')+'</td><td class="num">'+DA(plPct(sP(x)), 'Sugestão: '+fmtCurto(sugC[x.canal])+' em 2027.')+'</td><td class="num forte">'+DA(plPct(aP(x)), 'Ajustada: '+fmtCurto(metaC[x.canal])+', '+(d>=0 ? '+' : '−')+fmtCurto(Math.abs(d))+' em relação à sugestão.')+'</td><td class="num">'+fmtCurto(metaC[x.canal])+'</td></tr>';
+        }).join('') +
+        '<tr class="tot"><td>Consolidado</td><td class="num">100%</td><td class="num">'+DA(plPct(gP(sugT, baseT)), 'Sugestão: '+fmtCurto(sugT)+' em 2027.')+'</td><td class="num forte">'+plPct(cB)+'</td><td class="num">'+fmtCurto(metaT)+'</td></tr></tbody></table>' +
+        '<div class="pl-barras"><div class="tit">Meta por canal · traço = da sugestão (1) à ajustada (2)</div>' +
+        sl.canais.map(function(x){
+          var cc = canalCor(x.canal), s1 = Math.max(0, sP(x))/mxV*100, a2 = Math.max(0, aP(x))/mxV*100, l = Math.min(s1, a2), r = Math.max(s1, a2);
+          return '<div class="pl-bl"><span><span class="pl-dot" style="background:'+cc+'"></span>'+plEsc(x.nome)+'</span><div class="pl-trilho"><div class="fx" style="left:'+l+'%; width:'+(r-l)+'%; background:'+cc+'"></div><div class="bs pl-sug" style="left:'+s1+'%; background:'+cc+'" title="1 · Sugestão: '+plPct(sP(x))+'"></div><div class="bs" style="left:'+a2+'%; background:'+cc+'" title="2 · Ajustada: '+plPct(aP(x))+'"></div><span class="rt" style="left:'+a2+'%; color:'+cc+'">'+plPct(aP(x),1).replace(',0','')+'</span></div></div>';
+        }).join('') + '<div class="pl-eixo"><span>0%</span><span>'+Math.round(mxV/2)+'%</span><span>'+Math.round(mxV)+'%</span></div></div></div>';
+      c += '<div class="pl-insight"><b>Com o peso real de cada canal em 2026</b> (jan a '+plEsc(R0.ultMes.toLowerCase())+', filtros aplicados): a sugestão original dava <b>'+plPct(gP(sugT, baseT))+'</b> ('+fmtCurto(sugT)+'); com os ajustes, a meta consolidada fica em <b>'+plPct(cB)+'</b>. Vendido em 2026 (dezembro estimado): '+fmtCurto(baseT)+' → meta 2027: <b>'+fmtCurto(metaT)+'</b>, igual à soma das metas por loja. ' + E(sl.decomposicao,P+'decomposicao') + '</div>';
+    } else {
+      c = '<div class="pl-canais"><table class="pl-tab"><thead><tr><th>Canal</th><th class="num">'+DH('Peso '+(temReal?'real 2026':'2026'), 'Quanto cada canal representa das vendas de Atacado + E-commerce em 2026. Como o Atacado pesa quase tudo, é ele que define o resultado total.')+'</th><th class="num">'+DH('Conserv.', 'Conservador: o mínimo aceitável, se a economia piorar.')+'</th><th class="num">'+DH('Base', 'A meta que vamos perseguir: o cenário mais provável.')+'</th><th class="num">'+DH('Desafio', 'O que dá para alcançar se tudo der certo, por exemplo se os juros caírem antes do esperado.')+'</th>'+(temReal?'<th class="num">'+DH('Meta 2027 (base)', 'Quanto precisamos vender em 2027, em reais. É a soma das metas por loja (Atacado) e da meta do E-commerce, as mesmas da página de metas por loja.')+'</th>':'')+'</tr></thead><tbody>' +
+        sl.canais.map(function(x, k){
+          var q = P+'canais.'+k+'.';
+          return '<tr title="'+plEsc(x.racional)+'"><td><span class="pl-dot" style="background:'+canalCor(x.canal)+'"></span>'+E(x.nome,q+'nome')+'</td><td class="num">'+(somaMix ? (mix[x.canal]/somaMix*100).toFixed(0)+'%' : '—')+'</td><td class="num">'+NP(x,'cons',q)+'</td><td class="num forte">'+NP(x,'base',q)+'</td><td class="num">'+NP(x,'des',q)+'</td>'+(temReal?'<td class="num">'+fmtCurto(metaC[x.canal])+'</td>':'')+'</tr>';
+        }).join('') +
+        '<tr class="tot"><td>Consolidado</td><td class="num">100%</td><td class="num">'+plPct(cC)+'</td><td class="num forte">'+plPct(cB)+'</td><td class="num">'+plPct(cD)+'</td>'+(temReal?'<td class="num">'+fmtCurto(metaT)+'</td>':'')+'</tr></tbody></table>' +
+        '<div class="pl-barras"><div class="tit">Meta base por canal · traço = faixa conservador a desafio</div>' +
+        sl.canais.map(function(x){
+          var cc = canalCor(x.canal), l = pv(x,'cons')/maxV*100, r = pv(x,'des')/maxV*100, b = pv(x,'base')/maxV*100;
+          return '<div class="pl-bl"><span><span class="pl-dot" style="background:'+cc+'"></span>'+plEsc(x.nome)+'</span><div class="pl-trilho"><div class="fx" style="left:'+l+'%; width:'+(r-l)+'%; background:'+cc+'"></div><div class="bs" style="left:'+b+'%; background:'+cc+'"></div><span class="rt" style="left:'+b+'%; color:'+cc+'">'+plPct(pv(x,'base'),1).replace(',0','')+'</span></div></div>';
+        }).join('') + '<div class="pl-eixo"><span>0%</span><span>'+Math.round(maxV/2)+'%</span><span>'+Math.round(maxV)+'%</span></div></div></div>';
     c += '<div class="pl-insight">' + (temReal
       ? '<b>Com o peso real de cada canal em 2026</b> (jan a '+plEsc(R0.ultMes.toLowerCase())+', filtros aplicados), a meta consolidada fica em <b>'+plPct(cB)+'</b>. '+(MMc ? 'Vendido em 2026 (dezembro estimado): ' : 'Base 2026 anualizada: ')+fmtCurto(baseT)+' → meta 2027: <b>'+fmtCurto(metaT)+'</b>'+(MMc ? ', igual à soma das metas por loja' : '')+'. '
       : '') + E(sl.decomposicao,P+'decomposicao') + '</div>';
+    }
   }
   if(sl.tipo==='trimestres'){
     // com a página de metas por loja, o crescimento de cada trimestre sai dos parâmetros dela (soma das lojas + E-commerce)
