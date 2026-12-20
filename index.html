@@ -2289,6 +2289,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-edbar .pl-edsalvar{background:var(--pbi-grad); color:var(--pbi-ink); border-color:transparent;}
 .pl-editar[hidden]{display:none;}
 .pl-editando .pl-ed{outline:1px dashed rgba(242,200,17,.55); outline-offset:2px; border-radius:3px; cursor:text; min-width:12px; display:inline-block;}
+.pl-editando .pl-rod .pl-ed, .pl-editando .pl-insight .pl-ed{display:inline;}   /* texto corrido editável não quebra linha: o slide mantém o tamanho */
 .pl-editando .pl-ed:hover{background:rgba(242,200,17,.08);}
 .pl-editando .pl-ed:focus{outline:2px solid #F2C811; background:rgba(242,200,17,.12);}
 .pl-guias button{font:inherit; font-size:14px; font-weight:800; padding:9px 22px; border-radius:10px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); cursor:pointer;}
@@ -2384,6 +2385,8 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-mmx .mm-mes b{font-size:4.4cqh;}
 .pl-mmx .mm-mes small, .pl-mmx .mm-mes .mm-ajn{font-size:2cqh;}
 .pl-mmx .mm-mes .mm-du{font-size:1.9cqh;}
+.pl-mm tr.mm-grp > td:first-child{position:relative;}
+.pl-mm .mm-edhint{position:absolute; right:.4em; top:50%; transform:translateY(-50%); white-space:nowrap; font-size:max(8.5px,1.3cqh); font-weight:600; color:#F2C811;}
 .pl-mm .mm-crv{display:inline-block; width:6.2em; text-align:left; margin-left:.45em; font-size:max(8.5px,1.35cqh); font-weight:500; color:var(--text-muted); opacity:.85; cursor:help;}
 /* Vendido/Meta: os dias ao lado do valor têm largura fixa, para os valores ficarem alinhados na vertical */
 .pl-mm td.num > .mm-du:not(.mm-base){width:7.2em; text-align:left;}
@@ -7126,9 +7129,9 @@ function plSlide(sl, i, n, D){
           var vTx = o.pPath && PL.edit ? N(v, o.pPath.replace(/\.p$/, '.aj.'+k), fR(v)).replace('data-num="1"', 'data-num="1" data-mult="1000000" data-ori="'+fR(v)+'"') : fR(v);
           return '<div class="mm-mes'+(d!=null && d<0 ? ' abx' : '')+(aj ? ' aj' : '')+'" data-dica="'+plEsc(dica)+'"><span>'+MES[k]+'/27 · total do mês</span><b>'+vTx+duM(du7[k], du6[k])+'</b>'+(aj ? '<em class="mm-ajn">ajustado · calc. '+fR(vc)+'</em>' : '')+'<small>'+(rr ? '2026: '+fR(rr)+(k===11 ? '*' : '')+duV(du6[k])+' · '+plPct(d) : '')+'</small></div>'; }).join('')+'</div></td></tr>'; };
     c = '<table class="pl-tab pl-metas pl-mm"><thead><tr><th><button type="button" class="mm-todas" data-pl-abtodas="1" title="'+(foco ? 'Voltar a todas as linhas' : (todas ? 'Fechar' : 'Abrir')+' todas as lojas')+'"><span class="mm-ic" aria-hidden="true">'+(foco ? '&#8592;' : '&#9776;')+'</span>'+(foco ? 'Ver todas' : (todas ? 'Fechar todas' : 'Abrir todas'))+'</button></th><th class="num">'+DH('Vendido 2026', 'Quanto a loja vendeu em 2026, em milhões de reais. Dezembro ainda está em andamento e foi estimado.')+'</th><th class="num">'+DH('Meta 2027', 'Quanto a loja precisa vender em 2027, em milhões de reais.')+'</th><th class="num">'+DH('Cresc.', 'Quanto a meta de 2027 é maior que o vendido em 2026, em porcentagem (crescimento real). Em amarelo, o motivo quando a loja tem uma regra específica. No modo Editar aparece o parâmetro de cada loja e do E-commerce: digite outro percentual e a meta da loja, os meses e os totais são recalculados.')+'</th><th class="num">'+DH('1º tri', 'Meta de janeiro a março, em milhões de reais.')+'</th><th class="num">'+DH('2º tri', 'Meta de abril a junho, em milhões de reais.')+'</th><th class="num">'+DH('3º tri', 'Meta de julho a setembro, em milhões de reais.')+'</th><th class="num">'+DH('4º tri', 'Meta de outubro a dezembro, em milhões de reais.')+'</th></tr></thead><tbody>' +
-      (function(){ var g = !!ab.g || (PL.edit && !foco), a = soma(tA.m), b = soma(tA.r26), q = [0,1,2,3].map(function(t){ return soma(tA.m.slice(t*3, t*3+3)); });
+      (function(){ var g = !!ab.g, a = soma(tA.m), b = soma(tA.r26), q = [0,1,2,3].map(function(t){ return soma(tA.m.slice(t*3, t*3+3)); });
         corr = false; du6 = plDiasUteis(2026, 'GERAL'); du7 = plDiasUteis(2027, 'GERAL'); cidN = PL_FERMUN.GERAL.nome;
-        return '<tr class="mm-l mm-grp sub'+(g ? ' aberta' : '')+'" data-pl-ab="g"'+(foco ? ' hidden' : '')+'><td><button type="button" class="mm-bt" aria-expanded="'+g+'" title="'+(g ? 'Fechar' : 'Ver')+' as lojas do Atacado"><span class="mm-ic" aria-hidden="true">'+(g ? '&#10005;' : '&#9776;')+'</span>Atacado<span class="mm-qt">'+nL+' lojas</span></button></td>' +
+        return '<tr class="mm-l mm-grp sub'+(g ? ' aberta' : '')+'" data-pl-ab="g"'+(foco ? ' hidden' : '')+'><td><button type="button" class="mm-bt" aria-expanded="'+g+'" title="'+(g ? 'Fechar' : 'Ver')+' as lojas do Atacado"><span class="mm-ic" aria-hidden="true">'+(g ? '&#10005;' : '&#9776;')+'</span>Atacado<span class="mm-qt">'+nL+' lojas</span>'+(PL.edit && !g ? '<span class="mm-edhint" title="Abra o Atacado para editar o % e o mínimo de cada loja">&#9998; abra p/ editar</span>' : '')+'</button></td>' +
           '<td class="num">'+fM(b)+duV(soma(du6))+'</td><td class="num forte">'+fM(a)+duM(soma(du7), soma(du6))+'</td><td class="num cr">'+plPct((a/b-1)*100)+plCrV(a-b, fM)+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('')+'</tr>' +
           LJ.map(function(l, r){ return bloco(l, r, {filho:1, oculta:!g, pPath:P+'lojas.'+r+'.p'}); }).join('') +
           bloco(tA, nL, {filho:1, oculta:!g, semNum:1, nome:'Atacado mês a mês', cal:'GERAL'}); })() +
