@@ -2419,7 +2419,17 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .mm-du i{font-style:normal; font-size:1.2em;}
 .mm-du.mais i{color:#2fa84f;} .mm-du.menos i{color:#e0453a;} .mm-du.igual i{color:var(--text-muted);}
 .pl-mmrod{display:flex; align-items:center; gap:1.4cqw;}
-.pl-mmrod .pl-rod{flex:1;}
+.pl-mmrod-esp{flex:1;}
+.pl-mm td:first-child .mm-bt, .pl-mm .mm-base{white-space:nowrap;}
+/* explicação da página atrás do ⓘ: abre ao passar o mouse ou clicar, por cima do gráfico, sem ocupar espaço */
+.pl-mminfo-w{position:relative;}
+.pl-mminfo-bt{font:inherit; font-size:max(10px,1.7cqh); color:var(--text-muted); background:none; border:1px solid var(--border); border-radius:999px; padding:.3cqh .9cqw; cursor:pointer;}
+.pl-mminfo-bt:hover, .pl-mminfo-w.on .pl-mminfo-bt{color:#F2C811; border-color:#F2C811;}
+.pl-mminfo{display:none; position:absolute; left:0; bottom:calc(100% + .8cqh); width:min(78cqw, 900px); z-index:6; padding:1.4cqh 1.2cqw; border-radius:10px; border:1px solid rgba(242,200,17,.5); background:var(--surface, #151b26); box-shadow:0 12px 36px rgba(0,0,0,.45);}
+.pl-mminfo-w:hover .pl-mminfo, .pl-mminfo-w.on .pl-mminfo{display:block;}
+/* o espaço do texto vai para o gráfico: ele cresce até preencher o slide */
+.pl-fit > .pl-mmg{flex:1 1 auto; display:flex; flex-direction:column; min-height:30cqh;}
+.pl-fit > .pl-mmg .pl-mmg-cols{flex:1; height:auto; min-height:26cqh;}
 .pl-xls{font:inherit; font-size:max(11px,1.95cqh); font-weight:800; padding:.9cqh 1.2cqw; border-radius:9px; border:0; background:var(--pbi-grad); color:var(--pbi-ink); cursor:pointer; white-space:nowrap;}
 .pl-rod{font-size:max(10.3px,1.89cqh); color:var(--text-muted); line-height:1.45;}
 /* capa */
@@ -7167,7 +7177,7 @@ function plSlide(sl, i, n, D){
           var cor = fi===nL+1 ? canalCor('ECOMMERCE') : canalCor('ATACADO'), nome = fi===nL ? 'Atacado (todas as lojas)' : l.n;
           return plMmGraf(nome+': vendas dos últimos 3 anos e meta 2027', [{r:String(sl.hist[0].ano), v:[h[0]]}, {r:String(sl.hist[1].ano), v:[h[1]]}, {r:'2026', v:[soma(l.r26)], est:1}, {r:'Meta 2027', v:[soma(l.m)], meta:1}], [{n:nome, c:cor}], fM, h0!=null && sl.hist0 ? {r:String(sl.hist0.ano), v:[h0]} : null); }
         return Object.keys(ab).some(function(k){ return ab[k]; }) ? '' : plMmGrafico(sl, tA, EC, soma, fM); })() +
-      '<div class="pl-mmrod"><div class="pl-rod">Tabela em R$ milhões. Clique em Atacado (&#9776;) para ver as lojas e numa loja para ver a meta total de cada mês, em R$. '+E(sl.nota,P+'nota')+'</div><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Metas em Excel</button></div>';
+      '<div class="pl-mmrod"><div class="pl-mminfo-w"><button type="button" class="pl-mminfo-bt" data-pl-info="1" aria-label="Como ler esta página">&#9432; Como ler esta página</button><div class="pl-mminfo pl-rod">Tabela em R$ milhões. Clique em Atacado (&#9776;) para ver as lojas e numa loja para ver a meta total de cada mês, em R$. '+E(sl.nota,P+'nota')+'</div></div><span class="pl-mmrod-esp"></span><button type="button" class="pl-xls" data-pl-xls="'+i+'">&#11015; Metas em Excel</button></div>';
   }
   if(sl.tipo==='acomp'){
     c = '<div class="pl-acomp"><div><h4>Acompanhar todo mês</h4><ul>'+sl.indicadores.map(function(x, k){ return '<li>'+E(x,P+'indicadores.'+k)+'</li>'; }).join('')+'</ul></div>' +
@@ -7453,6 +7463,7 @@ function plLigar(){
     var b = e.target.closest('[data-pl-xls]'); if(b){ e.stopPropagation(); plMetasExcel(+b.getAttribute('data-pl-xls')); return; }
     if(PL.edit && e.target.isContentEditable) return;
     var ab = PL.mmAb || (PL.mmAb = {}), tg = e.target.closest('[data-pl-abtodas]'), ln = e.target.closest('[data-pl-ab]');
+    var inf = e.target.closest('[data-pl-info]'); if(inf){ e.stopPropagation(); inf.parentNode.classList.toggle('on'); return; }
     var gx = e.target.closest('[data-pl-gx]'); if(gx){ e.stopPropagation(); plMmgAmpliar(gx.closest('.pl-mmg')); return; }
     // ⤢ do bloco dos meses: amplia só os 12 meses da linha (cópia só de leitura)
     var mx = e.target.closest('[data-pl-mx]'); if(mx){ e.stopPropagation(); var tr = mx.closest('tr'), lh = tr.previousElementSibling, grd = tr.querySelector('.mm-grid').cloneNode(true);
