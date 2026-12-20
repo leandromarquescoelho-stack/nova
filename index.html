@@ -2384,6 +2384,9 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-mmx .mm-mes b{font-size:4.4cqh;}
 .pl-mmx .mm-mes small, .pl-mmx .mm-mes .mm-ajn{font-size:2cqh;}
 .pl-mmx .mm-mes .mm-du{font-size:1.9cqh;}
+.pl-mm .mm-crv{display:inline-block; width:6.2em; text-align:left; margin-left:.45em; font-size:max(8.5px,1.35cqh); font-weight:500; color:var(--text-muted); opacity:.85; cursor:help;}
+/* Vendido/Meta: os dias ao lado do valor têm largura fixa, para os valores ficarem alinhados na vertical */
+.pl-mm td.num > .mm-du:not(.mm-base){width:7.2em; text-align:left;}
 .pl-mmx .mm-mes .pl-ed{outline:1px dashed #F2C811; border-radius:6px; padding:0 .3em; cursor:text;}
 .pl-mmx .mm-mxed{font-size:1.9cqh; color:#F2C811; text-transform:none; letter-spacing:0; font-weight:600; margin-right:1cqw;}
 .pl-mmx .pl-mmx-bt{font:inherit; font-size:2cqh; font-weight:700; text-transform:none; letter-spacing:0; padding:.6cqh 1.2cqw; margin-left:.6cqw; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); cursor:pointer;}
@@ -7106,7 +7109,7 @@ function plSlide(sl, i, n, D){
     var bloco = function(l, r, o){ o = o || {}; if(foco) o.oculta = String(r)!==foco; var a = soma(l.m), b = soma(l.r26), on = !!ab[r], cid = o.cal || PL_CIDADE[l.cod] || 'GERAL', esc = o.oculta ? ' hidden' : '';
       corr = !!o.corridos; du6 = corr ? plDiasCorridos(2026) : plDiasUteis(2026, cid); du7 = corr ? plDiasCorridos(2027) : plDiasUteis(2027, cid); cidN = PL_FERMUN[cid].nome;
       // Cresc.: sempre o crescimento real sobre 2026; o parâmetro da loja (l.p) só aparece, editável, no modo Editar
-      var gR = (a/b-1)*100, cr = plPct(gR), mot = l.motivo || (l.base ? 'Base ajustada' : '') || (l.piso ? 'Mínimo de R$ '+fK(l.piso)+' mil/mês' : '') || (l.naj ? 'Meta ajustada em '+l.naj+(l.naj>1 ? ' meses' : ' mês') : '');
+      var gR = (a/b-1)*100, cr = plPct(gR)+plCrV(a-b, fM), mot = l.motivo || (l.base ? 'Base ajustada' : '') || (l.piso ? 'Mínimo de R$ '+fK(l.piso)+' mil/mês' : '') || (l.naj ? 'Meta ajustada em '+l.naj+(l.naj>1 ? ' meses' : ' mês') : '');
       if(o.pPath && PL.edit){ var pz = o.pPath.replace(/\.p$/, '.piso');
         cr = '<div class="mm-edpar"><div><span class="mm-plab">cresc. %</span>'+N(l.p!=null ? l.p : +gR.toFixed(1), o.pPath, plPct(l.p!=null ? l.p : gR))+'</div>' +
           '<div><span class="mm-plab" data-dica="Meta mínima de cada mês, em milhões de reais (ex.: 5 ou 4,5). Só sobe os meses que ficariam abaixo desse valor; os meses acima continuam como estão. 0 = sem mínimo.">mín./mês R$ mi</span>'+N(l.piso ? +(l.piso/1e6).toFixed(2) : 0, pz, l.piso ? (l.piso/1e6).toLocaleString('pt-BR', {maximumFractionDigits:2}) : '0').replace('data-num="1"', 'data-num="1" data-mult="1000000"')+'</div></div><span class="mm-du mm-base">real s/ 2026: '+plPct(gR)+'</span>'; }
@@ -7125,7 +7128,7 @@ function plSlide(sl, i, n, D){
       (function(){ var g = !!ab.g || (PL.edit && !foco), a = soma(tA.m), b = soma(tA.r26), q = [0,1,2,3].map(function(t){ return soma(tA.m.slice(t*3, t*3+3)); });
         corr = false; du6 = plDiasUteis(2026, 'GERAL'); du7 = plDiasUteis(2027, 'GERAL'); cidN = PL_FERMUN.GERAL.nome;
         return '<tr class="mm-l mm-grp sub'+(g ? ' aberta' : '')+'" data-pl-ab="g"'+(foco ? ' hidden' : '')+'><td><button type="button" class="mm-bt" aria-expanded="'+g+'" title="'+(g ? 'Fechar' : 'Ver')+' as lojas do Atacado"><span class="mm-ic" aria-hidden="true">'+(g ? '&#10005;' : '&#9776;')+'</span>Atacado<span class="mm-qt">'+nL+' lojas</span></button></td>' +
-          '<td class="num">'+fM(b)+duV(soma(du6))+'</td><td class="num forte">'+fM(a)+duM(soma(du7), soma(du6))+'</td><td class="num cr">'+plPct((a/b-1)*100)+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('')+'</tr>' +
+          '<td class="num">'+fM(b)+duV(soma(du6))+'</td><td class="num forte">'+fM(a)+duM(soma(du7), soma(du6))+'</td><td class="num cr">'+plPct((a/b-1)*100)+plCrV(a-b, fM)+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('')+'</tr>' +
           LJ.map(function(l, r){ return bloco(l, r, {filho:1, oculta:!g, pPath:P+'lojas.'+r+'.p'}); }).join('') +
           bloco(tA, nL, {filho:1, oculta:!g, semNum:1, nome:'Atacado mês a mês', cal:'GERAL'}); })() +
       bloco(EC, nL+1, {corridos:1, pPath:P+'ecom.p'}) + bloco(tG, nL+2, {cal:'GERAL'}) + '</tbody></table>' +
@@ -7179,6 +7182,8 @@ function plAjustar(){
 }
 // dias úteis por mês: seg. a sex., sem feriados nacionais, Carnaval (seg/ter), Sexta-feira Santa, 9/7 (SP) e feriados municipais da cidade; 24/12, 31/12 e Quarta de Cinzas valem meio dia
 // meta da loja a partir do parâmetro de crescimento (l.p, em %) sobre o vendido em 2026; os meses mantêm a proporção já calculada (ritmo, dias úteis e CBS)
+// crescimento em reais, discreto e em itálico, ao lado do % (coluna Cresc.)
+function plCrV(d, fM){ return '<i class="mm-crv" data-dica="Crescimento em reais: meta 2027 menos o vendido em 2026.">'+(d>=0 ? '+' : '−')+'R$ '+fM(Math.abs(d))+' mi</i>'; }
 function plMmCalc(l){
   // l.base: base ajustada (ex.: Ipiranga e E-commerce, afetados pela mudança do Belém); sem ela, a base é o vendido em 2026
   var s26 = l.r26.reduce(function(a,b){ return a+b; }, 0), sm = l.m.reduce(function(a,b){ return a+b; }, 0), bs = l.base || s26;
