@@ -7153,7 +7153,7 @@ function plSlide(sl, i, n, D){
       var gR = (a/b-1)*100, cr = plPct(gR)+plCrV(a-b, fM), mot = l.motivo || (l.base ? 'Base ajustada' : '') || (l.piso ? 'Mínimo de R$ '+fK(l.piso)+' mil/mês' : '') || (l.naj ? 'Meta ajustada em '+l.naj+(l.naj>1 ? ' meses' : ' mês') : '');
       if(o.pPath && PL.edit){ var pz = o.pPath.replace(/\.p$/, '.piso');
         cr = '<div class="mm-edpar"><div><span class="mm-plab">cresc.</span>'+N(l.p!=null ? l.p : +gR.toFixed(1), o.pPath, plPct(l.p!=null ? l.p : gR))+'</div>' +
-          '<div><span class="mm-plab" data-dica="Meta mínima de cada mês, em milhões de reais (ex.: 5 ou 4,5). Só sobe os meses que ficariam abaixo desse valor; os meses acima continuam como estão. 0 = sem mínimo.">mín. R$ mi</span>'+N(l.piso ? +(l.piso/1e6).toFixed(2) : 0, pz, l.piso ? (l.piso/1e6).toLocaleString('pt-BR', {maximumFractionDigits:2}) : '0').replace('data-num="1"', 'data-num="1" data-mult="1000000"')+'</div></div>'; cr = '<div class="pl-dica" data-dica="Crescimento real sobre o vendido em 2026: '+plPct(gR)+'.">'+cr+'</div>'; }
+          '<div><span class="mm-plab" data-dica="Meta mínima de cada mês. Digite em milhões (5 ou 0,4), em milhares (400 ou 400 mil) ou em reais (400.000): o valor é reconhecido pelo tamanho. Só sobe os meses que ficariam abaixo desse valor; os meses acima continuam como estão. 0 = sem mínimo.">mín. R$ mi</span>'+N(l.piso ? +(l.piso/1e6).toFixed(2) : 0, pz, l.piso ? (l.piso/1e6).toLocaleString('pt-BR', {maximumFractionDigits:2}) : '0').replace('data-num="1"', 'data-num="1" data-mult="1000000"')+'</div></div>'; cr = '<div class="pl-dica" data-dica="Crescimento real sobre o vendido em 2026: '+plPct(gR)+'.">'+cr+'</div>'; }
       else if(o.pPath && mot) cr += '<span class="mm-du mm-base" data-dica="'+plEsc((l.baseNota ? l.baseNota+': R$ '+fM(l.base)+' mi. ' : '')+'Parâmetro da loja: '+plPct(l.p!=null ? l.p : gR)+(l.base ? ' sobre a base ajustada' : '')+'.'+(l.piso ? ' Nenhum mês abaixo de R$ '+fR(l.piso)+', o que soma à meta do ano.' : '')+(l.naj ? ' '+l.naj+(l.naj>1 ? ' meses com meta definida' : ' mês com meta definida')+' à mão (destacado em amarelo); a diferença entra na meta do ano.' : '')+' Sobre o vendido em 2026: '+plPct(gR)+'.')+'">'+plEsc(mot)+'</span>';
       var q = [0,1,2,3].map(function(t){ return soma(l.m.slice(t*3, t*3+3)); });
       var nums = o.semNum ? '<td colspan="7" class="mm-dica">Meta total de cada mês, somando todas as lojas</td>' : '<td class="num">'+fM(b)+duV(soma(du6))+'</td><td class="num forte">'+fM(a)+duM(soma(du7), soma(du6))+'</td><td class="num cr'+(o.pPath ? ' mm-par' : '')+'">'+cr+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('');
@@ -7409,16 +7409,26 @@ function plSetPath(o, p, v){
   for(var k=0; k<ks.length-1; k++){ if(x[ks[k]]==null){ if(ks[k]!=='aj') return; x[ks[k]] = {}; } x = x[ks[k]]; }
   x[ks[ks.length-1]] = v;
 }
+// valor em reais digitado num campo de meta (mínimo por mês, mês editado). Aceita:
+// "0,4" / "5" / "4,5" (R$ mi, até 30) · "400" / "4.500" / "400 mil" (R$ mil) · "400.000" / "5.000.000" (R$). "1 mi" / "1,2 mi" também.
+function plValorReais(t){
+  t = String(t||'').toLowerCase().replace(/r\$/g, '').trim(); if(t==='') return NaN;
+  var unid = /\bmil\b/.test(t) ? 1e3 : (/\bmi\b|milh/.test(t) ? 1e6 : 0);
+  var n = t.replace(/[^0-9,.]/g, '');
+  if(/^\d+\.\d{1,2}$/.test(n)) n = n.replace('.', ',');          // "4.5" = 4,5
+  n = n.replace(/\./g, '').replace(',', '.');                       // ponto = milhar, vírgula = decimal
+  var v = parseFloat(n); if(isNaN(v)) return NaN;
+  if(!unid) unid = v < 30 ? 1e6 : (v < 100000 ? 1e3 : 1);          // sem unidade: pelo tamanho do número
+  return Math.max(0, Math.round(v*unid));
+}
 function plColetar(){
   if(!PL.edit) return;
   Array.prototype.forEach.call(document.querySelectorAll('#plStage .pl-ed'), function(el){
     var t = (el.textContent||'').replace(/\s+/g, ' ').trim(), p = el.getAttribute('data-p');
     if(el.hasAttribute('data-num')){
       if(el.hasAttribute('data-ori') && t===el.getAttribute('data-ori')) return;   // mês não alterado: continua calculado
-      var mult = +el.getAttribute('data-mult') || 0;   // campo em milhares (ex.: meta mínima por mês em R$ mil): ponto é separador de milhar
-      var v = parseFloat((mult && !/^\d+\.\d{1,2}$/.test(t) ? t.replace(/\./g, '') : t).replace(/[^0-9,.\-]/g, '').replace(',', '.'));
-      // campo em R$ mi: aceita também o valor digitado em reais (5.000.000) ou em milhares (5.000), sem multiplicar de novo
-      if(mult && !isNaN(v)) v = Math.max(0, Math.round(v >= 100000 ? v : v >= 1000 ? v*1000 : v*mult));
+      var mult = +el.getAttribute('data-mult') || 0;
+      var v = mult ? plValorReais(t) : parseFloat(t.replace(/[^0-9,.\-]/g, '').replace(',', '.'));
       if(!isNaN(v)) plSetPath(PL.rasc, p, v);
       else if(el.hasAttribute('data-ori') && t==='') plSetPath(PL.rasc, p, 0);   // mês apagado: volta ao calculado
     } else plSetPath(PL.rasc, p, t);
