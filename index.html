@@ -2360,6 +2360,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-mmg-tot{display:flex; flex-direction:column; align-items:center; margin-bottom:1.1cqh; line-height:1.15;}
 .pl-mmg-tot b{font-family:'JetBrains Mono',monospace; font-size:max(11px,2.2cqh); color:var(--text);}
 .pl-mmg-tot em{font-style:normal; font-size:max(10px,1.8cqh); font-weight:800;}
+.pl-mmg-dv{font-weight:500; color:var(--text-muted); opacity:.9; margin-left:.25em;}   /* crescimento em R$ sobre o ano anterior, ao lado do % */
 .pl-mmg .up{color:#2fa84f;} .pl-mmg .dn{color:#e0453a;}
 .pl-mmg-bar{width:68%; display:flex; flex-direction:column; border-radius:6px 6px 0 0; overflow:hidden; min-height:4px;}
 .pl-mmg-c.meta .pl-mmg-bar{outline:2px dashed #F2C811; outline-offset:2px; opacity:.85;}
@@ -7237,7 +7238,7 @@ function plMmGraf(tit, cols, partes, fM, ref){
   return '<div class="pl-mmg"><div class="pl-mmg-tit">'+plEsc(tit)+' <span class="pl-mmg-leg">'+partes.map(function(pt){ return '<i style="background:'+pt.c+'"></i>'+plEsc(pt.n)+' '; }).join('')+'<button type="button" class="pl-mmg-exp" data-pl-gx="1" title="Ampliar o gráfico" aria-label="Ampliar o gráfico">&#10530;</button></span></div><div class="pl-mmg-cols">' +
     cols.map(function(x, k){ var p = k ? cols[k-1] : ref, gt = p ? g(x.t, p.t) : null;
       var dT = (x.meta ? 'Meta 2027' : 'Vendido em '+x.r+(x.est ? ' (dezembro estimado)' : ''))+': '+vm(x.t)+(gt!=null ? ', '+plPct(gt)+' sobre '+p.r : '')+'.';
-      return '<div class="pl-mmg-c'+(x.meta ? ' meta' : '')+'"><div class="pl-mmg-tot"><b class="pl-dica" data-dica="'+plEsc(dT)+'">'+(x.t>0 ? 'R$ '+fM(x.t)+' mi' : '—')+'</b>'+(p ? '<em class="pl-dica" data-dica="Crescimento'+(um ? '' : ' do total')+' sobre '+plEsc(p.r)+(gt==null ? ': sem base para comparar.' : '.')+'">'+(cr(x.t, p.t) || '&nbsp;')+'</em>' : '<em>&nbsp;</em>')+'</div>' +
+      return '<div class="pl-mmg-c'+(x.meta ? ' meta' : '')+'"><div class="pl-mmg-tot"><b class="pl-dica" data-dica="'+plEsc(dT)+'">'+(x.t>0 ? 'R$ '+fM(x.t)+' mi' : '—')+'</b>'+(p ? '<em class="pl-dica" data-dica="Crescimento'+(um ? '' : ' do total')+' sobre '+plEsc(p.r)+(gt==null ? ': sem base para comparar.' : '.')+'">'+(cr(x.t, p.t) ? cr(x.t, p.t)+' <i class="pl-mmg-dv">'+(x.t>=p.t ? '+' : '−')+'R$ '+fM(Math.abs(x.t-p.t))+' mi</i>' : '&nbsp;')+'</em>' : '<em>&nbsp;</em>')+'</div>' +
         '<div class="pl-mmg-bar" style="height:'+(x.t/mx*100)+'%">'+partes.map(function(pt, q){ return { pt:pt, q:q }; }).reverse().map(function(o){ var v = Math.max(0, x.v[o.q]||0), gp = p ? g(x.v[o.q], p.v[o.q]) : null;
           return '<div data-dica="'+plEsc(o.pt.n+' '+x.r+': '+vm(v)+(gp!=null ? ', '+plPct(gp)+' sobre '+p.r : '')+'.')+'" style="flex:'+v+'; background:'+o.pt.c+'"></div>'; }).join('')+'</div>' +
         '<div class="pl-mmg-ano">'+plEsc(x.r)+(x.est ? '*' : '')+'</div>' +
