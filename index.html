@@ -2293,8 +2293,8 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-editando .pl-ed:focus{outline:2px solid #F2C811; background:rgba(242,200,17,.12);}
 .pl-guias button{font:inherit; font-size:14px; font-weight:800; padding:9px 22px; border-radius:10px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); cursor:pointer;}
 .pl-guias button.on{background:var(--pbi-grad); color:var(--pbi-ink); border-color:transparent; box-shadow:var(--pbi-glow);}
-.pl-wrap{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:12px;}
-.pl-stage{position:relative; width:100%; aspect-ratio:16/9; max-height:calc(100vh - 230px); margin:0 auto; border-radius:12px; overflow:hidden; background:radial-gradient(120% 90% at 100% 0%, rgba(242,200,17,.09), transparent 55%), var(--surface-2); border:1px solid var(--border); container-type:size;}
+.pl-wrap{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:10px; display:flex; flex-direction:column; gap:8px;}
+.pl-stage{position:relative; width:100%; aspect-ratio:16/9; max-height:var(--pl-h, calc(100vh - 175px)); margin:0 auto; border-radius:12px; overflow:hidden; background:radial-gradient(120% 90% at 100% 0%, rgba(242,200,17,.09), transparent 55%), var(--surface-2); border:1px solid var(--border); container-type:size;}
 .pl-msg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:14px; padding:20px; text-align:center;}
 .pl-ver{position:absolute; right:1.6cqw; bottom:1cqh; font-size:max(8px,1.25cqh); color:var(--text-muted); opacity:.5; letter-spacing:.02em; pointer-events:none;}
 .pl-slide{position:absolute; inset:0; padding:4.2cqh 4.2cqw 3.6cqh; display:flex; flex-direction:column; gap:2.4cqh; opacity:0; visibility:hidden; transition:opacity .35s ease, transform .35s ease; transform:translateX(18px); color:var(--text);}
@@ -2406,8 +2406,9 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-editando .pl-mm .mm-mes .pl-ed{outline:1px dashed #F2C811; border-radius:4px; padding:0 .25em;}
 .pl-mm .mm-du, .mm-mes .mm-du{display:inline-block; margin-left:.35em; font-family:inherit; font-size:max(8px,1.25cqh); font-weight:500; letter-spacing:0; text-transform:none; color:var(--text-muted); opacity:.85; vertical-align:middle; white-space:nowrap; cursor:help;}
 .pl-mm .mm-base{display:block; margin:0; color:#F2C811; opacity:.9; white-space:normal; line-height:1.2;}
-.pl-mm .mm-edpar{display:flex; gap:1.4cqw; justify-content:flex-end; align-items:flex-end;}
-.pl-mm .mm-edpar > div{display:flex; flex-direction:column; align-items:flex-end; gap:.3cqh;}
+.pl-mm .mm-edpar{display:flex; gap:1.2cqw; justify-content:flex-end; align-items:baseline;}
+.pl-mm .mm-edpar > div{display:flex; flex-direction:row; align-items:baseline; gap:.4cqw;}   /* rótulo ao lado do campo: a linha fica da mesma altura que no modo de exibição */
+.pl-editando .pl-mm td.mm-par .pl-ed{padding:0 .2em; outline-offset:0;}
 .pl-mm .mm-edpar .mm-plab{font-size:max(9px,1.4cqh); color:#F2C811; opacity:.85; white-space:nowrap;}
 .pl-mm .mm-plab{display:block; font-size:max(8px,1.2cqh); color:var(--text-muted); text-transform:uppercase; letter-spacing:.05em;}
 .mm-du i{font-style:normal; font-size:1.2em;}
@@ -2496,8 +2497,8 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-dots button.on{background:#F2C811; width:22px; border-radius:6px;}
 .pl-num{font-size:12px; color:var(--text-muted); min-width:44px; text-align:center;}
 .pl-apres{margin-left:12px; font:inherit; font-size:13px; font-weight:800; padding:9px 16px; border-radius:10px; border:0; background:var(--pbi-grad); color:var(--pbi-ink); cursor:pointer; box-shadow:var(--pbi-glow);}
-.pl-wrap:fullscreen{border-radius:0; padding:18px; justify-content:center; background:var(--bg);}
-.pl-wrap:fullscreen .pl-stage{max-height:calc(100vh - 80px); width:min(100%, calc((100vh - 80px)*16/9));}
+.pl-wrap:fullscreen{border-radius:0; padding:10px; justify-content:center; background:var(--bg);}
+.pl-wrap:fullscreen .pl-stage{max-height:calc(100vh - 66px); width:min(100%, calc((100vh - 66px)*16/9));}
 /* barra do modo edição no rodapé, ao lado de Apresentar: o slide mantém o tamanho (também em tela cheia) */
 .pl-ctrl > .pl-edbar{margin:0 0 0 6px; padding:4px 8px; gap:6px; flex-wrap:nowrap;}
 .pl-ctrl > .pl-edbar .pl-edtxt{margin-right:4px; font-size:12px; color:#F2C811; white-space:nowrap; cursor:help;}
@@ -7111,8 +7112,8 @@ function plSlide(sl, i, n, D){
       // Cresc.: sempre o crescimento real sobre 2026; o parâmetro da loja (l.p) só aparece, editável, no modo Editar
       var gR = (a/b-1)*100, cr = plPct(gR)+plCrV(a-b, fM), mot = l.motivo || (l.base ? 'Base ajustada' : '') || (l.piso ? 'Mínimo de R$ '+fK(l.piso)+' mil/mês' : '') || (l.naj ? 'Meta ajustada em '+l.naj+(l.naj>1 ? ' meses' : ' mês') : '');
       if(o.pPath && PL.edit){ var pz = o.pPath.replace(/\.p$/, '.piso');
-        cr = '<div class="mm-edpar"><div><span class="mm-plab">cresc. %</span>'+N(l.p!=null ? l.p : +gR.toFixed(1), o.pPath, plPct(l.p!=null ? l.p : gR))+'</div>' +
-          '<div><span class="mm-plab" data-dica="Meta mínima de cada mês, em milhões de reais (ex.: 5 ou 4,5). Só sobe os meses que ficariam abaixo desse valor; os meses acima continuam como estão. 0 = sem mínimo.">mín./mês R$ mi</span>'+N(l.piso ? +(l.piso/1e6).toFixed(2) : 0, pz, l.piso ? (l.piso/1e6).toLocaleString('pt-BR', {maximumFractionDigits:2}) : '0').replace('data-num="1"', 'data-num="1" data-mult="1000000"')+'</div></div><span class="mm-du mm-base">real s/ 2026: '+plPct(gR)+'</span>'; }
+        cr = '<div class="mm-edpar"><div><span class="mm-plab">cresc.</span>'+N(l.p!=null ? l.p : +gR.toFixed(1), o.pPath, plPct(l.p!=null ? l.p : gR))+'</div>' +
+          '<div><span class="mm-plab" data-dica="Meta mínima de cada mês, em milhões de reais (ex.: 5 ou 4,5). Só sobe os meses que ficariam abaixo desse valor; os meses acima continuam como estão. 0 = sem mínimo.">mín. R$ mi</span>'+N(l.piso ? +(l.piso/1e6).toFixed(2) : 0, pz, l.piso ? (l.piso/1e6).toLocaleString('pt-BR', {maximumFractionDigits:2}) : '0').replace('data-num="1"', 'data-num="1" data-mult="1000000"')+'</div></div>'; cr = '<div class="pl-dica" data-dica="Crescimento real sobre o vendido em 2026: '+plPct(gR)+'.">'+cr+'</div>'; }
       else if(o.pPath && mot) cr += '<span class="mm-du mm-base" data-dica="'+plEsc((l.baseNota ? l.baseNota+': R$ '+fM(l.base)+' mi. ' : '')+'Parâmetro da loja: '+plPct(l.p!=null ? l.p : gR)+(l.base ? ' sobre a base ajustada' : '')+'.'+(l.piso ? ' Nenhum mês abaixo de R$ '+fR(l.piso)+', o que soma à meta do ano.' : '')+(l.naj ? ' '+l.naj+(l.naj>1 ? ' meses com meta definida' : ' mês com meta definida')+' à mão (destacado em amarelo); a diferença entra na meta do ano.' : '')+' Sobre o vendido em 2026: '+plPct(gR)+'.')+'">'+plEsc(mot)+'</span>';
       var q = [0,1,2,3].map(function(t){ return soma(l.m.slice(t*3, t*3+3)); });
       var nums = o.semNum ? '<td colspan="7" class="mm-dica">Meta total de cada mês, somando todas as lojas</td>' : '<td class="num">'+fM(b)+duV(soma(du6))+'</td><td class="num forte">'+fM(a)+duM(soma(du7), soma(du6))+'</td><td class="num cr'+(o.pPath ? ' mm-par' : '')+'">'+cr+'</td>'+q.map(function(v){ return '<td class="num">'+fM(v)+'</td>'; }).join('');
@@ -7166,7 +7167,18 @@ function plMontar(){
   plAjustar();
 }
 // cada slide cabe inteiro na tela: se o conteúdo passar do espaço, ele é reduzido (sem barra de rolagem)
+// altura da apresentação: usa todo o espaço da janela abaixo do topo do slide, deixando só o rodapé (setas, Apresentar, edição)
+function plAltura(){
+  var st = document.getElementById('plStage'), w = document.getElementById('plWrap'), c = w && w.querySelector('.pl-ctrl'); if(!st || !c || !st.offsetParent) return;
+  if(document.fullscreenElement===w){ st.style.removeProperty('--pl-h'); return; }
+  var top = st.getBoundingClientRect().top + (window.scrollY||0), h = window.innerHeight - top - c.offsetHeight - 30;
+  if(h > 240) st.style.setProperty('--pl-h', Math.floor(h)+'px');
+  var d = document.documentElement.scrollHeight - window.innerHeight;   // sem barra de rolagem: tira o que passar da janela
+  if(h > 240 && d > 0 && h - d > 240) st.style.setProperty('--pl-h', Math.floor(h - d)+'px');
+}
+window.addEventListener('resize', function(){ plAltura(); });
 function plAjustar(){
+  plAltura();
   Array.prototype.forEach.call(document.querySelectorAll('#plStage .pl-corpo'), function(cp){
     var f = cp.firstElementChild; if(!f) return;
     f.style.transform = ''; f.style.width = ''; f.style.minHeight = '';
