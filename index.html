@@ -2384,6 +2384,10 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-mmx .mm-mes b{font-size:4.4cqh;}
 .pl-mmx .mm-mes small, .pl-mmx .mm-mes .mm-ajn{font-size:2cqh;}
 .pl-mmx .mm-mes .mm-du{font-size:1.9cqh;}
+.pl-mmx .mm-mes .pl-ed{outline:1px dashed #F2C811; border-radius:6px; padding:0 .3em; cursor:text;}
+.pl-mmx .mm-mxed{font-size:1.9cqh; color:#F2C811; text-transform:none; letter-spacing:0; font-weight:600; margin-right:1cqw;}
+.pl-mmx .pl-mmx-bt{font:inherit; font-size:2cqh; font-weight:700; text-transform:none; letter-spacing:0; padding:.6cqh 1.2cqw; margin-left:.6cqw; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); cursor:pointer;}
+.pl-mmx .pl-mmx-bt.pl-edsalvar{background:var(--pbi-grad); color:var(--pbi-ink); border-color:transparent;}
 .pl-mmg.grande .pl-mmg-tot b{font-size:3.6cqh;} .pl-mmg.grande .pl-mmg-tot em{font-size:2.8cqh;}
 .pl-mmg.grande .pl-mmg-ano{font-size:3cqh;} .pl-mmg.grande .pl-mmg-det{font-size:2.2cqh; flex-direction:column; align-items:center; gap:.4cqh;}
 .mm-mes[data-dica]{cursor:help;}
@@ -7235,6 +7239,25 @@ function plMmgAmpliar(g, html){
   document.addEventListener('keydown', tecla, true);
   (document.fullscreenElement || document.body).appendChild(ov);
   var f = ov.querySelector('[data-pl-gxf]'); if(f) f.focus();
+  ov._fechar = fechar; return ov;
+}
+// meses ampliados no modo Editar: o valor digitado vai para o campo do slide (mesmo data-p), recalcula e o bloco ampliado é refeito
+function plMmxEditar(ov, k){
+  function grade(){ var tr = document.querySelector('#plStage .pl-slide.on tr.mm-l[data-pl-ab="'+k+'"]'), nx = tr && tr.nextElementSibling; return nx && nx.querySelector('.mm-grid'); }
+  function ligar(){ Array.prototype.forEach.call(ov.querySelectorAll('.mm-grid .pl-ed'), function(el){ try{ el.contentEditable = 'plaintext-only'; } catch(e){ el.contentEditable = 'true'; } if(el.contentEditable!=='plaintext-only') el.contentEditable = 'true'; }); }
+  function aplicar(el){
+    var p = el && el.getAttribute && el.getAttribute('data-p'); if(!p || !PL.edit) return false;
+    var alvo = document.querySelector('#plStage .pl-slide.on [data-p="'+p+'"]'); if(!alvo) return false;
+    var t = (el.textContent||'').trim(); if(t===(alvo.textContent||'').trim()) return false;
+    alvo.textContent = t; plColetar(); plMontar();
+    var g = grade(), atual = ov.querySelector('.mm-grid'); if(g && atual){ atual.replaceWith(g.cloneNode(true)); ligar(); }
+    return true;
+  }
+  ligar();
+  ov.addEventListener('focusout', function(e){ aplicar(e.target); });
+  ov.addEventListener('keydown', function(e){ if(e.key==='Enter' && e.target.isContentEditable){ e.preventDefault(); e.target.blur(); } });
+  ov.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-pl-mxop]'); if(!b) return;
+    aplicar(document.activeElement); var op = b.getAttribute('data-pl-mxop'); ov._fechar(); plOperar(op); });
 }
 // fonte única das metas: tudo sai dos percentuais por loja da página de metas (plMmDoc).
 // Mínimo e "se tudo der certo" mantêm a distância de cada canal em relação à base guardada na página de canais.
@@ -7390,9 +7413,11 @@ function plLigar(){
     var gx = e.target.closest('[data-pl-gx]'); if(gx){ e.stopPropagation(); plMmgAmpliar(gx.closest('.pl-mmg')); return; }
     // ⤢ do bloco dos meses: amplia só os 12 meses da linha (cópia só de leitura)
     var mx = e.target.closest('[data-pl-mx]'); if(mx){ e.stopPropagation(); var tr = mx.closest('tr'), lh = tr.previousElementSibling, grd = tr.querySelector('.mm-grid').cloneNode(true);
-      Array.prototype.forEach.call(grd.querySelectorAll('[contenteditable], .pl-ed'), function(el){ el.removeAttribute('contenteditable'); el.classList.remove('pl-ed'); });
+      if(!PL.edit) Array.prototype.forEach.call(grd.querySelectorAll('[contenteditable], .pl-ed'), function(el){ el.removeAttribute('contenteditable'); el.classList.remove('pl-ed'); });
       var nm = lh ? (lh.querySelector('.mm-bt').textContent || '').replace(/^[\s\u2630\u2715]+/, '').trim() : '';
-      plMmgAmpliar(null, '<div class="pl-mmg grande pl-mmx"><div class="pl-mmg-tit">'+plEsc(nm)+': metas mês a mês 2027 <span class="pl-mmg-leg"><button type="button" class="pl-mmg-exp" data-pl-gxf="1" title="Voltar ao normal" aria-label="Fechar os meses ampliados">&#10005;</button></span></div>'+grd.outerHTML+'</div>'); return; }
+      var bts = PL.edit ? '<span class="mm-mxed">Digite o valor do mês e tecle Enter</span><button type="button" class="pl-mmx-bt" data-pl-mxop="cancelar">Cancelar</button><button type="button" class="pl-mmx-bt pl-edsalvar" data-pl-mxop="salvar">Salvar</button>' : '';
+      var ovx = plMmgAmpliar(null, '<div class="pl-mmg grande pl-mmx"><div class="pl-mmg-tit">'+plEsc(nm)+': metas mês a mês 2027 <span class="pl-mmg-leg">'+bts+'<button type="button" class="pl-mmg-exp" data-pl-gxf="1" title="Voltar ao normal" aria-label="Fechar os meses ampliados">&#10005;</button></span></div>'+grd.outerHTML+'</div>');
+      if(PL.edit && ovx && lh) plMmxEditar(ovx, lh.getAttribute('data-pl-ab')); return; }
     if(tg){ e.stopPropagation();
       if(PL.mmFoco!=null){ ab[PL.mmFoco] = false; PL.mmFoco = null; plColetar(); plMontar(); return; }
       var tab = tg.closest('table'), rs = tab.querySelectorAll('[data-pl-ab]'), abrir = !Array.prototype.every.call(rs, function(x){ return ab[x.getAttribute('data-pl-ab')]; });
