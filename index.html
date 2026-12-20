@@ -7139,7 +7139,7 @@ function plSlide(sl, i, n, D){
     var du6, du7, cidN;
     var fD = function(v){ return v.toLocaleString('pt-BR', {maximumFractionDigits:1}); };
     var corr = false, un = function(){ return corr ? ' d.c.' : ' d.u.'; };
-    var duV = function(v){ return '<span class="mm-du" data-dica="'+(corr ? 'Dias corridos de 2026 (todos os dias do calendário): o E-commerce vende todos os dias.' : 'Dias úteis de 2026 em '+cidN+' (seg. a sex., sem feriados; 24/12, 31/12 e Quarta de Cinzas contam meio dia).')+'">'+fD(v)+un()+'</span>'; };
+    var duV = function(v){ return '<span class="mm-du" data-dica="'+(corr ? 'Dias corridos de 2026 (todos os dias do calendário): o E-commerce vende todos os dias.' : 'Dias úteis de 2026 em '+cidN+' (seg. a sex., sem feriados; 24/12 e 31/12 não contam; Quarta de Cinzas conta meio dia).')+'">'+fD(v)+un()+'</span>'; };
     var duM = function(v, ref){ var d = v-ref, cl = d>0 ? 'mais' : (d<0 ? 'menos' : 'igual'), sb = d>0 ? '&#9650;' : (d<0 ? '&#9660;' : '&#9679;');
       return '<span class="mm-du '+cl+'" data-dica="'+(corr ? 'Dias corridos' : 'Dias úteis')+' de 2027'+(corr ? '' : ' em '+cidN)+': '+fD(v)+', contra '+fD(ref)+' em 2026 ('+(d>0 ? '+' : '')+fD(d)+'). Verde = mais dias para vender; vermelho = menos dias.">'+fD(v)+un()+' <i>'+sb+'</i></span>'; };
     // loja aberta pelo menu fica sozinha na tela; ao fechar, a tabela volta ao normal
@@ -7228,7 +7228,7 @@ function plAjustar(){
     }
   });
 }
-// dias úteis por mês: seg. a sex., sem feriados nacionais, Carnaval (seg/ter), Sexta-feira Santa, 9/7 (SP) e feriados municipais da cidade; 24/12, 31/12 e Quarta de Cinzas valem meio dia
+// dias úteis por mês: seg. a sex., sem feriados nacionais, Carnaval (seg/ter), Sexta-feira Santa, 9/7 (SP) e feriados municipais da cidade; 24/12 e 31/12 não são dias úteis; Quarta de Cinzas vale meio dia
 // meta da loja a partir do parâmetro de crescimento (l.p, em %) sobre o vendido em 2026; os meses mantêm a proporção já calculada (ritmo, dias úteis e CBS)
 // crescimento em reais, discreto e em itálico, ao lado do % (coluna Cresc.)
 function plCrV(d, fM){ return '<i class="mm-crv" data-dica="Crescimento em reais: meta 2027 menos o vendido em 2026.">'+(d>=0 ? '+' : '−')+'R$ '+fM(Math.abs(d))+' mi</i>'; }
@@ -7351,7 +7351,7 @@ function plDiasUteis(y, cid){
   [[1,1],[4,21],[5,1],[7,9],[9,7],[10,12],[11,2],[11,15],[11,20],[12,25]].forEach(function(x){ fer[(x[0]-1)*100+x[1]] = 1; });
   mun.f.concat(y>=2027 && mun.a2027 ? mun.a2027 : []).forEach(function(x){ fer[(x[0]-1)*100+x[1]] = 1; });
   [-48,-47,-2].concat(mun.cc ? [60] : []).forEach(function(o){ fer[chave(pas.getTime()+o*DIA)] = 1; });
-  meio[1124] = meio[1131] = 1; meio[chave(pas.getTime()-46*DIA)] = 1;
+  fer[1124] = fer[1131] = 1; meio[chave(pas.getTime()-46*DIA)] = 1;
   var r = [0,0,0,0,0,0,0,0,0,0,0,0];
   for(var t = Date.UTC(y,0,1); new Date(t).getUTCFullYear()===y; t += DIA){
     var dt = new Date(t), w = dt.getUTCDay(), kk = chave(t);
