@@ -4826,11 +4826,13 @@ function abcMapa(){   // id do produto -> classe A/B/C (curva de faturamento do 
 }
 // situação do estoque escolhida nos cards (saudável, baixo, crítico, sem estoque): uma ou várias
 function estSt(){ var v = state.estStatus; return Array.isArray(v) ? v : (v ? [v] : []); }
+// classificações marcadas nos botões rápidos do Estoque: valem para todos os quadros da Visão geral
+function estClsSet(){ return EST_CLS.length && state.currentView==='estoque' && ES_ABA==='geral' ? toSet(EST_CLS) : null; }
 function estLocalOk(sem){   // sem: 'abc' ou 'status' para ignorar o próprio filtro (o quadro que filtra mostra todas as opções)
-  var a = sem!=='abc' && state.abcFilter, st = sem!=='status' && estSt().length ? toSet(estSt()) : null;
-  if(!a && !st) return null;
+  var a = sem!=='abc' && state.abcFilter, st = sem!=='status' && estSt().length ? toSet(estSt()) : null, cl = estClsSet();
+  if(!a && !st && !cl) return null;
   var m = a ? abcMapa() : null;
-  return function(p){ return (!a || m[p.id]===a) && (!st || !!st[stockStatus(p)]); };
+  return function(p){ return (!a || m[p.id]===a) && (!st || !!st[stockStatus(p)]) && (!cl || !!cl[p.classificacao]); };
 }
 function estoqueProducts(sem){ var L = EST_BASE.filter(matchesFilters), ok = estLocalOk(sem); return ok ? L.filter(ok) : L; }
 // itens das listas que vêm do banco (novidades, transferências): mesmo filtro, pelo id do produto
@@ -4841,6 +4843,7 @@ function estLocalIdOk(){
 }
 function estFiltroTxt(){
   var L = [], ST = {normal:'estoque saudável', atencao:'estoque baixo', critico:'estoque crítico', zerado:'sem estoque'};
+  if(estClsSet()) L.push('classificação '+EST_CLS.join(' + '));
   if(state.abcFilter) L.push('classe '+state.abcFilter); if(estSt().length) L.push(estSt().map(function(k){ return ST[k]; }).join(' ou '));
   return L.length ? 'Filtrado por '+L.join(' e ')+' (clique de novo para tirar)' : '';
 }
@@ -12313,7 +12316,7 @@ function estClsBotoes(){
     g.addEventListener('click', function(e){ var b = e.target.closest('[data-et]'); if(!b) return; var c = b.getAttribute('data-et');
       if(!c) EST_CLS = []; else { var i = EST_CLS.indexOf(c); if(i===-1) EST_CLS.push(c); else EST_CLS.splice(i, 1); }
       try{ localStorage.setItem('nc_est_cls', JSON.stringify(EST_CLS)); }catch(er){}
-      renderEstoqueDestaque(); }); }
+      renderEstoqueDestaque(); renderABC(); renderStockHealth(); renderAlerts(); renderGiroList(); }); }
 }
 // destaque da aba Estoque: valor total a custo e giro (mesma conta do dashboard), mais parado e itens críticos
 function renderEstoqueDestaque(){
@@ -12340,7 +12343,7 @@ function renderEstoqueDestaque(){
     ed('Estoque parado', fmtMoney(parado), (k.estValor>0 ? (parado/k.estValor*100).toFixed(1).replace('.',',') : '0')+'% do valor · sem venda ou compra');
   var sub = document.getElementById('estDestSub');
   var ft = estFiltroTxt();
-  if(sub) sub.textContent = (tp ? 'Classificação: '+tp.join(' + ')+' · ' : '')+(ft ? ft+' · ' : 'Estoque atual a custo, com os filtros do bloco Estoque · ')+fmtUn(crit)+' itens críticos e '+fmtUn(zer)+' sem estoque (veja os alertas abaixo)';
+  if(sub) sub.textContent = (ft ? ft+' · ' : 'Estoque atual a custo, com os filtros do bloco Estoque · ')+fmtUn(crit)+' itens críticos e '+fmtUn(zer)+' sem estoque (veja os alertas abaixo)';
 }
 // aba Estoque: novidades (mesma consulta de Vendas do dia) e sugestões de transferência entre filiais (bi_estoque_transferencias)
 var EST_NT = {k:null, nov:null, trf:null};
@@ -12454,7 +12457,7 @@ function renderABC(){
   var rows = computeABC();
   var counts = {A:0,B:0,C:0}, fatSum={A:0,B:0,C:0}, estSum={A:0,B:0,C:0};
   // com a situação do estoque filtrada, a contagem e o faturamento de cada classe são só desses itens (a classe continua a da curva inteira)
-  var stSel = estSt().length ? toSet(estSt()) : null, stOk = stSel ? function(p){ return !!stSel[stockStatus(p)]; } : null;
+  var stSel = estSt().length ? toSet(estSt()) : null, clSel = estClsSet(), stOk = stSel || clSel ? function(p){ return (!stSel || !!stSel[stockStatus(p)]) && (!clSel || !!clSel[p.classificacao]); } : null;
   var estPorId = {}; EST_BASE.forEach(function(p){ estPorId[p.id] = p; });
   rows.forEach(function(r){ var pe = estPorId[r.p.id] || r.p; if(stOk && !stOk(pe)) return; counts[r.cls]++; fatSum[r.cls]+=r.fat; estSum[r.cls]+=pe.estCusto||0; });
   var totalFat = rows.reduce(function(s,r){return s+r.fat;},0)||1;
