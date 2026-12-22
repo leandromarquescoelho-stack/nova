@@ -18923,7 +18923,7 @@ function smTriRot(t){ var p = t.split('-T'); return p[1]+'º tri/'+p[0].slice(2)
 function smGrafico(M){
   var el = document.getElementById('smGraf'); if(!el) return;
   var C = M.cols.filter(function(c){ return c.tipo!=='real'; }), n = C.length;
-  var W = 1000, L = 40, R = 14, T1 = 28, B1 = 152, T2 = 172, B2 = 226, H = 246;   // quadro mais baixo (pedido do Leandro)
+  var W = 1000, L = 40, R = 14, T1 = 28, B1 = 152, T2 = 164, B2 = 224, H = 242;   // quadro mais baixo (pedido do Leandro)
   var bw = (W-L-R)/n;
   function cx(i){ return L + bw*(i+0.5); }
   var xHoje = L + bw*0.14;
@@ -18980,10 +18980,10 @@ function smGrafico(M){
     lab.forEach(function(l){ var y = Math.max(T1-2, Math.min(B1-3, l[2]));
       s += '<text x="'+(p.x + (i===0 ? 2 : 0)).toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="'+(i===0 ? 'start' : 'middle')+'" class="sm-val" fill="'+SM_COR[l[0]]+'">'+smDias(l[1])+'</text>'; });
   });
-  s += '<text x="'+xHoje.toFixed(1)+'" y="'+(B1+11)+'" text-anchor="middle" class="sm-ax">hoje</text>';
+  s += '<text x="'+(xHoje+4).toFixed(1)+'" y="'+(B1-4)+'" text-anchor="start" class="sm-ax">hoje</text>';
   // colunas
   s += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+B2+'" y2="'+B2+'" stroke="currentColor" opacity=".12"/>';
-  var cw = Math.min(26, bw*0.2);
+  var cw = Math.min(72, bw*0.34);   // colunas largas, coladas na área das linhas
   C.forEach(function(c, i){
     var x = cx(i), e = c.g.tot.entra||0, eg = (c.g.gm.entra||0) + (c.g.gm.pend||0), cm = c.g.tot.cmv||0;
     if(A.indexOf('gm')===-1) eg = 0;
