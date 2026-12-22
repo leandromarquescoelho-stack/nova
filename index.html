@@ -2546,6 +2546,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pares-ctl:empty{display:none;}
 .pares-ctl .pc-l{font-size:12px; color:var(--text-muted); font-weight:600;}
 .pares-ctl .pc-eq{display:flex; flex-wrap:wrap; gap:6px;}
+.es-dh{flex-wrap:nowrap; align-items:flex-start;} .es-dh > div:first-child{flex:1 1 auto; min-width:0;} .es-dh .es-tipo{margin-left:auto; align-self:flex-start; justify-content:flex-end;} .es-dh .copy-img{margin-left:4px;} @media (max-width:760px){ .es-dh{flex-wrap:wrap;} }
 .es-tipo{display:inline-flex; flex-wrap:wrap; max-width:100%; gap:0; border:1px solid var(--border); border-radius:999px; overflow:hidden; align-self:center; flex:0 0 auto;} .es-tipo button{border:0; background:none; color:var(--text-muted); font:inherit; font-size:11px; font-weight:600; padding:3px 10px; line-height:1.4; cursor:pointer;} .es-tipo button+button{border-left:1px solid var(--border);} .es-tipo button[aria-pressed="true"]{background:var(--text); color:var(--surface);} .es-tipo button[aria-pressed="true"]+button[aria-pressed="true"]{border-left-color:var(--surface);}
 .est-dest{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px;}
 .en-sec{font-size:11px; color:var(--text-muted); font-weight:700; letter-spacing:.03em; margin:10px 0 2px;} .en-sec:first-child{margin-top:0;}
@@ -3614,7 +3615,7 @@ body.cx-on{overflow:hidden;}
       <div class="pl-guias ec-guias" id="esGuias" role="tablist"><button type="button" class="on" data-es="geral" role="tab" aria-selected="true">Visão geral</button><button type="button" data-es="mov" role="tab" aria-selected="false">Movimentação</button><button type="button" data-es="parado" role="tab" aria-selected="false">Estoque parado</button><button type="button" data-es="bloq" role="tab" aria-selected="false">Simulações bloqueados</button><button type="button" data-es="reman" role="tab" aria-selected="false">Remanejamentos</button><button type="button" data-es="produtos" role="tab" aria-selected="false">Produtos</button></div>
       <div class="es-aba" data-esaba="geral">
       <div class="panel" style="margin-bottom:14px;">
-        <div class="panel-head">
+        <div class="panel-head es-dh">
           <div><h2>Valor do Estoque e Giro</h2><div class="psub" id="estDestSub">Estoque atual a custo, com os filtros aplicados</div></div>
           <div class="es-tipo" id="estTipo" role="group" aria-label="Filtro rápido por classificação da peça"></div>
         </div>
