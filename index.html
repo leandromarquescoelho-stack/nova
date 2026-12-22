@@ -2754,9 +2754,13 @@ table.data-table.vp-tbl{min-width:720px;}
 .rm-lojas label{ display:inline-flex; gap:5px; align-items:center; padding:5px 10px; border:1px solid var(--border-strong); border-radius:999px; cursor:pointer; background:var(--surface-2); }
 .rm-lojas label.on{ border-color:var(--accent, #2563eb); background:color-mix(in srgb, var(--accent, #2563eb) 12%, transparent); font-weight:600; }
 .rm-lojas input{ margin:0; }
-.rm-campos{ display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:10px; }
-.rm-campos label{ display:flex; flex-direction:column; gap:4px; color:var(--text-2); }
-.rm-campos input{ padding:6px 8px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; font-weight:700; max-width:120px; }
+.rm-campos{ display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); column-gap:14px; row-gap:4px; }
+.rm-campos label{ margin-bottom:10px; }
+.rm-campos label{ display:grid; grid-template-rows:subgrid; grid-row:span 3; row-gap:4px; align-content:start; color:var(--text-2); }
+.rm-campos .rm-t{ align-self:end; }
+.rm-campos .rm-chk{ display:inline-flex; align-items:center; gap:6px; height:32px; font-weight:700; color:var(--text); }
+.rm-campos input[type=checkbox]{ margin:0; width:16px; height:16px; }
+.rm-campos input[type=number]{ padding:6px 8px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; font-weight:700; max-width:120px; }
 .rm-campos small{ color:var(--text-muted); font-size:11px; }
 .rm-acoes{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
 .rm-kpis{ display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-bottom:12px; }
@@ -12984,7 +12988,7 @@ function rmParLer(){
 function rmRender(){
   var box = document.getElementById('rmPar'); if(!box) return;
   var P = rmParLer(), L = rmLojasDisp(), sel = toSet(P.lojas);
-  function campo(id, t, d){ return '<label>'+t+'<input type="number" min="0" step="1" id="rm_'+id+'" value="'+P[id]+'"><small>'+d+'</small></label>'; }
+  function campo(id, t, d){ return '<label><span class="rm-t">'+t+'</span><input type="number" min="0" step="1" id="rm_'+id+'" value="'+P[id]+'"><small>'+d+'</small></label>'; }
   box.innerHTML = '<div><div class="u-abas-label">Lojas consideradas (cedem e recebem)</div><div class="rm-lojas">' +
       L.map(function(l){ return '<label class="'+(sel[l]?'on':'')+'"><input type="checkbox" data-rml="'+escapeHtml(l)+'"'+(sel[l]?' checked':'')+'>'+escapeHtml(l)+'</label>'; }).join('') +
       '<label><input type="checkbox" id="rmTodas"'+(L.every(function(l){ return sel[l]; })?' checked':'')+'>Todas</label></div></div>' +
@@ -12994,7 +12998,7 @@ function rmRender(){
       campo('alvo', 'Cobertura desejada no destino (dias)', 'quem recebe: vendeu em 2 dias ou mais e o estoque cobre menos que isso') +
       campo('janela', 'Janela de venda (dias)', 'período usado para medir a venda de cada loja (30 a 365)') +
       campo('min_valor', 'Valor mínimo por sugestão (R$)', 'abaixo disso o frete não compensa') +
-      '<label><span><input type="checkbox" id="rm_pend"'+(P.pend!==false?' checked':'')+' style="margin-right:6px">Utilizar o pedido pendente</span><small>o que já foi comprado e não chegou conta como estoque: quem recebe pede menos e quem cede pode ceder mais (só o que tem fisicamente). PEND de 1000 ou mais é bloqueio e não conta</small></label>' +
+      '<label><span class="rm-t">Utilizar o pedido pendente</span><span class="rm-chk"><input type="checkbox" id="rm_pend"'+(P.pend!==false?' checked':'')+'> Sim</span><small>o que já foi comprado e não chegou conta como estoque: quem recebe pede menos e quem cede pode ceder mais (só o que tem fisicamente). PEND de 1000 ou mais é bloqueio e não conta</small></label>' +
     '</div>' +
     '<div class="rm-acoes"><button type="button" class="tbtn primary" id="rmGerar">Gerar análise</button>' +
       '<button type="button" class="tbtn" id="rmPadrao">Restaurar padrão</button>' +
