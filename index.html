@@ -2573,7 +2573,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .sm-tab tr.sm-sec{cursor:pointer; user-select:none;} .sm-tab tr.sm-sec:hover td{background:rgba(127,127,127,.06);}
 .sm-car{display:inline-block; width:14px; color:var(--text-muted); font-size:11px;}
 .sm-fora{color:var(--warning);} .sm-dd{font-size:10px; color:var(--text-muted); font-weight:500;}
-.sm-tab tr.sm-sec td{padding-top:14px; border-bottom:1px solid var(--border-strong);}
+.sm-tab tr.sm-sec td{padding-top:14px; border-bottom:1px solid var(--border-strong); vertical-align:bottom;}
 .sm-tab tr.sm-sec td small.sm-dd{margin-left:2px;}
 .sm-tab tr.sm-sec td.sm-sec-n{font-family:inherit; text-align:left; font-weight:800; font-size:13px; padding-top:14px; color:var(--text); border-bottom:1px solid var(--border-strong);}
 .sm-tab tr.sm-sec td i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:7px;}
@@ -2588,8 +2588,10 @@ tr.sm-du .sm-in{width:52px;}
 .sm-dias{font-size:13px;} .sm-dias.sm-baixo{color:var(--critical);} .sm-dias.sm-alto{color:var(--warning);} .sm-dias.sm-ok{color:var(--good);}
 .sm-neg{color:var(--critical);} .sm-prec{color:var(--text-2);}
 .sm-svg{width:100%; height:auto; display:block; color:var(--text);}
-.sm-ax{font-size:11px; fill:var(--text-muted);} .sm-val{font-size:10.5px; font-weight:700;}
-.sm-leg{display:flex; gap:16px; font-size:12px; color:var(--text-2); margin-top:4px;} .sm-leg i{display:inline-block; width:10px; height:3px; border-radius:2px; margin-right:6px; vertical-align:middle;}
+.sm-ax{font-size:10px; fill:var(--text-muted);} .sm-val{font-size:9.5px; font-weight:600;} .sm-bv{font-size:8.5px; fill:var(--text-muted);} .sm-mes{font-size:10.5px; fill:var(--text-2);}
+.sm-tri{font-size:9.5px; fill:var(--text-muted); letter-spacing:.04em; text-transform:uppercase;} .sm-tri.on{fill:var(--accent); font-weight:700;} .sm-triclk{cursor:pointer;}
+.sm-trires{margin-top:8px; font-size:12px; color:var(--text-2); padding:8px 10px; border-radius:8px; background:rgba(34,211,238,.06);}
+.sm-leg{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:11.5px; color:var(--text-muted); margin-top:4px;} .sm-leg i{display:inline-block; width:12px; height:2px; border-radius:2px; margin-right:6px; vertical-align:middle;} .sm-leg i.tr{height:0; border-top:1.5px dashed; background:none !important;} .sm-leg b.cl{display:inline-block; width:8px; height:9px; border-radius:2px; margin-right:3px; vertical-align:-1px; opacity:.6;}
 .sm-notas ul{margin:8px 0 0; padding-left:18px; font-size:12.5px; color:var(--text-2); line-height:1.6;}
 @media (max-width:900px){ .sm-kpis{grid-template-columns:repeat(2,minmax(0,1fr));} .sm-kpis .ed.big{grid-column:span 2;} }
 .en-sec{font-size:11px; color:var(--text-muted); font-weight:700; letter-spacing:.03em; margin:10px 0 2px;} .en-sec:first-child{margin-top:0;}
@@ -18903,36 +18905,109 @@ function smDesenhar(){
       '<button type="button" class="btn-sm" data-sma="limpar" title="Apaga os valores digitados (compras e dias úteis)">Limpar valores</button>' +
       '<button type="button" class="btn-sm" data-sma="xlsx">&#11015; Excel</button></div></div>' +
       '<div class="sm-scroll"><table class="sm-tab">'+h+'</table></div></div>' +
-    '<div class="panel" style="margin-top:14px;"><div class="panel-head"><div><h2>Dias de suprimento no fim de cada mês</h2><div class="psub">'+(M.alvo ? 'Faixa: meta de '+fmtUn(M.alvo)+' dias ± 15%' : 'Informe a meta de dias nas premissas para ver a faixa e a entrada necessária')+'</div></div></div>' +
+    '<div class="panel" style="margin-top:14px;"><div class="panel-head"><div><h2>Dias de suprimento, compras e custo da venda</h2><div class="psub">Linhas: dias de suprimento no fim de cada mês'+(M.alvo ? ' (faixa: meta de '+fmtUn(M.alvo)+' dias ± 15%)' : '')+' · colunas: compras que entram e custo da venda do mês, em R$ milhões · clique no trimestre para destacar</div></div></div>' +
       '<div id="smGraf"></div></div>' +
     '<div class="panel sm-notas" style="margin-top:14px;"><h2 style="font-size:14px;">Como a conta é feita</h2><ul>'+notas.map(function(t){ return '<li>'+escapeHtml(t)+'</li>'; }).join('')+'</ul></div>';
   smGrafico(M);
 }
+// gráfico: em cima os dias de suprimento (linhas), embaixo as colunas de compras (entrada) e custo da venda do mês;
+// divisões discretas por trimestre: clique no trimestre destaca o período e mostra o resumo dele
+function smTri(k){ var p = k.split('-'); return p[0]+'-T'+(Math.floor((+p[1]-1)/3)+1); }
+function smTriRot(t){ var p = t.split('-T'); return p[1]+'º tri/'+p[0].slice(2); }
 function smGrafico(M){
   var el = document.getElementById('smGraf'); if(!el) return;
-  var C = M.cols.filter(function(c){ return c.tipo!=='real'; });
-  var pts = [{rot:'Hoje', v:{gm:M.hoje.gm.dias, alt:M.hoje.alt.dias, tot:M.hoje.tot.dias}}].concat(C.map(function(c){ return {rot:smMesRot(c.k), v:{gm:c.g.gm.dias, alt:c.g.alt.dias, tot:c.g.tot.dias}}; }));
-  var W = 820, H = 230, L = 44, R = 16, T = 14, B = 30, max = 0;
-  pts.forEach(function(p){ ['gm','alt','tot'].forEach(function(g){ if(p.v[g]!==null && p.v[g]>max) max = p.v[g]; }); });
-  if(M.alvo) max = Math.max(max, M.alvo*1.2);
-  var passo = Math.max(10, Math.ceil(max*1.1/4/10)*10); max = passo*4;
-  function X(i){ return L + (pts.length>1 ? i*(W-L-R)/(pts.length-1) : (W-L-R)/2); }
-  function Y(v){ return T + (H-T-B)*(1 - v/max); }
-  var s = '<svg viewBox="0 0 '+W+' '+H+'" class="sm-svg" role="img" aria-label="Dias de suprimento por mês">';
-  for(var j = 0; j <= 4; j++){ var v = max*j/4, y = Y(v); s += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="currentColor" opacity=".08"/><text x="'+(L-6)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end" class="sm-ax">'+fmtUn(v)+'</text>'; }
-  if(M.alvo){ var y1 = Y(Math.min(max, M.alvo*1.15)), y2 = Y(M.alvo*0.85);
-    s += '<rect x="'+L+'" width="'+(W-L-R)+'" y="'+y1.toFixed(1)+'" height="'+(y2-y1).toFixed(1)+'" fill="var(--good)" opacity=".08"/><line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(M.alvo).toFixed(1)+'" y2="'+Y(M.alvo).toFixed(1)+'" stroke="var(--good)" stroke-dasharray="4 4" opacity=".6"/>'; }
-  pts.forEach(function(p, i){ s += '<text x="'+X(i).toFixed(1)+'" y="'+(H-10)+'" text-anchor="middle" class="sm-ax">'+p.rot+'</text>'; });
-  ['tot','alt','gm'].forEach(function(g){
-    var d = '', ok = pts.filter(function(p){ return p.v[g]!==null; }).length; if(!ok) return;
-    pts.forEach(function(p, i){ if(p.v[g]===null) return; d += (d ? 'L' : 'M')+X(i).toFixed(1)+' '+Y(Math.max(0, p.v[g])).toFixed(1); });
-    s += '<path d="'+d+'" fill="none" stroke="'+SM_COR[g]+'" stroke-width="'+(g==='tot' ? 1.6 : 2.4)+'"'+(g==='tot' ? ' stroke-dasharray="5 4"' : '')+'/>';
-    pts.forEach(function(p, i){ if(p.v[g]===null) return; var y = Y(Math.max(0, p.v[g]));
-      s += '<circle cx="'+X(i).toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.2" fill="'+SM_COR[g]+'"><title>'+({gm:'GM', alt:'Alternativos', tot:'Total'})[g]+' · '+p.rot+': '+smDias(p.v[g])+' dias</title></circle>';
-      if(g!=='tot') s += '<text x="'+X(i).toFixed(1)+'" y="'+(y-8).toFixed(1)+'" text-anchor="middle" class="sm-val" fill="'+SM_COR[g]+'">'+smDias(p.v[g])+'</text>'; });
+  var C = M.cols.filter(function(c){ return c.tipo!=='real'; }), n = C.length;
+  var W = 900, L = 40, R = 14, T1 = 30, B1 = 196, T2 = 222, B2 = 292, H = 314;
+  var bw = (W-L-R)/n;
+  function cx(i){ return L + bw*(i+0.5); }
+  var xHoje = L + bw*0.14;
+  // linhas de dias: "hoje" no começo do mês atual e o fim de cada mês
+  var S = ['gm','alt','tot'].map(function(g){
+    return {g:g, pts:[{x:xHoje, v:M.hoje[g].dias, rot:'Hoje'}].concat(C.map(function(c, i){ return {x:cx(i), v:c.g[g].dias, rot:smMesRot(c.k)}; }))};
   });
-  s += '</svg><div class="sm-leg"><span><i style="background:'+SM_COR.gm+'"></i>GM</span><span><i style="background:'+SM_COR.alt+'"></i>Alternativos</span><span><i style="background:'+SM_COR.tot+'"></i>Total</span></div>';
-  el.innerHTML = s;
+  var max = 0;
+  S.forEach(function(s){ s.pts.forEach(function(p){ if(p.v!==null && p.v>max) max = p.v; }); });
+  if(M.alvo) max = Math.max(max, M.alvo*1.2);
+  var passo = Math.max(10, Math.ceil(max*1.08/4/10)*10); max = passo*4;
+  function Y(v){ return T1 + (B1-T1)*(1 - Math.max(0, v)/max); }
+  // colunas: compras que entram (GM + alternativos) e custo da venda do mês, na mesma base do estoque
+  var bmax = 0;
+  C.forEach(function(c){ bmax = Math.max(bmax, c.g.tot.entra||0, c.g.tot.cmv||0); });
+  bmax = bmax || 1;
+  function YB(v){ return B2 - (B2-T2)*Math.max(0, v)/bmax; }
+  function mi(v){ return (v/1e6).toLocaleString('pt-BR', {maximumFractionDigits:1}); }
+  var s = '<svg viewBox="0 0 '+W+' '+H+'" class="sm-svg" role="img" aria-label="Dias de suprimento, compras e custo da venda por mês">';
+  // trimestres: faixas clicáveis e divisões discretas
+  var tris = [];
+  C.forEach(function(c, i){ var t = smTri(c.k); if(!tris.length || tris[tris.length-1].t!==t) tris.push({t:t, i0:i, i1:i}); else tris[tris.length-1].i1 = i; });
+  if(SM.trim && !tris.some(function(q){ return q.t===SM.trim; })) SM.trim = null;
+  tris.forEach(function(q, j){
+    var x0 = L + bw*q.i0, x1 = L + bw*(q.i1+1), on = SM.trim===q.t;
+    if(on) s += '<rect x="'+x0.toFixed(1)+'" y="6" width="'+(x1-x0).toFixed(1)+'" height="'+(B2-6)+'" rx="6" fill="var(--accent)" opacity=".06"/>';
+    if(j>0) s += '<line x1="'+x0.toFixed(1)+'" x2="'+x0.toFixed(1)+'" y1="8" y2="'+B2+'" stroke="currentColor" opacity=".14" stroke-dasharray="2 4"/>';
+    s += '<text x="'+((x0+x1)/2).toFixed(1)+'" y="16" text-anchor="middle" class="sm-tri'+(on ? ' on' : '')+'">'+smTriRot(q.t)+'</text>';
+  });
+  // grade e eixo dos dias
+  for(var j = 0; j <= 4; j++){ var v = passo*j, y = Y(v);
+    s += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="currentColor" opacity="'+(j ? '.05' : '.12')+'"/>' +
+         '<text x="'+(L-6)+'" y="'+(y+3).toFixed(1)+'" text-anchor="end" class="sm-ax">'+fmtUn(v)+'</text>'; }
+  if(M.alvo){ var ya = Y(Math.min(max, M.alvo*1.15)), yb = Y(M.alvo*0.85);
+    s += '<rect x="'+L+'" width="'+(W-L-R)+'" y="'+ya.toFixed(1)+'" height="'+(yb-ya).toFixed(1)+'" fill="var(--good)" opacity=".06"/>' +
+         '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(M.alvo).toFixed(1)+'" y2="'+Y(M.alvo).toFixed(1)+'" stroke="var(--good)" stroke-width=".8" stroke-dasharray="3 4" opacity=".55"/>' +
+         '<text x="'+(W-R-2)+'" y="'+(Y(M.alvo)-4).toFixed(1)+'" text-anchor="end" class="sm-ax" style="fill:var(--good)">meta '+fmtUn(M.alvo)+'</text>'; }
+  // linhas
+  S.slice().reverse().forEach(function(o){
+    var d = ''; o.pts.forEach(function(p){ if(p.v===null) return; d += (d ? 'L' : 'M')+p.x.toFixed(1)+' '+Y(p.v).toFixed(1); });
+    if(!d) return;
+    s += '<path d="'+d+'" fill="none" stroke="'+SM_COR[o.g]+'" stroke-width="'+(o.g==='tot' ? 1 : 1.5)+'" stroke-linejoin="round"'+(o.g==='tot' ? ' stroke-dasharray="4 4" opacity=".7"' : ' opacity=".9"')+'/>';
+    o.pts.forEach(function(p){ if(p.v===null) return;
+      s += '<circle cx="'+p.x.toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="'+(o.g==='tot' ? 1.6 : 2.3)+'" fill="'+SM_COR[o.g]+'"><title>'+({gm:'GM', alt:'Alternativos', tot:'Total'})[o.g]+' · '+p.rot+': '+smDias(p.v)+' dias</title></circle>'; });
+  });
+  // rótulos de GM e alternativos sem sobrepor: o de cima vai acima do ponto, o de baixo abaixo
+  S[0].pts.forEach(function(p, i){
+    var a = p.v, b = S[1].pts[i].v, ya = a===null ? null : Y(a), yb = b===null ? null : Y(b), lab = [];
+    if(ya!==null && yb!==null && Math.abs(ya-yb) < 16){
+      var gmCima = ya <= yb; lab.push(['gm', a, gmCima ? Math.min(ya, yb)-6 : Math.max(ya, yb)+12]); lab.push(['alt', b, gmCima ? Math.max(ya, yb)+12 : Math.min(ya, yb)-6]);
+    } else { if(ya!==null) lab.push(['gm', a, ya-6]); if(yb!==null) lab.push(['alt', b, yb-6]); }
+    lab.forEach(function(l){ var y = Math.max(T1-2, Math.min(B1-3, l[2]));
+      s += '<text x="'+(p.x + (i===0 ? 2 : 0)).toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="'+(i===0 ? 'start' : 'middle')+'" class="sm-val" fill="'+SM_COR[l[0]]+'">'+smDias(l[1])+'</text>'; });
+  });
+  s += '<text x="'+xHoje.toFixed(1)+'" y="'+(B1+11)+'" text-anchor="middle" class="sm-ax">hoje</text>';
+  // colunas
+  s += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+B2+'" y2="'+B2+'" stroke="currentColor" opacity=".12"/>';
+  var cw = Math.min(26, bw*0.2);
+  C.forEach(function(c, i){
+    var x = cx(i), e = c.g.tot.entra||0, eg = (c.g.gm.entra||0) + (c.g.gm.pend||0), cm = c.g.tot.cmv||0;
+    var x1 = x - cw - 2, x2 = x + 2;
+    var yE = YB(e), yG = YB(eg);
+    s += '<g><title>'+smMesRot(c.k)+' · compras que entram: '+fmtMoney(e)+' (GM '+fmtMoney(eg)+' · alternativos '+fmtMoney(e-eg)+')</title>' +
+      '<rect x="'+x1.toFixed(1)+'" y="'+yG.toFixed(1)+'" width="'+cw.toFixed(1)+'" height="'+(B2-yG).toFixed(1)+'" rx="2" fill="'+SM_COR.gm+'" opacity=".55"/>' +
+      '<rect x="'+x1.toFixed(1)+'" y="'+yE.toFixed(1)+'" width="'+cw.toFixed(1)+'" height="'+Math.max(0, yG-yE).toFixed(1)+'" rx="2" fill="'+SM_COR.alt+'" opacity=".55"/></g>';
+    s += '<rect x="'+x2.toFixed(1)+'" y="'+YB(cm).toFixed(1)+'" width="'+cw.toFixed(1)+'" height="'+(B2-YB(cm)).toFixed(1)+'" rx="2" fill="var(--text-muted)" opacity=".45"><title>'+smMesRot(c.k)+' · custo da venda: '+fmtMoney(cm)+' (venda '+fmtMoney(c.g.tot.venda)+')</title></rect>';
+    if(e>0) s += '<text x="'+(x1+cw/2).toFixed(1)+'" y="'+(yE-3).toFixed(1)+'" text-anchor="middle" class="sm-bv">'+mi(e)+'</text>';
+    if(cm>0) s += '<text x="'+(x2+cw/2).toFixed(1)+'" y="'+(YB(cm)-3).toFixed(1)+'" text-anchor="middle" class="sm-bv">'+mi(cm)+'</text>';
+    s += '<text x="'+x.toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" class="sm-ax sm-mes">'+smMesRot(c.k)+'</text>';
+  });
+  s += '<text x="'+(L-6)+'" y="'+(T2+4)+'" text-anchor="end" class="sm-ax">R$ mi</text>';
+  // trimestre destacado: o resto fica apagado; faixa clicável por cima de tudo
+  tris.forEach(function(q){
+    var x0 = L + bw*q.i0, x1 = L + bw*(q.i1+1);
+    if(SM.trim && SM.trim!==q.t) s += '<rect x="'+x0.toFixed(1)+'" y="20" width="'+(x1-x0).toFixed(1)+'" height="'+(H-20)+'" fill="var(--surface)" opacity=".6" pointer-events="none"/>';
+    s += '<rect class="sm-triclk" data-smq="'+q.t+'" x="'+x0.toFixed(1)+'" y="0" width="'+(x1-x0).toFixed(1)+'" height="22" fill="transparent"><title>'+(SM.trim===q.t ? 'Clique para tirar o destaque' : 'Clique para destacar o '+smTriRot(q.t))+'</title></rect>';
+  });
+  s += '</svg>';
+  var leg = '<div class="sm-leg"><span><i style="background:'+SM_COR.gm+'"></i>GM (dias)</span><span><i style="background:'+SM_COR.alt+'"></i>Alternativos (dias)</span><span><i class="tr" style="border-color:'+SM_COR.tot+'"></i>Total (dias)</span>' +
+    '<span><b class="cl" style="background:'+SM_COR.gm+'"></b><b class="cl" style="background:'+SM_COR.alt+'"></b>Compras que entram (GM + alternativos)</span><span><b class="cl" style="background:var(--text-muted)"></b>Custo da venda do mês</span></div>';
+  var res = '';
+  if(SM.trim){
+    var Q = C.filter(function(c){ return smTri(c.k)===SM.trim; }), u = Q[Q.length-1];
+    var e = 0, cm = 0, ve = 0, ini = Q[0].g.tot.estIni;
+    Q.forEach(function(c){ e += c.g.tot.entra||0; cm += c.g.tot.cmv||0; ve += c.g.tot.venda||0; });
+    res = '<div class="sm-trires"><b>'+smTriRot(SM.trim)+'</b> ('+Q.map(function(c){ return smMesRot(c.k); }).join(', ')+') · compras '+fmtMoney(e)+' · venda '+fmtMoney(ve)+' · custo da venda '+fmtMoney(cm) +
+      ' · estoque '+(u.g.tot.estFim-ini>=0 ? 'sobe ' : 'cai ')+fmtMoney(Math.abs(u.g.tot.estFim-ini))+' · dias no fim: GM '+smDias(u.g.gm.dias)+', alternativos '+smDias(u.g.alt.dias)+', total '+smDias(u.g.tot.dias)+
+      (Q[0].tipo==='atual' ? ' · no mês atual conta só o que falta vender' : '')+'</div>';
+  }
+  el.innerHTML = s + leg + res;
 }
 // premissas: desenhadas uma vez e atualizadas (para não perder o foco ao digitar)
 function smPremissas(){
@@ -18990,6 +19065,8 @@ function smLigar(){
   if(SM.ligado) return; SM.ligado = true;
   var raiz = document.getElementById('gmSimular');
   raiz.addEventListener('click', function(ev){
+    var tq = ev.target.closest('[data-smq]');
+    if(tq){ var q = tq.getAttribute('data-smq'); SM.trim = SM.trim===q ? null : q; if(SM.modelo) smGrafico(SM.modelo); return; }
     var sc = ev.target.closest('[data-smsec]');
     if(sc){ var gq = sc.getAttribute('data-smsec'); if(SM.rec[gq]) delete SM.rec[gq]; else SM.rec[gq] = 1;
       try{ localStorage.setItem('nc_sm_rec', JSON.stringify(SM.rec)); }catch(e){} smDesenhar(); return; }
