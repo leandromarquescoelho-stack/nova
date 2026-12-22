@@ -2592,7 +2592,7 @@ tr.sm-du .sm-in{width:52px;}
 .sm-neg{color:var(--critical);} .sm-prec{color:var(--text-2);}
 .sm-svg{width:100%; height:auto; display:block; color:var(--text);}
 .sm-ax{font-size:10.5px; fill:var(--text-muted);} .sm-val{font-size:10px; font-weight:600;} .sm-bv{font-size:8.5px; fill:var(--text-muted);} .sm-mes{font-size:10.5px; fill:var(--text-2);}
-.sm-tri{font-size:9.5px; fill:var(--text-muted); letter-spacing:.04em; text-transform:uppercase;} .sm-tri.on{fill:var(--accent); font-weight:700;} .sm-triclk{cursor:pointer;}
+.sm-tri{font-size:9.5px; fill:var(--text-muted); letter-spacing:.04em; text-transform:uppercase;} .sm-tri.on{fill:var(--accent); font-weight:700;} .sm-tri.sm-sem{font-weight:600; opacity:.85;} .sm-triclk{cursor:pointer;}
 .sm-trires{margin-top:8px; font-size:12px; color:var(--text-2); padding:8px 10px; border-radius:8px; background:rgba(34,211,238,.06);}
 .sm-leg{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:11.5px; color:var(--text-muted); margin-top:4px;} .sm-leg i{display:inline-block; width:12px; height:2px; border-radius:2px; margin-right:6px; vertical-align:middle;} .sm-leg i.tr{height:0; border-top:1.5px dashed; background:none !important;} .sm-leg b.cl{display:inline-block; width:8px; height:9px; border-radius:2px; margin-right:3px; vertical-align:-1px; opacity:.6;}
 .sm-notas ul{margin:8px 0 0; padding-left:18px; font-size:12.5px; color:var(--text-2); line-height:1.6;}
@@ -18658,7 +18658,7 @@ var SM_CFG = (function(){ var o = {}; try{ o = JSON.parse(localStorage.getItem('
   // versão 1 tinha a opção "custo + impostos" e o % de custo pelos 2 últimos meses: o custo do BI (venda − lucro bruto) já leva os impostos
   if(o.v!==2){ delete o.custo; delete o.imp; delete o.cbase; delete o.fora; o.v = 2; }
   delete o.custo; delete o.imp;
-  var c = Object.assign({}, SM_PADRAO, o); ['gm','ent','alt','du'].forEach(function(k){ if(!c[k] || typeof c[k]!=='object') c[k] = {}; });
+  var c = Object.assign({}, SM_PADRAO, o); ['gm','ent','alt','du','eig','eia'].forEach(function(k){ if(!c[k] || typeof c[k]!=='object') c[k] = {}; });
   if(!Array.isArray(c.fora)) c.fora = []; if(!c.grupo || typeof c.grupo!=='object') c.grupo = {}; return c; })();
 var SM_SEM_CLS = 'Sem classificação';
 var SM_COR = {gm:'var(--accent)', alt:'#f472b6', tot:'var(--text-2)'};
@@ -18799,6 +18799,9 @@ function smCalc(){
       o.pend = c.tipo==='atual' ? Gg.pend : 0;
       o.saida = cProj;
       o.estIni = estAnt[g];
+      // regra da planilha no mês atual: estoque final do mês anterior (digitado) + compras do mês inteiro − custo da venda do mês inteiro
+      o.eiDig = c.tipo==='atual' ? cfg[g==='gm' ? 'eig' : 'eia'][c.k] : null; if(o.eiDig===undefined) o.eiDig = null;
+      if(o.eiDig!=null && Gg.L.length){ o.estIni = +o.eiDig; o.saida = o.cmv; o.pend = 0; }
       o.estFim = o.estIni - o.saida + o.entra + o.pend;
       o.dias = o.cmv>0 ? Math.max(0, o.estFim)/(o.cmv/30) : null;
       // quanto precisa entrar no mês para fechar com a meta de dias (seguindo as compras digitadas nos meses anteriores)
@@ -18883,13 +18886,17 @@ function smDesenhar(){
     h += linha(nomeCusto, function(c){ return money(c.g[g].cmv); }, '', dicaCusto);
     h += linha('Margem', function(c){ return smPct(c.g[g].mg); }, 'sm-mg');
     if(g==='gm'){
-      h += linha('Objetivo de compra GM', function(c){ return inp('gm', c, c.g.gm.obj, c.tipo==='atual' ? 'a entrar' : 'R$'); }, 'sm-edit');
+      h += linha('Objetivo de compra GM', function(c){ return inp('gm', c, c.g.gm.obj, c.tipo==='atual' ? (c.g.gm.eiDig!=null ? 'mês inteiro' : 'a entrar') : 'R$'); }, 'sm-edit');
       h += linha('Entra no estoque', function(c){ if(c.tipo==='real') return ''; var o = c.g.gm;
         return inp('ent', c, o.entDig, o.entAuto ? smIn(o.entAuto) : '', 'Vazio = objetivo × '+Math.round(M.distr*100)+'% (distribuição). Digite para usar outro valor.'); }, 'sm-edit', 'Valor que entra no estoque: objetivo × % de distribuição, ou o valor digitado');
     } else {
-      h += linha('Compra de alternativos', function(c){ return inp('alt', c, c.g.alt.dig, c.tipo==='atual' ? 'a entrar' : 'R$'); }, 'sm-edit');
+      h += linha('Compra de alternativos', function(c){ return inp('alt', c, c.g.alt.dig, c.tipo==='atual' ? (c.g.alt.eiDig!=null ? 'mês inteiro' : 'a entrar') : 'R$'); }, 'sm-edit');
     }
     if(cfg.pend) h += linha('Pedidos pendentes', function(c){ return c.tipo==='atual' ? money(c.g[g].pend) : ''; }, 'sm-mg', 'Pedidos já feitos e ainda não recebidos (quantidade pendente × custo unitário do item na loja), somados no mês atual');
+    h += linha('Estoque inicial', function(c){ if(c.tipo==='real') return ''; var o = c.g[g];
+      if(c.tipo==='atual') return inp(g==='gm' ? 'eig' : 'eia', c, o.eiDig, 'hoje: '+smIn(M.hoje[g].est),
+        'Vazio: parte do estoque de hoje e desconta só os dias úteis que faltam. Digite o estoque final do mês anterior para usar a regra da planilha: esse estoque + compras do mês inteiro − custo da venda do mês inteiro.');
+      return money(o.estIni); }, 'sm-edit', 'Estoque final do mês anterior. No mês atual: vazio = estoque de hoje; digitado = estoque final do mês anterior (regra da planilha)');
     h += linha('Estoque final', function(c){ return money(c.g[g].estFim); }, 'sm-est');
     h += linha('Dias de suprimento', function(c){ return diasCel(c.g[g]); }, 'sm-dl');
     if(M.alvo) h += linha('Entrada para '+fmtUn(M.alvo)+' dias', function(c){ var v = c.g[g].precisa; return v===null||v===undefined ? '' : '<span class="sm-prec">'+fmtMoney(v)+'</span>'; }, 'sm-mg',
@@ -18912,7 +18919,9 @@ function smDesenhar(){
   var notas = [
     'Venda projetada = média diária de '+baseTxt+' × dias úteis do mês'+(M.cr!==1 ? ' × '+(M.cr*100-100).toFixed(1).replace('.', ',')+'% de crescimento' : '')+'. '+A.map(function(g){ return M.gNome[g]+': '+fmtMoney(M.G[g].fatDia*M.cr)+' por dia útil, custo '+smPct(M.G[g].pct)+' da venda'; }).join('. ')+'.',
     'Custo da venda = venda − lucro bruto do BI, ou seja, custo do produto + PIS, COFINS e ICMS (a mesma base da planilha). O projetado usa o % de custo de '+(M.cbase.length ? smMesRot(M.cbase[0])+(M.cbase.length>1 ? ' a '+smMesRot(M.cbase[M.cbase.length-1]) : '') : '—')+'.',
-    'Estoque final = estoque do mês anterior − custo da venda + compras que entram. O mês atual parte do estoque de hoje e desconta só os '+fmtUn(cAt.duRest)+' dias úteis que faltam.',
+    'Estoque final = estoque final do mês anterior + compras do mês − custo da venda do mês, tudo a custo (regra da planilha). '+(A.some(function(g){ return cAt.g[g].eiDig!=null; })
+      ? 'No mês atual, com o estoque final do mês anterior digitado, entram as compras e o custo da venda do mês inteiro.'
+      : 'O mês atual parte do estoque de hoje e desconta só os '+fmtUn(cAt.duRest)+' dias úteis que faltam; para usar o mês inteiro, digite o estoque final do mês anterior na linha Estoque inicial.'),
     'Dias de suprimento = estoque final ÷ (custo da venda do mês ÷ 30), a mesma conta da planilha e do giro do BI.',
     'O estoque fica a custo do produto (sem impostos), como na planilha.',
     'Estoque de hoje e vendas: todas as lojas do seu acesso, pela classificação da peça. Os valores digitados ficam guardados só neste navegador.'
@@ -18930,12 +18939,15 @@ function smDesenhar(){
 }
 // gráfico: em cima os dias de suprimento (linhas), embaixo as colunas de compras (entrada) e custo da venda do mês;
 // divisões discretas por trimestre: clique no trimestre destaca o período e mostra o resumo dele
-function smTri(k){ var p = k.split('-'); return p[0]+'-T'+(Math.floor((+p[1]-1)/3)+1); }
-function smTriRot(t){ var p = t.split('-T'); return p[1]+'º tri/'+p[0].slice(2); }
+// períodos do gráfico: trimestres Q1 a Q4 e semestres H1 e H2 (chave "2027-Q1", "2027-H1")
+function smTri(k){ var p = k.split('-'); return p[0]+'-Q'+(Math.floor((+p[1]-1)/3)+1); }
+function smSem(k){ var p = k.split('-'); return p[0]+'-H'+(+p[1]<=6 ? 1 : 2); }
+function smPer(k, t){ return t.indexOf('-H')!==-1 ? smSem(k) : smTri(k); }
+function smTriRot(t){ var p = t.split('-'); return p[1]+'/'+p[0].slice(2); }
 function smGrafico(M){
   var el = document.getElementById('smGraf'); if(!el) return;
   var C = M.cols.filter(function(c){ return c.tipo!=='real'; }), n = C.length;
-  var W = 1000, L = 40, R = 14, T1 = 28, B1 = 152, T2 = 164, B2 = 224, H = 242;   // quadro mais baixo (pedido do Leandro)
+  var W = 1000, L = 40, R = 14, T1 = 36, B1 = 156, T2 = 168, B2 = 228, H = 246;   // quadro mais baixo (pedido do Leandro)
   var bw = (W-L-R)/n;
   function cx(i){ return L + bw*(i+0.5); }
   var xHoje = L + bw*0.14;
@@ -18957,14 +18969,16 @@ function smGrafico(M){
   function mi(v){ return (v/1e6).toLocaleString('pt-BR', {maximumFractionDigits:1}); }
   var s = '<svg viewBox="0 0 '+W+' '+H+'" class="sm-svg" role="img" aria-label="Dias de suprimento, compras e custo da venda por mês">';
   // trimestres: faixas clicáveis e divisões discretas
-  var tris = [];
-  C.forEach(function(c, i){ var t = smTri(c.k); if(!tris.length || tris[tris.length-1].t!==t) tris.push({t:t, i0:i, i1:i}); else tris[tris.length-1].i1 = i; });
-  if(SM.trim && !tris.some(function(q){ return q.t===SM.trim; })) SM.trim = null;
-  tris.forEach(function(q, j){
-    var x0 = L + bw*q.i0, x1 = L + bw*(q.i1+1), on = SM.trim===q.t;
-    if(on) s += '<rect x="'+x0.toFixed(1)+'" y="6" width="'+(x1-x0).toFixed(1)+'" height="'+(B2-6)+'" rx="6" fill="var(--accent)" opacity=".06"/>';
-    if(j>0) s += '<line x1="'+x0.toFixed(1)+'" x2="'+x0.toFixed(1)+'" y1="8" y2="'+B2+'" stroke="currentColor" opacity=".14" stroke-dasharray="2 4"/>';
-    s += '<text x="'+((x0+x1)/2).toFixed(1)+'" y="16" text-anchor="middle" class="sm-tri'+(on ? ' on' : '')+'">'+smTriRot(q.t)+'</text>';
+  // semestres (H1/H2) na linha de cima e trimestres (Q1 a Q4) logo abaixo; os dois clicáveis
+  function faixas(fn, nivel){ var o = [];
+    C.forEach(function(c, i){ var t = fn(c.k); if(!o.length || o[o.length-1].t!==t) o.push({t:t, i0:i, i1:i, nv:nivel}); else o[o.length-1].i1 = i; }); return o; }
+  var sems = faixas(smSem, 'h'), tris = faixas(smTri, 'q'), pers = sems.concat(tris);
+  if(SM.trim && !pers.some(function(q){ return q.t===SM.trim; })) SM.trim = null;
+  pers.forEach(function(q){
+    var x0 = L + bw*q.i0, x1 = L + bw*(q.i1+1), on = SM.trim===q.t, yT = q.nv==='h' ? 10 : 24;
+    if(on) s += '<rect x="'+x0.toFixed(1)+'" y="'+(yT-8)+'" width="'+(x1-x0).toFixed(1)+'" height="'+(B2-yT+8)+'" rx="6" fill="var(--accent)" opacity=".06"/>';
+    if(q.i0>0) s += '<line x1="'+x0.toFixed(1)+'" x2="'+x0.toFixed(1)+'" y1="'+(q.nv==='h' ? 2 : 16)+'" y2="'+B2+'" stroke="currentColor" opacity="'+(q.nv==='h' ? '.22' : '.14')+'" stroke-dasharray="2 4"/>';
+    s += '<text x="'+((x0+x1)/2).toFixed(1)+'" y="'+yT+'" text-anchor="middle" class="sm-tri'+(q.nv==='h' ? ' sm-sem' : '')+(on ? ' on' : '')+'">'+smTriRot(q.t)+'</text>';
   });
   // grade e eixo dos dias
   for(var j = 0; j <= 4; j++){ var v = passo*j, y = Y(v);
@@ -19011,10 +19025,11 @@ function smGrafico(M){
   });
   s += '<text x="'+(L-6)+'" y="'+(T2+4)+'" text-anchor="end" class="sm-ax">R$ mi</text>';
   // trimestre destacado: o resto fica apagado; faixa clicável por cima de tudo
-  tris.forEach(function(q){
+  if(SM.trim) C.forEach(function(c, i){ if(smPer(c.k, SM.trim)!==SM.trim)
+    s += '<rect x="'+(L + bw*i).toFixed(1)+'" y="28" width="'+bw.toFixed(1)+'" height="'+(H-28)+'" fill="var(--surface)" opacity=".6" pointer-events="none"/>'; });
+  pers.forEach(function(q){
     var x0 = L + bw*q.i0, x1 = L + bw*(q.i1+1);
-    if(SM.trim && SM.trim!==q.t) s += '<rect x="'+x0.toFixed(1)+'" y="20" width="'+(x1-x0).toFixed(1)+'" height="'+(H-20)+'" fill="var(--surface)" opacity=".6" pointer-events="none"/>';
-    s += '<rect class="sm-triclk" data-smq="'+q.t+'" x="'+x0.toFixed(1)+'" y="0" width="'+(x1-x0).toFixed(1)+'" height="22" fill="transparent"><title>'+(SM.trim===q.t ? 'Clique para tirar o destaque' : 'Clique para destacar o '+smTriRot(q.t))+'</title></rect>';
+    s += '<rect class="sm-triclk" data-smq="'+q.t+'" x="'+x0.toFixed(1)+'" y="'+(q.nv==='h' ? 0 : 14)+'" width="'+(x1-x0).toFixed(1)+'" height="14" fill="transparent"><title>'+(SM.trim===q.t ? 'Clique para tirar o destaque' : 'Clique para destacar '+smTriRot(q.t))+'</title></rect>';
   });
   s += '</svg>';
   var leg = '<div class="sm-leg">'+(A.indexOf('gm')!==-1 ? '<span><i style="background:'+SM_COR.gm+'"></i>GM (dias)</span>' : '')+(A.indexOf('alt')!==-1 ? '<span><i style="background:'+SM_COR.alt+'"></i>Alternativos (dias)</span>' : '')+
@@ -19022,7 +19037,7 @@ function smGrafico(M){
     '<span>'+A.map(function(g){ return '<b class="cl" style="background:'+SM_COR[g]+'"></b>'; }).join('')+'Compras que entram ('+A.map(function(g){ return M.gNome[g]; }).join(' + ')+')</span><span><b class="cl" style="background:var(--text-muted)"></b>Custo da venda do mês</span></div>';
   var res = '';
   if(SM.trim){
-    var Q = C.filter(function(c){ return smTri(c.k)===SM.trim; }), u = Q[Q.length-1];
+    var Q = C.filter(function(c){ return smPer(c.k, SM.trim)===SM.trim; }), u = Q[Q.length-1];
     var e = 0, cm = 0, ve = 0, ini = Q[0].g.tot.estIni;
     Q.forEach(function(c){ e += c.g.tot.entra||0; cm += c.g.tot.cmv||0; ve += c.g.tot.venda||0; });
     res = '<div class="sm-trires"><b>'+smTriRot(SM.trim)+'</b> ('+Q.map(function(c){ return smMesRot(c.k); }).join(', ')+') · compras '+fmtMoney(e)+' · venda '+fmtMoney(ve)+' · custo da venda '+fmtMoney(cm) +
@@ -19106,7 +19121,7 @@ function smLigar(){
     else {
       var a = b.getAttribute('data-sma'), M = SM.modelo;
       if(a==='xlsx'){ smExportar(); return; }
-      if(a==='limpar'){ SM_CFG.gm = {}; SM_CFG.ent = {}; SM_CFG.alt = {}; SM_CFG.du = {}; toast('Valores digitados apagados'); }
+      if(a==='limpar'){ SM_CFG.gm = {}; SM_CFG.ent = {}; SM_CFG.alt = {}; SM_CFG.du = {}; SM_CFG.eig = {}; SM_CFG.eia = {}; toast('Valores digitados apagados'); }
       if(a==='repor' && M){ M.cols.forEach(function(c){ if(c.tipo!=='real') SM_CFG.alt[c.k] = Math.round(c.g.alt.saida); }); toast('Compra de alternativos = custo do que for vendido'); }
     }
     smSalvar(); smDesenhar();
