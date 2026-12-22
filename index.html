@@ -2546,7 +2546,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pares-ctl:empty{display:none;}
 .pares-ctl .pc-l{font-size:12px; color:var(--text-muted); font-weight:600;}
 .pares-ctl .pc-eq{display:flex; flex-wrap:wrap; gap:6px;}
-.es-tipo{display:inline-flex; gap:0; border:1px solid var(--border); border-radius:999px; overflow:hidden; align-self:center; flex:0 0 auto;} .es-tipo button{border:0; background:none; color:var(--text-muted); font:inherit; font-size:11px; font-weight:600; padding:3px 10px; line-height:1.4; cursor:pointer;} .es-tipo button+button{border-left:1px solid var(--border);} .es-tipo button[aria-pressed="true"]{background:var(--text); color:var(--surface);}
+.es-tipo{display:inline-flex; flex-wrap:wrap; max-width:100%; gap:0; border:1px solid var(--border); border-radius:999px; overflow:hidden; align-self:center; flex:0 0 auto;} .es-tipo button{border:0; background:none; color:var(--text-muted); font:inherit; font-size:11px; font-weight:600; padding:3px 10px; line-height:1.4; cursor:pointer;} .es-tipo button+button{border-left:1px solid var(--border);} .es-tipo button[aria-pressed="true"]{background:var(--text); color:var(--surface);} .es-tipo button[aria-pressed="true"]+button[aria-pressed="true"]{border-left-color:var(--surface);}
 .est-dest{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px;}
 .en-sec{font-size:11px; color:var(--text-muted); font-weight:700; letter-spacing:.03em; margin:10px 0 2px;} .en-sec:first-child{margin-top:0;}
 .en-l{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; padding:6px 0; border-top:1px dashed var(--border); font-size:13px;}
@@ -3616,7 +3616,7 @@ body.cx-on{overflow:hidden;}
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-head">
           <div><h2>Valor do Estoque e Giro</h2><div class="psub" id="estDestSub">Estoque atual a custo, com os filtros aplicados</div></div>
-          <div class="es-tipo" id="estTipo" role="group" aria-label="Filtro rápido de produtos"><button type="button" data-et="" aria-pressed="true">Todos</button><button type="button" data-et="gm" aria-pressed="false">GM</button><button type="button" data-et="alt" aria-pressed="false">Alternativos</button><button type="button" data-et="imp" aria-pressed="false">Importados</button></div>
+          <div class="es-tipo" id="estTipo" role="group" aria-label="Filtro rápido por classificação da peça"></div>
         </div>
         <div class="est-dest" id="estDestaque"></div>
       </div>
@@ -12245,26 +12245,29 @@ function simAltura(){
 }
 window.addEventListener('resize', function(){ clearTimeout(simAltura.t); simAltura.t = setTimeout(simAltura, 150); });
 
-// filtro rápido do quadro "Valor do estoque e giro": GM, alternativos ou importados, pela classificação do produto
-var EST_TIPO = (function(){ try{ return localStorage.getItem('nc_est_tipo')||''; }catch(e){ return ''; } })();
-var EST_TIPO_NOME = {gm:'GM', alt:'Alternativos', imp:'Importados'};
-function estTipoDe(cl){ cl = vxSemAcento(String(cl||'')); return /^GM\b|GENUIN|ACDELCO/.test(cl) ? 'gm' : (/IMPORT/.test(cl) ? 'imp' : 'alt'); }
-function estTipoLigar(){
-  var g = document.getElementById('estTipo'); if(!g || g._lig) return; g._lig = true;
-  g.addEventListener('click', function(e){ var b = e.target.closest('[data-et]'); if(!b) return;
-    EST_TIPO = b.getAttribute('data-et'); try{ localStorage.setItem('nc_est_tipo', EST_TIPO); }catch(er){}
-    renderEstoqueDestaque(); });
+// filtro rápido do quadro "Valor do estoque e giro": as mesmas classificações do filtro "Classificação" (pode marcar várias)
+var EST_CLS = (function(){ try{ var v = JSON.parse(localStorage.getItem('nc_est_cls')||'[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } })();
+function estClsBotoes(){
+  var g = document.getElementById('estTipo'); if(!g) return;
+  var L = (CLASSIFS||[]).filter(function(c){ return c && String(c).trim(); }).sort(function(a, b){ return String(a).localeCompare(String(b), 'pt-BR'); });
+  EST_CLS = EST_CLS.filter(function(c){ return L.indexOf(c)!==-1; });
+  g.innerHTML = '<button type="button" data-et="" aria-pressed="'+(!EST_CLS.length)+'">Todas</button>'+L.map(function(c){
+    return '<button type="button" data-et="'+escapeHtml(c)+'" aria-pressed="'+(EST_CLS.indexOf(c)!==-1)+'">'+escapeHtml(c)+'</button>'; }).join('');
+  if(!g._lig){ g._lig = true;
+    g.addEventListener('click', function(e){ var b = e.target.closest('[data-et]'); if(!b) return; var c = b.getAttribute('data-et');
+      if(!c) EST_CLS = []; else { var i = EST_CLS.indexOf(c); if(i===-1) EST_CLS.push(c); else EST_CLS.splice(i, 1); }
+      try{ localStorage.setItem('nc_est_cls', JSON.stringify(EST_CLS)); }catch(er){}
+      renderEstoqueDestaque(); }); }
 }
 // destaque da aba Estoque: valor total a custo e giro (mesma conta do dashboard), mais parado e itens críticos
 function renderEstoqueDestaque(){
   var box = document.getElementById('estDestaque'); if(!box) return;
-  estTipoLigar();
-  var k = computeKpis(), parado = 0, crit = 0, zer = 0, itens = 0, tp = EST_TIPO, sg = {est:0, qtd:0, cmv:0}, grupos = {gm:{}, alt:{}, imp:{}};
+  estClsBotoes();
+  var k = computeKpis(), parado = 0, crit = 0, zer = 0, itens = 0, tp = EST_CLS.length ? EST_CLS : null, sg = {est:0, qtd:0, cmv:0};
   var lset = estLset();
   estoqueProducts().forEach(function(p){
     if(p.isBucket) return;
-    var t = estTipoDe(p.classificacao); grupos[t][p.classificacao||'(sem classificação)'] = 1;
-    if(tp && t!==tp) return;
+    if(tp && tp.indexOf(p.classificacao)===-1) return;
     sg.est += p.estCusto||0; sg.qtd += p.estoqueAtual||0; sg.cmv += p.cmvMes||0;
     if(p.estoqueAtual>0) itens++;
     // parado: só o estoque das lojas em que o item está parado (não o produto inteiro)
@@ -12272,11 +12275,8 @@ function renderEstoqueDestaque(){
     var st = stockStatus(p); if(st==='critico') crit++; else if(st==='zerado') zer++;
   });
   function ed(l, v, s, big){ return '<div class="ed'+(big?' big':'')+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'; }
-  // com GM / alternativos / importados: valor, CMV e giro somados só dos produtos do grupo (CMV do mês de cada produto)
+  // com classificações marcadas: valor, CMV e giro somados só desses produtos (CMV do mês de cada produto)
   if(tp){ k = {estValor:sg.est, estQtd:sg.qtd, cmvMes:sg.cmv, cmvExato:true, giroDias: sg.cmv>0 && sg.est>0 ? sg.est/sg.cmv*30 : null}; }
-  Array.prototype.forEach.call(document.querySelectorAll('#estTipo [data-et]'), function(b){ var t = b.getAttribute('data-et');
-    b.setAttribute('aria-pressed', String(t===tp));
-    b.title = t ? 'Classificações em '+EST_TIPO_NOME[t]+': '+(Object.keys(grupos[t]).sort().join(', ') || 'nenhuma') : 'Todos os produtos'; });
   box.innerHTML =
     ed('Valor total do estoque', fmtMoney(k.estValor), fmtUn(k.estQtd)+' peças em '+fmtUn(itens)+' itens · a custo'+estHoraTxt(), true) +
     ed('Giro de estoque', k.giroDias!==null ? fmtUn(k.giroDias)+' dias' : '—', '(estoque a custo ÷ CMV do mês) × 30', true) +
@@ -12284,7 +12284,7 @@ function renderEstoqueDestaque(){
     ed('Estoque parado', fmtMoney(parado), (k.estValor>0 ? (parado/k.estValor*100).toFixed(1).replace('.',',') : '0')+'% do valor · sem venda ou compra');
   var sub = document.getElementById('estDestSub');
   var ft = estFiltroTxt();
-  if(sub) sub.textContent = (tp ? 'Só '+EST_TIPO_NOME[tp]+' · ' : '')+(ft ? ft+' · ' : 'Estoque atual a custo, com os filtros do bloco Estoque · ')+fmtUn(crit)+' itens críticos e '+fmtUn(zer)+' sem estoque (veja os alertas abaixo)';
+  if(sub) sub.textContent = (tp ? 'Classificação: '+tp.join(' + ')+' · ' : '')+(ft ? ft+' · ' : 'Estoque atual a custo, com os filtros do bloco Estoque · ')+fmtUn(crit)+' itens críticos e '+fmtUn(zer)+' sem estoque (veja os alertas abaixo)';
 }
 // aba Estoque: novidades (mesma consulta de Vendas do dia) e sugestões de transferência entre filiais (bi_estoque_transferencias)
 var EST_NT = {k:null, nov:null, trf:null};
