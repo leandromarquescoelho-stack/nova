@@ -6480,13 +6480,28 @@ function ppImagemFolha(){
   var cx = document.createElement('div'); cx.style.cssText = 'position:fixed;left:-20000px;top:0;pointer-events:none;';
   cx.innerHTML = ppFolhaHtml(); document.body.appendChild(cx);
   var fo = cx.firstChild, imgs = Array.prototype.slice.call(fo.querySelectorAll('img'));
-  var prontas = Promise.all(imgs.map(function(im){ return im.complete ? 0 : new Promise(function(r){ im.onload = im.onerror = r; setTimeout(r, 6000); }); }));
+  // fotos de outro site (loja virtual, endereço colado): a página não pode baixá-las por fetch (regra de segurança),
+  // então cada uma é desenhada num canvas e vira imagem embutida. Se o site não liberar, passa pelo wsrv.nl (só a URL pública da foto).
+  var prontas = Promise.all(imgs.map(function(im){ var u = im.getAttribute('src')||'';
+    if(/^https?:/i.test(u)) return ppFotoEmbutida(u).then(function(d){ if(d) im.src = d; return new Promise(function(r){ if(im.complete) r(); else { im.onload = im.onerror = r; setTimeout(r, 4000); } }); });
+    return im.complete ? 0 : new Promise(function(r){ im.onload = im.onerror = r; setTimeout(r, 6000); }); }));
   var fz = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(function(r){ setTimeout(r, 3000); })]) : Promise.resolve();
   return Promise.all([carregarH2I(), prontas, fz]).then(function(r){
     var h = r[0], w = fo.offsetWidth, op = {pixelRatio: Math.max(2, 1080/w), cacheBust:false, backgroundColor:'#ffffff',
       imagePlaceholder:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'};
     return h.toBlob(fo, op).catch(function(){ op.skipFonts = true; return h.toBlob(fo, op); });
   }).finally(function(){ cx.remove(); });
+}
+var PP_EMB = {};
+function ppFotoEmbutida(u){
+  if(PP_EMB[u]) return Promise.resolve(PP_EMB[u]);
+  function tenta(src){ return new Promise(function(ok){ var im = new Image(), t = setTimeout(function(){ ok(null); }, 8000); im.crossOrigin = 'anonymous';
+    im.onload = function(){ clearTimeout(t); try{ var mx = 1200, k = Math.min(1, mx/Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(im.naturalWidth*k)); cv.height = Math.max(1, Math.round(im.naturalHeight*k)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      ok(cv.toDataURL('image/png')); }catch(e){ ok(null); } };
+    im.onerror = function(){ clearTimeout(t); ok(null); }; im.src = src; }); }
+  return tenta(u).then(function(d){ return d || tenta('https://wsrv.nl/?url='+encodeURIComponent(u.replace(/^https?:\/\//i, ''))+'&output=png'); })
+    .then(function(d){ if(d) PP_EMB[u] = d; return d; });
 }
 function ppCopiar(btn){
   if(!PP.blocos.length){ toast('Adicione pelo menos um produto ao folder.'); return; }
