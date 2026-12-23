@@ -2126,6 +2126,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pp-ftab{display:flex; flex-direction:column; gap:4px; margin-top:8px;} .pp-frow{display:flex; align-items:center; gap:6px; flex-wrap:wrap;} .pp-fnm{width:130px; color:var(--text-2);}
 .pp-fsel{height:28px; font-size:12px; max-width:150px;} .pp-frow input[type=color], .pp-ec input[type=color]{width:34px; height:26px; padding:0; border:1px solid var(--border-strong); border-radius:6px; background:none;}
 .pp-neg, .pp-freset{height:26px; min-width:26px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); color:var(--text-2); font-weight:900; cursor:pointer;} .pp-neg.on{background:var(--text); color:var(--surface);} .pp-frow .pp-zoom{margin-right:0;}
+.pp-mod{display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-top:8px;} .pp-mod input[type=date]{height:32px; padding:0 8px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit;} .pp-mod .tbtn{height:32px;} .pp-mod [hidden]{display:none !important;}
 .pp-cfg input[type=color]{width:54px; height:32px; padding:0; border:1px solid var(--border-strong); border-radius:7px; background:none;}
 .pp-add{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:6px 0;} .pp-add input[type=text]{padding:7px 9px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; width:170px;}
 .pp-eb{border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:8px;}
@@ -4137,7 +4138,7 @@ body.cx-on{overflow:hidden;}
         <div id="ppView" hidden>
           <div class="panel">
             <div class="panel-head"><div><h2>Promoções: monte o folder</h2><div class="psub">Cada produto vira um bloco com foto da loja virtual, preço de e por. Some faixas, textos e imagens, mude a ordem e gere o PDF. A margem de cada oferta aparece só aqui no editor (tributação atual, maior custo).</div></div>
-              <div class="po-bts"><button type="button" class="tbtn primary" id="ppPdf">Gerar PDF</button><button type="button" class="tbtn" id="ppLimpar">Começar de novo</button></div></div>
+              <div class="po-bts"><button type="button" class="tbtn primary" id="ppPdf">Gerar PDF</button><button type="button" class="tbtn" id="ppCopiar">Copiar imagem</button><button type="button" class="tbtn" id="ppLimpar">Começar de novo</button></div></div>
             <div class="pp-wrap">
               <div class="pp-ed">
                 <div class="pp-cfg" id="ppCfg">
@@ -4148,7 +4149,18 @@ body.cx-on{overflow:hidden;}
                   <label>Cor principal<input type="color" data-pp="cor"></label>
                   <label>Cor de destaque<input type="color" data-pp="cor2"></label>
                   <label>Desconto padrão %<input type="text" inputmode="decimal" data-pp="desc" style="width:70px"></label>
-                  <label class="pp-w">Rodapé<textarea rows="2" data-pp="rod" maxlength="300" placeholder="Endereços, telefone, WhatsApp, condições"></textarea></label>
+                  <label class="pp-w">Rodapé (texto)<textarea rows="2" data-pp="rod" maxlength="300" placeholder="Endereços, telefone, WhatsApp, condições"></textarea></label>
+                  <details class="pp-w pp-fontes" id="ppModD" open><summary>Cabeçalho, rodapé e fundo</summary><div class="pp-mod">
+                    <label>Cabeçalho<select class="fsel" data-pp="cab"><option value="0">Atual (padrão)</option><option value="1">1 · Centralizado</option><option value="2">2 · Faixa diagonal</option><option value="3">3 · Claro com etiqueta</option><option value="4">4 · Ondas</option><option value="5">5 · Banner (imagem própria)</option></select></label>
+                    <button type="button" class="tbtn" data-pp-arq="cab" data-ppv="ban">Imagem do banner</button>
+                    <label>Rodapé<select class="fsel" data-pp="rodT"><option value="0">Atual (padrão)</option><option value="1">1 · Completo (WhatsApp, validade e lojas)</option><option value="2">2 · Faixa de destaque</option><option value="3">3 · Cartões das lojas</option><option value="4">4 · Claro</option><option value="5">5 · Compacto</option></select></label>
+                    <label data-ppv="rod">WhatsApp<input type="text" data-pp="wpp" maxlength="30" style="width:130px"></label>
+                    <label data-ppv="rod">Validade<input type="date" data-pp="val"></label>
+                    <label class="pp-w" data-ppv="rod">Lojas e telefones (uma por linha: loja | telefone)<textarea rows="4" data-pp="lojas" maxlength="600"></textarea></label>
+                    <label>Fundo<select class="fsel" data-pp="fundo"><option value="padrao">Atual (padrão)</option><option value="cor">Cor</option><option value="img">Imagem</option></select></label>
+                    <label data-ppv="cor">Cor do fundo<input type="color" data-pp="fundoCor"></label>
+                    <button type="button" class="tbtn" data-pp-arq="fundo" data-ppv="img">Escolher imagem do fundo</button>
+                  </div></details>
                   <details class="pp-w pp-fontes" id="ppFontesD"><summary>Fontes: tipo, tamanho e cor dos textos</summary><div id="ppFontes"></div></details>
                 </div>
                 <form class="pp-add" id="ppAddForm" autocomplete="off"><input type="text" id="ppAddPn" list="ppAddL" placeholder="Código da peça"><datalist id="ppAddL"></datalist><button type="submit" class="tbtn primary">+ Produto</button>
@@ -6235,9 +6247,10 @@ function poRender(){
 
 /* ===== Preços: promoções (folder montado em blocos) ===== */
 var PP_FMT = {a4:{t:'A4 em pé', w:210, h:297}, quad:{t:'Quadrado (post)', w:210, h:210}, story:{t:'Story (9:16)', w:108, h:192}};
-var PP = {titulo:'Ofertas da semana', sub:'Válido enquanto durar o estoque', rod:'', cor:'#0b2a4a', cor2:'#f5b800', cols:3, fmt:'a4', desc:10, blocos:[], fx:{}, lig:false, ini:false, sel:null};
+var PP_LOJAS = 'SP IPIRANGA | 11 3619-0800\nTATUAPÉ | 11 2090-9000\nSANTO AMARO | 11 5646-2000\nS.B.CAMPO | 11 4334-8577\nCAMPINAS | 19 3737-2000\nRIBEIRÃO PRETO | 16 3968-6060\nS.J. RIO PRETO | 17 3215-5020';
+var PP = {titulo:'Ofertas da semana', sub:'Válido enquanto durar o estoque', rod:'', cor:'#0b2a4a', cor2:'#f5b800', cols:3, fmt:'a4', desc:10, cab:0, rodT:0, wpp:'11 3619-0800', val:'', lojas:PP_LOJAS, fundo:'padrao', fundoCor:'#0b2a4a', fundoImg:'', cabImg:'', blocos:[], fx:{}, lig:false, ini:false, sel:null};
 function ppGuardar(){
-  var s = {titulo:PP.titulo, sub:PP.sub, rod:PP.rod, cor:PP.cor, cor2:PP.cor2, cols:PP.cols, fmt:PP.fmt, desc:PP.desc, fx:PP.fx, blocos:PP.blocos.map(function(b){ var o = {}; Object.keys(b).forEach(function(k){ if(k!=='L' && k!=='tx' && k!=='carregando') o[k] = b[k]; }); return o; })};
+  var s = {titulo:PP.titulo, sub:PP.sub, rod:PP.rod, cor:PP.cor, cor2:PP.cor2, cols:PP.cols, fmt:PP.fmt, desc:PP.desc, cab:PP.cab, rodT:PP.rodT, wpp:PP.wpp, val:PP.val, lojas:PP.lojas, fundo:PP.fundo, fundoCor:PP.fundoCor, fundoImg:PP.fundoImg, cabImg:PP.cabImg, fx:PP.fx, blocos:PP.blocos.map(function(b){ var o = {}; Object.keys(b).forEach(function(k){ if(k!=='L' && k!=='tx' && k!=='carregando') o[k] = b[k]; }); return o; })};
   try{ localStorage.setItem('nc_pr_promo', JSON.stringify(s)); }catch(e){ toast('O navegador não tem espaço para guardar tudo (imagens grandes). O folder segue na tela até fechar a página.'); }
 }
 function ppLer(){ if(PP.ini) return; PP.ini = true; try{ var s = JSON.parse(localStorage.getItem('nc_pr_promo')||'null'); if(s) Object.keys(s).forEach(function(k){ PP[k] = s[k]; }); }catch(e){} }
@@ -6274,10 +6287,10 @@ function ppAddProduto(t){
   }).catch(function(er){ msg.textContent = 'Não foi possível buscar: '+String(er && (er.message||er)).slice(0, 100); });
 }
 // imagem do computador vira um JPEG menor (cabe no navegador e no PDF)
-function ppImagem(arq, cb){
+function ppImagem(arq, cb, mxI){
   var fr = new FileReader();
   fr.onload = function(){ var im = new Image(); im.onload = function(){
-    var mx = 900, k = Math.min(1, mx/Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width*k); cv.height = Math.round(im.height*k);
+    var mx = mxI || 900, k = Math.min(1, mx/Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width*k); cv.height = Math.round(im.height*k);
     var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
     cb(cv.toDataURL('image/jpeg', 0.82)); }; im.src = fr.result; };
   fr.readAsDataURL(arq);
@@ -6314,6 +6327,50 @@ function ppFontesHtml(){
       '<input type="color" data-ppf="'+t[0]+'" data-a="c" value="'+escapeHtml(cor)+'" title="Cor">'+
       (x.f || (x.k && x.k!==100) || x.c || x.n!=null ? '<button type="button" class="pp-freset" data-ppf-r="'+t[0]+'" title="Voltar ao padrão">&#8634;</button>' : '')+'</div>'; }).join('')+'</div>';
 }
+// modelos de cabeçalho e rodapé (0 = atual) e fundo da folha
+var PP_SVG_WPP = '<svg class="pp-ic" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3z"/><path fill="#fff" d="M11.6 9.5c-.3-.7-.6-.7-.9-.7h-.8c-.3 0-.7.1-1 .5-.4.4-1.4 1.3-1.4 3.2s1.4 3.7 1.6 4c.2.3 2.7 4.3 6.7 5.9 3.3 1.3 4 1 4.7 1 .7-.1 2.3-.9 2.6-1.8.3-.9.3-1.7.2-1.8-.1-.2-.4-.3-.8-.5l-2.7-1.3c-.4-.2-.6-.2-.9.2l-1.2 1.5c-.2.3-.4.3-.8.1-.4-.2-1.7-.6-3.2-2-1.2-1.1-2-2.4-2.2-2.8-.2-.4 0-.6.2-.8l.6-.7c.2-.2.3-.4.4-.7.1-.3.1-.5 0-.7l-1.1-2.7z"/></svg>';
+var PP_SVG_CAL = '<svg class="pp-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14" r=".6" fill="currentColor"/><circle cx="12" cy="14" r=".6" fill="currentColor"/><circle cx="15.5" cy="14" r=".6" fill="currentColor"/><circle cx="8.5" cy="17" r=".6" fill="currentColor"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>';
+function ppLojas(){ return String(PP.lojas||'').split(/\n/).map(function(l){ l = l.trim(); if(!l) return null;
+  var m = l.split(/\s*[|;\t]\s*/); if(m.length > 1) return [m[0], m.slice(1).join(' ')];
+  m = l.match(/^(.*?)[\s:\-–]+(\(?\d[\d\s().-]{6,})$/); return m ? [m[1], m[2]] : [l, '']; }).filter(Boolean); }
+function ppValBR(){ var m = String(PP.val||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3]+'/'+m[2]+'/'+m[1] : ''; }
+function ppLogoTinta(cor){ return '<span class="pp-logo" role="img" aria-label="Nova" style="-webkit-mask-image:url('+LOGO_PDF+');mask-image:url('+LOGO_PDF+');background:'+cor+'"></span>'; }
+function ppCabHtml(){
+  var t = escapeHtml(PP.titulo||''), sb = PP.sub ? '<div class="pp-sub">'+escapeHtml(PP.sub)+'</div>' : '', logo = '<img alt="Nova" src="'+LOGO_PDF+'">', c = +PP.cab||0;
+  if(c===1) return '<div class="pp-cab pp-cab1">'+logo+'<div class="pp-tit">'+t+'</div>'+sb+'</div>';
+  if(c===2) return '<div class="pp-cab pp-cab2"><div class="pp-c2t"><div class="pp-tit">'+t+'</div>'+sb+'</div><div class="pp-c2l">'+ppLogoTinta('var(--pp-c)')+'</div></div>';
+  if(c===3) return '<div class="pp-cab pp-cab3">'+ppLogoTinta('var(--pp-c)')+'<div class="pp-c3t"><div class="pp-tit">'+t+'</div>'+sb+'</div></div>';
+  if(c===4) return '<div class="pp-cab pp-cab4">'+logo+'<div class="pp-c4t"><div class="pp-tit">'+t+'</div>'+sb+'</div>'+
+    '<svg class="pp-onda" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C120 8 260 2 400 18 L400 40 Z" fill="rgba(255,255,255,.18)"/><path d="M0 40 C140 20 280 14 400 30 L400 34 C280 20 140 26 0 40 Z" fill="var(--pp-c2)"/></svg></div>';
+  if(c===5) return '<div class="pp-cab pp-cab5">'+(PP.cabImg ? '<img alt="" src="'+PP.cabImg+'">' : '<div class="pp-c5v">Escolha a imagem do banner em "Cabeçalho, rodapé e fundo"</div>')+
+    (t || PP.sub ? '<div class="pp-c5t"><div class="pp-tit">'+t+'</div>'+sb+'</div>' : '')+'</div>';
+  return '<div class="pp-cab"><img alt="Nova" src="'+LOGO_PDF+'"><div><div class="pp-tit">'+t+'</div>'+sb+'</div></div>';
+}
+function ppRodHtml(){
+  var c = +PP.rodT||0, txt = PP.rod ? escapeHtml(PP.rod).replace(/\n/g, '<br>') : '';
+  if(!c) return txt ? '<div class="pp-rod">'+txt+'</div>' : '';
+  var w = escapeHtml(PP.wpp||''), v = ppValBR(), L = ppLojas();
+  var lojas = function(cls){ return L.length ? '<div class="'+cls+'">'+L.map(function(x){ return '<div class="pp-lj"><b>'+escapeHtml(x[0])+'</b>'+(x[1] ? '<span>'+escapeHtml(x[1])+'</span>' : '')+'</div>'; }).join('')+'</div>' : ''; };
+  var ex = txt ? '<div class="pp-rx">'+txt+'</div>' : '';
+  if(c===1){
+    var it = [];
+    if(w) it.push('<div class="pp-ri">'+PP_SVG_WPP+'<div><small>CENTRAL WHATSAPP</small><b>'+w+'</b></div></div>');
+    if(v) it.push('<div class="pp-ri">'+PP_SVG_CAL+'<div><small>VALIDADE</small><b>'+v+'</b></div></div>');
+    if(txt) it.push('<div class="pp-ri pp-rit">'+txt+'</div>');
+    return '<div class="pp-rod pp-rod1">'+(it.length ? '<div class="pp-r1a">'+it.join('<i class="pp-sep"></i>')+'</div>' : '')+lojas('pp-r1l')+'</div>';
+  }
+  if(c===2) return '<div class="pp-rod pp-rod2"><div class="pp-r2a">'+(w ? '<div class="pp-ri">'+PP_SVG_WPP+'<b>'+w+'</b></div>' : '<span></span>')+(v ? '<div class="pp-r2v">Válido até <b>'+v+'</b></div>' : '')+'</div>'+
+    '<div class="pp-r2b">'+L.map(function(x){ return '<span><b>'+escapeHtml(x[0])+'</b> '+escapeHtml(x[1])+'</span>'; }).join(' <i>·</i> ')+ex+'</div></div>';
+  if(c===3) return '<div class="pp-rod pp-rod3">'+(w || v ? '<div class="pp-r3a">'+(w ? '<span class="pp-ri">'+PP_SVG_WPP+'Peça pelo WhatsApp <b>'+w+'</b></span>' : '')+(v ? '<span class="pp-r3v">Validade '+v+'</span>' : '')+'</div>' : '')+lojas('pp-r3l')+ex+'</div>';
+  if(c===4) return '<div class="pp-rod pp-rod4"><div class="pp-r4a">'+(w ? '<span class="pp-r4w">'+PP_SVG_WPP+'WhatsApp '+w+'</span>' : '<span></span>')+(v ? '<span class="pp-r4v">'+PP_SVG_CAL+'Válido até '+v+'</span>' : '')+'</div>'+lojas('pp-r4l')+ex+'</div>';
+  var p = []; if(w) p.push('WhatsApp <b>'+w+'</b>'); if(v) p.push('Validade <b>'+v+'</b>'); if(txt) p.push(txt);
+  return '<div class="pp-rod pp-rod5">'+(p.length ? '<div>'+p.join(' &nbsp;·&nbsp; ')+'</div>' : '')+(L.length ? '<div class="pp-r5l">'+L.map(function(x){ return escapeHtml(x[0])+' '+escapeHtml(x[1]); }).join(' &nbsp;|&nbsp; ')+'</div>' : '')+'</div>';
+}
+function ppFundoCss(){
+  if(PP.fundo==='cor' && /^#[0-9a-f]{6}$/i.test(PP.fundoCor||'')) return 'background:'+PP.fundoCor+';';
+  if(PP.fundo==='img' && PP.fundoImg) return 'background:#fff url('+PP.fundoImg+') center/cover no-repeat;';
+  return '';
+}
 function ppFolhaHtml(){
   var F = PP_FMT[PP.fmt] || PP_FMT.a4, cols = Math.max(1, Math.min(5, +PP.cols||3));
   var blocos = PP.blocos.map(function(b){
@@ -6329,9 +6386,9 @@ function ppFolhaHtml(){
     if(b.t==='img') return '<div class="pp-b pp-im'+(b.larg ? ' pp-full' : '')+'">'+(b.src ? '<img alt="" src="'+b.src+'" style="width:'+Math.min(100, b.esc||100)+'%">' : '')+'</div>';
     return '';
   }).join('');
-  return '<div class="pp-folha" style="--pp-c:'+escapeHtml(PP.cor)+';--pp-c2:'+escapeHtml(PP.cor2)+';--pp-cols:'+cols+';'+escapeHtml(ppFontesVars())+'width:'+F.w+'mm;height:'+F.h+'mm">'+
-    '<div class="pp-cab"><img alt="Nova" src="'+LOGO_PDF+'"><div><div class="pp-tit">'+escapeHtml(PP.titulo||'')+'</div>'+(PP.sub ? '<div class="pp-sub">'+escapeHtml(PP.sub)+'</div>' : '')+'</div></div>'+
-    '<div class="pp-grade">'+blocos+'</div>'+(PP.rod ? '<div class="pp-rod">'+escapeHtml(PP.rod).replace(/\n/g, '<br>')+'</div>' : '')+'</div>';
+  var fundo = ppFundoCss();
+  return '<div class="pp-folha pp-f-'+escapeHtml(PP.fmt||'a4')+(fundo ? ' pp-fundo' : '')+'" style="--pp-c:'+escapeHtml(PP.cor)+';--pp-c2:'+escapeHtml(PP.cor2)+';--pp-cols:'+cols+';'+escapeHtml(ppFontesVars())+escapeHtml(fundo)+'width:'+F.w+'mm;height:'+F.h+'mm">'+
+    ppCabHtml()+'<div class="pp-grade">'+blocos+'</div>'+ppRodHtml()+'</div>';
 }
 var PP_CSS = '.pp-folha{position:relative;background:#fff;display:flex;flex-direction:column;overflow:hidden;font-family:var(--pp-geral-f,Arial,Helvetica,sans-serif);color:var(--pp-geral-c,#111);font-weight:var(--pp-geral-w,400);-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
   '.pp-cab{background:var(--pp-c);color:#fff;display:flex;align-items:center;gap:6mm;padding:6mm 7mm;border-bottom:2.2mm solid var(--pp-c2)} .pp-cab img{height:11mm;flex:0 0 auto}'+
@@ -6344,7 +6401,33 @@ var PP_CSS = '.pp-folha{position:relative;background:#fff;display:flex;flex-dire
   '.pp-de{font-family:var(--pp-de-f,inherit);font-size:calc(2.8mm*var(--pp-de-k,1));font-weight:var(--pp-de-w,400);color:var(--pp-de-c,#666);margin-top:1.4mm} .pp-por{font-family:var(--pp-por-f,inherit);font-size:calc(8mm*var(--pp-por-k,1));font-weight:var(--pp-por-w,900);color:var(--pp-por-c,var(--pp-c));line-height:1;margin-top:1mm} .pp-rs{font-size:calc(3.4mm*var(--pp-por-k,1));margin-right:.8mm;vertical-align:top} .pp-cent{font-size:calc(4.2mm*var(--pp-por-k,1));vertical-align:top}'+
   '.pp-selo{position:absolute;top:2mm;right:2mm;z-index:1;background:var(--pp-c2);font-family:var(--pp-selo-f,inherit);color:var(--pp-selo-c,#111);font-weight:var(--pp-selo-w,900);font-size:calc(3.6mm*var(--pp-selo-k,1));line-height:1.1;padding:1mm 2mm;border-radius:2mm}'+
   '.pp-txt{padding:4mm;font-family:var(--pp-txt-f,inherit);color:var(--pp-txt-c,inherit);font-weight:var(--pp-txt-w,400);font-size:calc(3.8mm*var(--pp-txt-k,1)*var(--pp-bk,1));line-height:1.35;display:flex;align-items:center} .pp-faixa{background:var(--pp-c2);font-family:var(--pp-fai-f,inherit);color:var(--pp-fai-c,#111);font-weight:var(--pp-fai-w,900);font-size:calc(6mm*var(--pp-fai-k,1)*var(--pp-bk,1));text-align:center;padding:3mm;text-transform:uppercase}'+
-  '.pp-im{text-align:center} .pp-im img{width:100%;display:inline-block;vertical-align:top} .pp-rod{background:var(--pp-c);font-family:var(--pp-rod-f,inherit);color:var(--pp-rod-c,#fff);font-weight:var(--pp-rod-w,400);font-size:calc(3.2mm*var(--pp-rod-k,1));padding:3.5mm 7mm;text-align:center;line-height:1.35}';
+  '.pp-im{text-align:center} .pp-im img{width:100%;display:inline-block;vertical-align:top} .pp-rod{background:var(--pp-c);font-family:var(--pp-rod-f,inherit);color:var(--pp-rod-c,#fff);font-weight:var(--pp-rod-w,400);font-size:calc(3.2mm*var(--pp-rod-k,1));padding:3.5mm 7mm;text-align:center;line-height:1.35}'+
+  '.pp-fundo .pp-grade{background:transparent} .pp-grade{min-height:0;overflow:hidden} .pp-cab>img{max-width:45%;object-fit:contain;object-position:left center}'+
+  '.pp-logo{display:block;height:11mm;aspect-ratio:480/58;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;flex:0 0 auto}'+
+  '.pp-cab1{flex-direction:column;gap:2.5mm;text-align:center;padding:7mm 7mm 6mm} .pp-cab1 img{height:12mm}'+
+  '.pp-cab2{background:linear-gradient(112deg,var(--pp-c) 0 63%,var(--pp-c2) 63% 66%,#fff 66%);border-bottom:none;padding:0;align-items:stretch;gap:0} .pp-c2t{flex:0 0 60%;padding:7mm} .pp-c2l{flex:1;display:flex;align-items:center;justify-content:center;padding:4mm 5mm 4mm 9mm} .pp-c2l .pp-logo{width:100%;height:auto;max-height:11mm}'+
+  '.pp-cab3{background:#fff;border-bottom:1.4mm solid var(--pp-c);justify-content:space-between} .pp-cab3 .pp-logo{height:10mm;max-width:38%} .pp-c3t{background:var(--pp-c2);border-radius:3mm;padding:2.5mm 5mm;text-align:right;max-width:62%} .pp-cab3 .pp-tit{color:var(--pp-tit-c,var(--pp-c))} .pp-cab3 .pp-sub{color:var(--pp-sub-c,var(--pp-c))}'+
+  '.pp-cab4{position:relative;background:radial-gradient(120% 90% at 50% 0,rgba(255,255,255,.16),transparent 60%),var(--pp-c);border-bottom:none;padding:7mm 7mm 11mm;justify-content:space-between} .pp-c4t{text-align:right;position:relative;z-index:1} .pp-cab4 img{position:relative;z-index:1;max-width:40%} .pp-onda{position:absolute;left:0;right:0;bottom:0;width:100%;height:9mm}'+
+  '.pp-cab5{display:block;padding:0;background:var(--pp-c)} .pp-cab5>img{display:block;width:100%;height:auto;max-height:none} .pp-c5v{padding:10mm;text-align:center;color:#fff;opacity:.8;font-size:3.6mm;border:.4mm dashed rgba(255,255,255,.5);margin:4mm} .pp-c5t{padding:3mm 7mm;text-align:center}'+
+  '.pp-ic{width:calc(7mm*var(--pp-rod-k,1));height:calc(7mm*var(--pp-rod-k,1));flex:0 0 auto}'+
+  '.pp-rod1,.pp-rod2,.pp-rod3,.pp-rod4,.pp-rod5{padding:0;text-align:left;font-size:calc(3mm*var(--pp-rod-k,1))}'+
+  '.pp-ri{display:flex;align-items:center;gap:2mm} .pp-ri small{display:block;font-size:.85em;letter-spacing:.03em;opacity:.9} .pp-ri b{display:block;font-size:1.75em;font-weight:900;line-height:1.05}'+
+  '.pp-r1a{display:flex;align-items:center;justify-content:center;gap:5mm;padding:3.5mm 6mm} .pp-rod1 .pp-ri b{color:var(--pp-c2)} .pp-rit{font-size:1.1em;max-width:60mm} .pp-sep{align-self:stretch;width:.5mm;background:currentColor;opacity:.7}'+
+  '.pp-r1l{display:flex;flex-wrap:wrap;justify-content:center;gap:2mm;border-top:.4mm solid currentColor;margin:0 5mm;padding:2.5mm 0 3.5mm} .pp-r1l .pp-lj{display:flex;flex-direction:column;align-items:center;gap:1mm;flex:1 1 0;min-width:22mm} .pp-r1l b{font-size:.9em;text-transform:uppercase;white-space:nowrap} .pp-r1l span{border:.4mm solid var(--pp-c2);border-radius:1.6mm;padding:.6mm 1.6mm;font-weight:700;white-space:nowrap}'+
+  '.pp-r2a{background:var(--pp-c2);color:#111;display:flex;align-items:center;justify-content:space-between;gap:4mm;padding:2.5mm 6mm} .pp-r2a .pp-ri b{font-size:2em} .pp-r2v{font-size:1.25em} .pp-r2b{padding:2.5mm 6mm;text-align:center;line-height:1.6} .pp-r2b span{white-space:nowrap} .pp-r2b i{font-style:normal;margin:0 1.6mm;opacity:.6}'+
+  '.pp-r3a{display:flex;align-items:center;justify-content:center;gap:6mm;padding:3mm 6mm 1mm;font-size:1.2em} .pp-r3a b{display:inline;font-size:1.3em;color:var(--pp-c2);margin-left:1mm} .pp-r3v{opacity:.9}'+
+  '.pp-r3l{display:grid;grid-template-columns:repeat(auto-fit,minmax(24mm,1fr));gap:1.6mm;padding:2.5mm 5mm 3.5mm} .pp-r3l .pp-lj{background:#fff;border-radius:1.8mm;padding:1.4mm 1mm;text-align:center;display:flex;flex-direction:column;gap:.4mm} .pp-r3l b{color:var(--pp-c);font-size:.85em;text-transform:uppercase} .pp-r3l span{color:#111;font-weight:800}'+
+  '.pp-rod4{background:#fff;color:var(--pp-rod-c,#222);border-top:1.4mm solid var(--pp-c2)} .pp-r4a{display:flex;justify-content:space-between;align-items:center;gap:4mm;padding:3mm 6mm 1.5mm} .pp-r4w{display:inline-flex;align-items:center;gap:1.6mm;background:#25D366;color:#fff;border-radius:10mm;padding:1mm 3.5mm 1mm 1mm;font-weight:900;font-size:1.35em} .pp-r4w .pp-ic path:first-child{fill:#fff} .pp-r4w .pp-ic path:last-child{fill:#25D366} .pp-r4v{display:inline-flex;align-items:center;gap:1.4mm;font-weight:700;color:var(--pp-c)} .pp-r4v .pp-ic{width:5mm;height:5mm}'+
+  '.pp-r4l{display:flex;flex-wrap:wrap;justify-content:center;padding:1.5mm 5mm 3.5mm} .pp-r4l .pp-lj{flex:1 1 0;min-width:22mm;text-align:center;padding:0 1.4mm;border-left:.3mm solid #ccd} .pp-r4l .pp-lj:first-child{border-left:none} .pp-r4l b{display:block;color:var(--pp-c);font-size:.85em;text-transform:uppercase} .pp-r4l span{font-weight:700}'+
+  '.pp-rod5{padding:2.2mm 6mm;text-align:center;line-height:1.5} .pp-rod5 b{color:var(--pp-c2)} .pp-r5l{font-size:.85em;opacity:.9}'+
+  '.pp-rx{padding:0 6mm 3mm;text-align:center;font-size:.95em;opacity:.95}'+
+  '.pp-ri b,.pp-r4w,.pp-r4v,.pp-r2v{white-space:nowrap} .pp-r1a,.pp-r3a,.pp-r4a{flex-wrap:wrap;row-gap:1.5mm}'+
+  '.pp-f-story .pp-rod1,.pp-f-story .pp-rod2,.pp-f-story .pp-rod3,.pp-f-story .pp-rod4,.pp-f-story .pp-rod5{font-size:calc(2.2mm*var(--pp-rod-k,1))} .pp-f-story .pp-ic{width:calc(5mm*var(--pp-rod-k,1));height:calc(5mm*var(--pp-rod-k,1))} .pp-f-story .pp-r1a{gap:3mm;padding:2.5mm 3mm} .pp-f-story .pp-r1l .pp-lj,.pp-f-story .pp-r4l .pp-lj{min-width:20mm}';
+function ppCfgVis(){
+  var cfg = document.getElementById('ppCfg'); if(!cfg) return;
+  var on = {ban:+PP.cab===5, rod:+PP.rodT > 0, cor:PP.fundo==='cor', img:PP.fundo==='img'};
+  cfg.querySelectorAll('[data-ppv]').forEach(function(el){ el.hidden = !on[el.getAttribute('data-ppv')]; });
+}
 function ppEditorHtml(){
   return PP.blocos.map(function(b, i){
     var tit = b.t==='prod' ? escapeHtml(b.pn)+' · '+escapeHtml(b.nome||'')+(b.est ? ' <span class="pp-mg">· saldo '+prFmt(b.est, 0)+'</span>' : '') : (b.t==='texto' ? 'Texto' : (b.t==='faixa' ? 'Faixa' : 'Imagem'));
@@ -6392,13 +6475,41 @@ function ppPdf(){
   var ok = 0, t = setTimeout(imprimir, 6000);
   imgs.forEach(function(im){ if(im.complete){ if(++ok===n){ clearTimeout(t); setTimeout(imprimir, 300); } } else im.onload = im.onerror = function(){ if(++ok===n){ clearTimeout(t); setTimeout(imprimir, 300); } }; });
 }
+// folha em tamanho real fora da tela, vira PNG (área de transferência; senão compartilha ou baixa)
+function ppImagemFolha(){
+  var cx = document.createElement('div'); cx.style.cssText = 'position:fixed;left:-20000px;top:0;pointer-events:none;';
+  cx.innerHTML = ppFolhaHtml(); document.body.appendChild(cx);
+  var fo = cx.firstChild, imgs = Array.prototype.slice.call(fo.querySelectorAll('img'));
+  var prontas = Promise.all(imgs.map(function(im){ return im.complete ? 0 : new Promise(function(r){ im.onload = im.onerror = r; setTimeout(r, 6000); }); }));
+  var fz = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(function(r){ setTimeout(r, 3000); })]) : Promise.resolve();
+  return Promise.all([carregarH2I(), prontas, fz]).then(function(r){
+    var h = r[0], w = fo.offsetWidth, op = {pixelRatio: Math.max(2, 1080/w), cacheBust:false, backgroundColor:'#ffffff',
+      imagePlaceholder:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'};
+    return h.toBlob(fo, op).catch(function(){ op.skipFonts = true; return h.toBlob(fo, op); });
+  }).finally(function(){ cx.remove(); });
+}
+function ppCopiar(btn){
+  if(!PP.blocos.length){ toast('Adicione pelo menos um produto ao folder.'); return; }
+  if(btn.classList.contains('busy')) return; btn.classList.add('busy');
+  var orig = btn.textContent; btn.textContent = 'Gerando…';
+  var pr = ppImagemFolha(), nome = String(PP.titulo||'promocao').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()+'.png';
+  function fim(t){ btn.classList.remove('busy'); btn.textContent = t || orig; if(t) setTimeout(function(){ btn.textContent = orig; }, 1800); }
+  var podeCopiar = navigator.clipboard && window.ClipboardItem && window.isSecureContext;
+  (podeCopiar ? navigator.clipboard.write([new ClipboardItem({'image/png': pr})]).then(function(){ toast('Imagem do folder copiada. É só colar no WhatsApp, no e-mail ou nas redes.'); fim('Copiada'); }) : Promise.reject())
+  .catch(function(){ return pr.then(function(blob){
+      var arq = window.File ? new File([blob], nome, {type:'image/png'}) : null;
+      if(arq && navigator.canShare && navigator.canShare({files:[arq]})) return navigator.share({files:[arq], title:PP.titulo||'Promoção'}).then(function(){ fim('Pronto'); }, function(e){ if(e && e.name==='AbortError'){ fim(); return; } baixarBlob(blob, nome); toast('Imagem do folder baixada.'); fim('Baixada'); });
+      baixarBlob(blob, nome); toast('Imagem do folder baixada.'); fim('Baixada'); }); })
+  .catch(function(){ fim(); toast('Não foi possível gerar a imagem do folder.'); });
+}
 function ppRender(){
   ppLer();
   if(!document.getElementById('ppCss')){ var st = document.createElement('style'); st.id = 'ppCss'; st.textContent = PP_CSS; document.head.appendChild(st); }
   if(!PP.lig){
     PP.lig = true;
     var cfg = document.getElementById('ppCfg');
-    cfg.querySelectorAll('[data-pp]').forEach(function(i){ var k = i.getAttribute('data-pp'); i.value = PP[k]; });
+    cfg.querySelectorAll('[data-pp]').forEach(function(i){ var k = i.getAttribute('data-pp'); i.value = PP[k]; }); ppCfgVis();
+    cfg.addEventListener('click', function(e){ var b = e.target.closest('[data-pp-arq]'); if(!b) return; PP.trocar = b.getAttribute('data-pp-arq'); document.getElementById('ppArq').click(); });
     document.getElementById('ppFontes').innerHTML = ppFontesHtml();
     // fontes: tipo e cor mudam na hora; tamanho, negrito e voltar ao padrão pelos botões
     cfg.addEventListener('input', function(e){ var t = e.target.getAttribute('data-ppf'); if(!t) return; PP.fx = PP.fx || {}; var x = PP.fx[t] = PP.fx[t] || {};
@@ -6409,7 +6520,7 @@ function ppRender(){
       else if((t = b.getAttribute('data-ppf-r'))){ delete PP.fx[t]; }
       else return;
       document.getElementById('ppFontes').innerHTML = ppFontesHtml(); ppGuardar(); ppPrevia(); });
-    cfg.addEventListener('input', function(e){ var k = e.target.getAttribute('data-pp'); if(!k) return; PP[k] = k==='cols' || k==='desc' ? (prNumBR(e.target.value)||0) : e.target.value; ppGuardar(); ppPrevia(); });
+    cfg.addEventListener('input', function(e){ var k = e.target.getAttribute('data-pp'); if(!k) return; PP[k] = k==='cols' || k==='desc' || k==='cab' || k==='rodT' ? (prNumBR(e.target.value)||0) : e.target.value; ppCfgVis(); ppGuardar(); ppPrevia(); });
     document.getElementById('ppAddForm').addEventListener('submit', function(e){ e.preventDefault(); var i = document.getElementById('ppAddPn'); ppAddProduto(i.value); i.value = ''; i.focus(); });
     document.getElementById('ppAddPn').addEventListener('input', function(e){ var t = e.target.value.trim(); if(t.length < 3) return; clearTimeout(PP.sugT);
       PP.sugT = setTimeout(function(){ window.__NC_rpc('bi_preco_busca', {termo:t}).then(function(r){ document.getElementById('ppAddL').innerHTML = (r||[]).slice(0, 30).map(function(x){ return '<option value="'+escapeHtml(String(x[1]))+'">'+escapeHtml(String(x[2]||'').slice(0, 70))+'</option>'; }).join(''); }).catch(function(){}); }, 450); });
@@ -6417,8 +6528,9 @@ function ppRender(){
     document.getElementById('ppAddTxt').addEventListener('click', function(){ PP.blocos.push({t:'texto', txt:'Parcele em até 3x sem juros', larg:true}); ppGuardar(); ppDesenhar(); });
     document.getElementById('ppAddImg').addEventListener('click', function(){ PP.trocar = -1; document.getElementById('ppArq').click(); });
     document.getElementById('ppArq').addEventListener('change', function(e){ var f = e.target.files && e.target.files[0]; e.target.value = ''; if(!f) return;
+      var alvo = PP.trocar; if(alvo==='fundo' || alvo==='cab'){ ppImagem(f, function(url){ if(alvo==='fundo'){ PP.fundoImg = url; PP.fundo = 'img'; var sf = document.querySelector('#ppCfg [data-pp="fundo"]'); if(sf) sf.value = 'img'; } else PP.cabImg = url; ppCfgVis(); ppGuardar(); ppPrevia(); }, 1400); return; }
       ppImagem(f, function(url){ var i = PP.trocar; if(i >= 0 && PP.blocos[i]){ if(PP.blocos[i].t==='prod') PP.blocos[i].foto = url; else PP.blocos[i].src = url; } else PP.blocos.push({t:'img', src:url, larg:false}); ppGuardar(); ppDesenhar(); }); });
-    document.getElementById('ppPdf').addEventListener('click', ppPdf);
+    document.getElementById('ppPdf').addEventListener('click', ppPdf); document.getElementById('ppCopiar').addEventListener('click', function(e){ ppCopiar(e.currentTarget); });
     document.getElementById('ppLimpar').addEventListener('click', function(e){ var b = e.currentTarget;
       if(!b.dataset.conf){ b.dataset.conf = '1'; b.textContent = 'Limpar o folder?'; setTimeout(function(){ delete b.dataset.conf; b.textContent = 'Começar de novo'; }, 3000); return; }
       delete b.dataset.conf; b.textContent = 'Começar de novo'; PP.blocos = []; ppGuardar(); ppDesenhar(); });
