@@ -2136,8 +2136,10 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pp-ec .tbtn{height:30px; font-size:11.5px;} .pp-ec .pp-ico{width:30px; padding:0; justify-content:center; font-size:15px;} .pp-zoom{display:inline-flex; align-items:center; gap:2px; margin-right:8px; font-size:11px; color:var(--text-muted);} .pp-zoom span{min-width:34px; text-align:center;} .pp-ec .pp-mg{min-width:0;}
 .pp-site{flex:1 1 100%; display:flex; flex-direction:column; gap:5px; font-size:12px; padding:8px; border:1px dashed var(--border-strong); border-radius:8px;}
 .pp-site a{color:var(--accent); font-weight:600;} .pp-site-l{display:flex; gap:6px; flex-wrap:wrap;} .pp-site-l input{flex:1; min-width:180px; padding:6px 8px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit;} .pp-mg{font-size:11.5px; color:var(--text-muted); padding-bottom:7px;}
-.pp-prev{position:sticky; top:12px; border:1px solid var(--border); border-radius:10px; padding:2px; background:var(--surface-2); overflow:hidden;}
-@media (max-width:900px){ .pp-wrap{grid-template-columns:minmax(0,1fr);} .pp-prev{position:static;} }
+.pp-prev-w{position:sticky; top:12px;}
+.pp-prev{border:1px solid var(--border); border-radius:10px; padding:2px; background:var(--surface-2); overflow:auto; max-height:calc(100vh - 70px);} .pp-escala{overflow:hidden; margin:0 auto;}
+.pp-zbar{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px; font-size:12px; color:var(--text-2);} .pp-zbar button{height:26px; min-width:26px; padding:0 8px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface-2); color:var(--text-2); font:inherit; cursor:pointer;} .pp-zbar button.on{background:var(--text); color:var(--surface);} .pp-zbar .pp-zv{min-width:40px; text-align:center;}
+@media (max-width:900px){ .pp-wrap{grid-template-columns:minmax(0,1fr);} .pp-prev-w{position:static;} }
 .pr-foto{float:right; margin:0 0 8px 18px; width:240px; height:120px; display:flex; align-items:center; justify-content:center; gap:10px; border:1px solid var(--border); border-radius:10px; background:#fff; overflow:hidden; text-decoration:none;}
 .pr-foto img{max-width:100%; max-height:100%; object-fit:contain;}
 .pr-foto.vazio{background:var(--surface-2); color:var(--text-muted); font-size:11.5px; padding:0 12px; text-align:center;}
@@ -4168,7 +4170,8 @@ body.cx-on{overflow:hidden;}
                 <div class="note-muted" id="ppMsg" style="font-size:12px;min-height:16px"></div>
                 <div id="ppBlocos"></div>
               </div>
-              <div class="pp-prev" id="ppPrev"></div>
+              <div class="pp-prev-w"><div class="pp-zbar" id="ppZbar"><span>Prévia:</span><button type="button" data-ppz="larg" title="Ocupa toda a largura do quadro (role para ver o resto)">Largura</button><button type="button" data-ppz="tela" title="Reduz até caber a arte inteira na tela">Arte inteira</button><button type="button" data-ppz="-" aria-label="Reduzir a prévia" title="Reduzir">&minus;</button><span class="pp-zv" id="ppZv"></span><button type="button" data-ppz="+" aria-label="Aumentar a prévia" title="Aumentar">+</button></div>
+              <div class="pp-prev" id="ppPrev"></div></div>
             </div>
           </div>
         </div>
@@ -6455,9 +6458,17 @@ function ppEditorHtml(){
 function ppPrevia(){
   var pv = document.getElementById('ppPrev'); if(!pv) return;
   var F = PP_FMT[PP.fmt] || PP_FMT.a4;
+  var sT = pv.scrollTop, sL = pv.scrollLeft;
   pv.innerHTML = '<div class="pp-escala">'+ppFolhaHtml()+'</div>';
-  var esc = pv.querySelector('.pp-escala'), fo = esc.firstChild, k = Math.min(1, (pv.clientWidth - 4) / fo.offsetWidth);
+  var esc = pv.querySelector('.pp-escala'), fo = esc.firstChild, kL = Math.min(1, (pv.clientWidth - 4) / fo.offsetWidth);
+  // zoom só da prévia (PDF e imagem não mudam): largura do quadro, arte inteira na tela ou um % escolhido
+  var z = PP.zoom || 'larg', alt = (parseFloat(getComputedStyle(pv).maxHeight) || window.innerHeight) - 6;
+  var k = z==='tela' ? Math.min(kL, alt / fo.offsetHeight) : (typeof z==='number' ? z/100 : kL);
+  esc.style.width = Math.floor(fo.offsetWidth*k)+'px';
+  var zb = document.getElementById('ppZbar'); if(zb){ zb.querySelectorAll('[data-ppz]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-ppz')===z); }); var zv = document.getElementById('ppZv'); if(zv) zv.textContent = Math.round(k*100)+'%'; }
+  PP.zoomK = k;
   fo.style.transform = 'scale('+k+')'; fo.style.transformOrigin = '0 0'; esc.style.height = (fo.offsetHeight*k)+'px';
+  pv.scrollTop = sT; pv.scrollLeft = sL;
 }
 function ppDesenhar(){
   var ed = document.getElementById('ppBlocos'); if(!ed) return;
@@ -6588,6 +6599,11 @@ function ppRender(){
       ppGuardar(); ppDesenhar();
     });
     window.addEventListener('resize', function(){ if(PR.aba==='promo') ppPrevia(); });
+    try{ var zg = localStorage.getItem('nc_pp_zoom'); if(zg) PP.zoom = /^\d+$/.test(zg) ? +zg : zg; }catch(x){}
+    document.getElementById('ppZbar').addEventListener('click', function(e){ var b = e.target.closest('[data-ppz]'); if(!b) return; var a = b.getAttribute('data-ppz');
+      if(a==='+' || a==='-'){ var at = Math.round((PP.zoomK||1)*100), passo = 10; PP.zoom = Math.max(20, Math.min(200, a==='+' ? Math.floor(at/passo)*passo + passo : Math.ceil(at/passo)*passo - passo)); }
+      else PP.zoom = a;
+      try{ localStorage.setItem('nc_pp_zoom', String(PP.zoom)); }catch(x){} ppPrevia(); });
   }
   ppFontesCarregar();
   // produtos guardados: recarrega custo e impostos para mostrar a margem no editor
