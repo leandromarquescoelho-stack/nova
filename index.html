@@ -5608,19 +5608,25 @@ function prCargaAtual(){
 }
 /* ---- Preços 2.0: reforma tributária (EC 132/2023 e LC 214/2025) ----
    CBS e IBS são "por fora": não entram na própria base. De 2026 a 2032 o ICMS fica fora da base deles (LC 214, art. 12, § 2º, V).
-   PIS e COFINS acabam em 2027. O ICMS cai para 90%, 80%, 70% e 60% da alíquota de 2029 a 2032 e acaba em 2033.
+   Cobrança da CBS e do IBS a partir de 01/03/2027 (acordo homologado no STF em 21/12/2026; Ato Conjunto RFB/CGIBS nº 27/2026).
+   Em jan-fev/2027 a nota destaca CBS 10,4% e IBS 0,1% só como teste, sem recolhimento, e PIS/COFINS continuam: vale a tributação atual.
+   PIS e COFINS acabam em março de 2027. O ICMS cai para 90%, 80%, 70% e 60% da alíquota de 2029 a 2032 e acaba em 2033.
    Preço final pago pelo cliente = valor da operação × (1 + (CBS+IBS) × (1 − ICMS)); impostos ÷ preço final = (ICMS + a(1 − ICMS)) ÷ (1 + a(1 − ICMS)).
    Assim margem, preço pela margem e lucro usam as mesmas fórmulas do simulador atual, só com outra carga.
    Padrões por ano (editáveis na tela): CBS 2027-28 = referência 10,5% (Resolução do Senado 61/2026) − 0,1 p.p.; IBS 0,1% em 2027-28;
    de 2029 a 2033 o IBS sobe na mesma proporção em que o ICMS cai, até a referência estimada de 17,7%. */
-var PR_REF_ANOS = {2026:{cbs:0.9, ibs:0.1, icmsf:100, teste:true}, 2027:{cbs:10.4, ibs:0.1, icmsf:100}, 2028:{cbs:10.4, ibs:0.1, icmsf:100},
+// chaves em texto, na ordem da lista: '2027t' = jan-fev/2027 (teste); '2027' = mar-dez/2027, quando a cobrança começa
+var PR_REF_ORDEM = ['2026', '2027t', '2027', '2028', '2029', '2030', '2031', '2032', '2033'];
+var PR_REF_ROT = {'2026':'2026 (teste)', '2027t':'Jan-fev/2027 (teste)', '2027':'Mar-dez/2027'};
+var PR_REF_ANOS = {2026:{cbs:0.9, ibs:0.1, icmsf:100, teste:true}, '2027t':{cbs:10.4, ibs:0.1, icmsf:100, teste:true}, 2027:{cbs:10.4, ibs:0.1, icmsf:100}, 2028:{cbs:10.4, ibs:0.1, icmsf:100},
   2029:{cbs:10.5, ibs:1.77, icmsf:90}, 2030:{cbs:10.5, ibs:3.54, icmsf:80}, 2031:{cbs:10.5, ibs:5.31, icmsf:70}, 2032:{cbs:10.5, ibs:7.08, icmsf:60}, 2033:{cbs:10.5, ibs:17.7, icmsf:0}};
-PR.ref = {on:false, ano:2027, cbs:null, ibs:null, icmsf:null, red:0, cvar:0};
+PR.ref = {on:false, ano:'2027', cbs:null, ibs:null, icmsf:null, red:0, cvar:0};
+function prRefRot(a){ return PR_REF_ROT[a] || String(a); }
 function prRefVal(k){ var v = PR.ref[k]; return v==null ? (k==='red' || k==='cvar' ? 0 : PR_REF_ANOS[PR.ref.ano][k]) : v; }
 function prRefCusto(v){ return v && PR.ref.on && !PR_REF_ANOS[PR.ref.ano].teste && prRefVal('cvar') ? v*(1 + prRefVal('cvar')/100) : v; }
 function prRefCarga(){
   var tx = prTxSim(), d = PR_REF_ANOS[PR.ref.ano], icms0 = tx ? tx.icms : null;
-  if(d.teste){ var ca = prCargaAtual(); return {carga:ca, i:icms0, a:0, pc:tx ? tx.pis+tx.cofins : null, teste:true}; }   // 2026: o teste é compensado com PIS/COFINS
+  if(d.teste){ var ca = prCargaAtual(); return {carga:ca, i:icms0, a:0, pc:tx ? tx.pis+tx.cofins : null, teste:true}; }   // 2026 e jan-fev/2027: destaque só de teste, sem recolhimento; vale PIS/COFINS
   // sem classificação fiscal: o ICMS sai das deduções médias das vendas (aproximação)
   var i = (icms0!=null ? icms0 : (PR.ded || 0)) * prRefVal('icmsf')/100;
   var a = (prRefVal('cbs') + prRefVal('ibs'))/100 * (1 - prRefVal('red')/100);
@@ -5629,22 +5635,24 @@ function prRefCarga(){
 }
 function prRefTexto(){
   var r = prRefCarga(), ano = PR.ref.ano;
-  if(r.teste) return '2026 é ano de teste: CBS 0,9% e IBS 0,1% destacados e compensados com PIS/COFINS, sem custo a mais. Vale a tributação atual.';
+  if(r.teste) return ano==='2027t'
+    ? 'Janeiro e fevereiro de 2027 são teste: a nota destaca CBS 10,4% e IBS 0,1% sem recolhimento, e PIS/COFINS continuam. Vale a tributação atual. A cobrança da CBS e do IBS começa em 01/03/2027.'
+    : '2026 é ano de teste: CBS 0,9% e IBS 0,1% destacados e compensados com PIS/COFINS, sem custo a mais. Vale a tributação atual.';
   return 'ICMS '+prPct(r.i*100)+(prRefVal('icmsf')<100 ? ' ('+prFmt(prRefVal('icmsf'), 0)+'% da alíquota)' : '')+(r.semTx ? ' estimado pelas deduções das vendas' : '')+
     ' · CBS '+prPct(prRefVal('cbs'))+' + IBS '+prPct(prRefVal('ibs'))+(prRefVal('red') ? ' com '+prFmt(prRefVal('red'), 0)+'% de redução' : '')+' por fora, sobre o valor sem ICMS'+
-    (ano>=2027 ? ' · sem PIS/COFINS' : '');
+    ' · sem PIS/COFINS';
 }
 function prRefTela(){
   var on = PR.ref.on, ctl = document.getElementById('prRefCtl'); if(!ctl) return;
   ctl.hidden = !on;
   var sel = document.getElementById('prRefAno');
-  if(!sel.options.length) Object.keys(PR_REF_ANOS).forEach(function(y){ sel.add(new Option(y==='2026' ? '2026 (teste)' : y, y)); });
+  if(!sel.options.length) PR_REF_ORDEM.forEach(function(y){ sel.add(new Option(prRefRot(y), y)); });
   sel.value = String(PR.ref.ano);
   ctl.querySelectorAll('input[data-ref]').forEach(function(inp){ var k = inp.getAttribute('data-ref'); inp.value = prFmt(prRefVal(k), k==='icmsf' || k==='red' || k==='cvar' ? 0 : 2); inp.disabled = !!PR_REF_ANOS[PR.ref.ano].teste; });
   document.querySelectorAll('#prGuias [data-pg]').forEach(function(b){ var o = b.getAttribute('data-pg')===(PR.aba==='promo' ? 'promo' : (on ? 'reforma' : 'simulador')); b.classList.toggle('on', o); b.setAttribute('aria-selected', String(o)); });
   var h = document.querySelector('.pr-panel .panel-head h2'), ps = document.querySelector('.pr-panel .panel-head .psub');
   if(h) h.textContent = on ? 'Simulador de preço · reforma tributária (CBS e IBS)' : 'Simulador de preço de venda';
-  if(ps) ps.textContent = on ? 'Mesmo simulador, com os impostos do ano escolhido da transição: CBS e IBS por fora (sobre o valor sem ICMS), sem PIS/COFINS a partir de 2027 e ICMS caindo de 2029 a 2032. As alíquotas vêm preenchidas e podem ser alteradas.'
+  if(ps) ps.textContent = on ? 'Mesmo simulador, com os impostos do ano escolhido da transição: CBS e IBS por fora (sobre o valor sem ICMS), sem PIS/COFINS a partir de março de 2027 (jan-fev/2027 é teste) e ICMS caindo de 2029 a 2032. As alíquotas vêm preenchidas e podem ser alteradas.'
     : 'Escolha o produto e o custo; informe o preço final para ver a margem, ou a margem para ver o preço. A margem desconta ICMS, PIS e COFINS da classificação fiscal do item.';
 }
 function prMargem(c, p){ if(!(c > 0) || !(p > 0)) return null; var m = (p - p*prCarga() - c)/p; return Math.trunc(m*10000)/100; }
@@ -5763,7 +5771,7 @@ function renderPrecos(){
       if(pg==='promo'){ prAba('promo'); return; }
       PR.ref.on = pg==='reforma'; prAba(pg); prRefTela(); prCalcular(); poTabela();
     });
-    document.getElementById('prRefAno').addEventListener('change', function(e){ PR.ref.ano = +e.target.value; PR.ref.cbs = PR.ref.ibs = PR.ref.icmsf = null; prRefTela(); prCalcular(); });
+    document.getElementById('prRefAno').addEventListener('change', function(e){ PR.ref.ano = e.target.value; PR.ref.cbs = PR.ref.ibs = PR.ref.icmsf = null; prRefTela(); prCalcular(); });
     document.getElementById('prRefCtl').addEventListener('input', function(e){ var k = e.target.getAttribute('data-ref'); if(k){ var v = prNumBR(e.target.value); PR.ref[k] = v==null ? null : (k==='cvar' ? Math.max(-90, Math.min(100, v)) : Math.max(0, k==='icmsf' || k==='red' ? Math.min(100, v) : v)); prCalcular(true); } });
     var val = document.getElementById('prVal');
     val.addEventListener('input', function(){ PR.val = prLerValor(); prCalcular(true); });
@@ -6194,7 +6202,7 @@ function prAcharPn(pn){
 function poTabela(){
   var tb = document.getElementById('poTbl'); if(!tb) return;
   var ref = PR.ref.on, sub = document.getElementById('poSub');
-  if(sub) sub.textContent = 'Preço pela margem (ou margem pelo preço) de cada item com os impostos da classificação fiscal dele · '+(ref ? 'reforma tributária, '+PR.ref.ano+(PR_REF_ANOS[PR.ref.ano].teste ? ' (teste)' : '') : 'tributação atual')+'. Edite quantidade, margem ou preço direto na tabela.';
+  if(sub) sub.textContent = 'Preço pela margem (ou margem pelo preço) de cada item com os impostos da classificação fiscal dele · '+(ref ? 'reforma tributária, '+prRefRot(PR.ref.ano) : 'tributação atual')+'. Edite quantidade, margem ou preço direto na tabela.';
   var bts = ['poXls', 'poPdf', 'poLimpar']; bts.forEach(function(id){ var b = document.getElementById(id); if(b) b.disabled = !PO.itens.length; });
   if(!PO.itens.length){ tb.innerHTML = '<tbody><tr><td class="note-muted" style="padding:14px">Nenhum item. Use "+ Orçamento" no simulador, digite um código acima ou importe uma planilha com código e margem.</td></tr></tbody>'; return; }
   var tq = 0, tv = 0, tl = 0, semC = 0;
@@ -6223,7 +6231,7 @@ function poLinhasExport(comInt){
     return l;
   });
 }
-function poRegimeTxt(){ return PR.ref.on ? 'Reforma tributária '+PR.ref.ano : 'Tributação atual'; }
+function poRegimeTxt(){ return PR.ref.on ? 'Reforma tributária '+prRefRot(PR.ref.ano) : 'Tributação atual'; }
 function poExcel(){
   var dados = poLinhasExport(true), hoje = new Date();
   var cab = ['Código', 'Descrição', 'Qtd', 'Preço un. (R$)', 'Total (R$)', 'Preço tabela (R$)', 'Custo un. (R$)', 'Impostos %', 'Margem %', 'Lucro bruto (R$)'];
