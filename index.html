@@ -4018,7 +4018,7 @@ body.cx-on{overflow:hidden;}
       <!-- ============ CLIENTES ============ -->
       <section class="view-panel" data-view-panel="clientes" style="display:none;">
       <div class="panel" style="margin-bottom:14px;" id="cliCanPanel">
-        <div class="panel-head"><div><h2>Clientes por canal: média dos últimos 3 meses</h2><div class="psub" id="cliCanSub">Clientes que compraram por mês e ticket médio por cliente &middot; filtros do painel valem aqui</div></div></div>
+        <div class="panel-head"><div><h2 id="cliCanTit">Clientes por canal no período</h2><div class="psub" id="cliCanSub">Clientes que compraram no período e ticket médio por cliente &middot; período e filtros do painel valem aqui</div></div></div>
         <div class="sim-kpis cli-can" id="cliCanKpis"><p class="note-muted status-txt">Carregando…</p></div>
       </div>
       <div data-cliaba-painel="cons">
@@ -15319,7 +15319,7 @@ function cliPendente(on){
   b.classList.toggle('pendente', !!on); b.textContent = on ? 'Aplicar filtros' : 'Aplicar';
 }
 var CLI_PEND = false;   // Análise/Disponíveis ficam para quando a aba for aberta (na Consultoria, não pesam o banco à toa)
-// KPI: clientes compradores por mês e ticket médio por canal, média dos 3 meses fechados (compara com os 3 anteriores)
+// KPI: clientes compradores e ticket médio por canal no período do painel (compara com o período anterior de mesmo tamanho)
 // Além dos filtros do painel, segue os filtros da tela aberta: Consultoria (filtros rápidos, cliques no funil, cliente aberto) e Análise/Disponíveis (tipo, grupo, pessoa, cidade)
 var CLI_CAN_SEQ = 0, CLI_CAN_CHAVE = null;
 function cliCanFiltro(){
@@ -15347,27 +15347,35 @@ function cliCanalKpi(){
   // canais: os do filtro do painel e/ou dos filtros rápidos (f.canal já tem a interseção)
   var selIds = base.canal ? toSet(base.canal) : null, sel = selIds ? true : null;
   var lista = OP_CANAIS.filter(function(c){ return ids[c[0]]!==undefined && (!selIds || selIds[ids[c[0]]]); });
-  var ult = DAYS[N_DAYS-1], m0 = new Date(ult.getFullYear(), ult.getMonth(), 1), meses = [], ant = [];
-  for(var i = 1; i <= 6; i++){ var d = new Date(m0.getFullYear(), m0.getMonth()-i, 1), cod = (d.getFullYear()-2000)*100 + d.getMonth()+1; (i <= 3 ? meses : ant).push(cod); }
-  var chave = JSON.stringify([base, meses]);
+  // período do painel (seletor de período), comparado com o período anterior de mesmo tamanho
+  var pp = painelPeriodo(), semAnt = pp.pini==='1900-01-01', br = function(x){ var q = String(x).split('-'); return q[2]+'/'+q[1]+'/'+q[0]; };
+  var nd = Math.round((new Date(pp.fim+'T12:00:00') - new Date(pp.ini+'T12:00:00'))/864e5) + 1;
+  var chave = JSON.stringify([base, pp.ini, pp.fim, pp.pini, pp.pfim]);
   if(chave===CLI_CAN_CHAVE && !box.querySelector('.status-txt')) return;   // nada mudou: não refaz
   CLI_CAN_CHAVE = chave;
   var seq = ++CLI_CAN_SEQ;
-  var rot = function(cod){ return MES_ABREV[cod%100-1]+'/'+String(Math.floor(cod/100)); };
-  document.getElementById('cliCanSub').textContent = 'Média mensal de '+rot(meses[2])+' a '+rot(meses[0])+' (meses fechados) · clientes que compraram no mês e ticket médio por cliente · seta compara com os 3 meses anteriores · filtros do painel e desta tela valem aqui'+(cf.extra.length ? ' ('+cf.extra.join(' · ')+')' : '');
+  document.getElementById('cliCanTit').textContent = 'Clientes por canal no período';
+  document.getElementById('cliCanSub').textContent = 'Vendas de '+br(pp.ini)+' a '+br(pp.fim)+' ('+nd+(nd===1?' dia':' dias')+') · clientes que compraram no período e ticket médio por cliente · '+(semAnt ? 'sem período anterior para comparar' : 'seta compara com '+br(pp.pini)+' a '+br(pp.pfim))+' · período, filtros do painel e desta tela valem aqui'+(cf.extra.length ? ' ('+cf.extra.join(' · ')+')' : '');
   box.classList.add('carregando');
-  var chamadas = lista.map(function(c){ var f = JSON.parse(JSON.stringify(base)); f.canal = [ids[c[0]]]; return rpcMemo('bi_loja_mes', {f:f}); });
-  chamadas.push(rpcMemo('bi_loja_mes', {f:base}));
+  function soma(d){ var t = 0; ((d||{}).linhas||[]).forEach(function(r){ t += c2(r[2]); }); return t; }
+  function busca(f){
+    return Promise.all([
+      rpcMemo('bi_kpis', {f:f, per:{ini:pp.ini, fim:pp.fim, pini:pp.pini, pfim:pp.pfim}}),
+      rpcMemo('bi_lojas_periodo', {f:f, per:{ini:pp.ini, fim:pp.fim}}),
+      semAnt ? null : rpcMemo('bi_lojas_periodo', {f:f, per:{ini:pp.pini, fim:pp.pfim}})
+    ]).then(function(r){ var k = r[0]||{}; return {f:soma(r[1]), fp:soma(r[2]), c:+k.cli||0, cp:+k.clip||0, n:+k.nf||0}; });
+  }
+  var chamadas = lista.map(function(c){ var f = JSON.parse(JSON.stringify(base)); f.canal = [ids[c[0]]]; return busca(f); });
+  chamadas.push(busca(base));
   Promise.all(chamadas).then(function(rs){
     if(seq!==CLI_CAN_SEQ) return;
-    function soma(rows, ms){ var o = {f:0, n:0, c:0, m:0}; (rows||[]).forEach(function(r){ if(r[6]!==1 || ms.indexOf(+r[1])===-1) return; o.f += c2(r[2]); o.n += +r[4]; o.c += +r[5]; o.m++; }); return o; }
-    function seta(a, b){ if(!(b > 0)) return ''; var v = (a/b - 1)*100; return ' <i class="'+deltaClass(v)+'">'+deltaArrow(v)+' '+fmtPct(v)+'</i>'; }
-    function card(nome, rows, cor){
-      var a = soma(rows, meses), b = soma(rows, ant), cli = a.c/3, cliB = b.c/3, tk = a.c ? a.f/a.c : 0, tkB = b.c ? b.f/b.c : 0, tn = a.n ? a.f/a.n : 0;
+    function seta(a, b){ if(semAnt || !(b > 0)) return ''; var v = (a/b - 1)*100; return ' <i class="'+deltaClass(v)+'">'+deltaArrow(v)+' '+fmtPct(v)+'</i>'; }
+    function card(nome, x, cor){
+      var tk = x.c ? x.f/x.c : 0, tkB = x.cp ? x.fp/x.cp : 0, tn = x.n ? x.f/x.n : 0, mes = nd > 31 ? ' · '+fmtCurto(x.f/nd*30.4)+'/mês' : '';
       return '<div class="k"'+(cor ? ' style="border-top:3px solid '+cor+'"' : '')+'><div class="l">'+escapeHtml(nome)+'</div>'+
-        '<div class="v">'+fmtUn(Math.round(cli))+' <span class="cli-can-u">clientes/mês</span></div><div class="s">'+seta(cli, cliB)+'</div>'+
+        '<div class="v">'+fmtUn(x.c)+' <span class="cli-can-u">clientes no período</span></div><div class="s">'+seta(x.c, x.cp)+'</div>'+
         '<div class="cli-can-t"><span>Ticket médio por cliente</span><b>'+fmtMoney2(tk)+'</b>'+seta(tk, tkB)+'</div>'+
-        '<div class="s" title="Faturamento médio por mês e ticket por nota fiscal">'+fmtCurto(a.f/3)+'/mês · '+fmtMoney2(tn)+' por nota</div></div>';
+        '<div class="s" title="Faturamento do período e ticket por nota fiscal">'+fmtCurto(x.f)+' no período'+mes+' · '+fmtMoney2(tn)+' por nota</div></div>';
     }
     var html = lista.map(function(c, i){ return card(c[1], rs[i], CANAL_COR[c[0]]); }).join('');
     html += card(sel ? 'Canais escolhidos (sem repetir cliente)' : 'Todos os canais (sem repetir cliente)', rs[rs.length-1], null);
