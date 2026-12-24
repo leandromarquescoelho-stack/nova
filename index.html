@@ -7548,13 +7548,13 @@ function plAjustar(){
 // crescimento em reais, discreto e em itálico, ao lado do % (coluna Cresc.)
 function plCrV(d, fM){ return '<i class="mm-crv" data-dica="Crescimento em reais: meta 2027 menos o vendido em 2026.">'+(d>=0 ? '+' : '−')+'R$ '+fM(Math.abs(d))+' mi</i>'; }
 function plMmCalc(l){
-  // l.base: base ajustada (ex.: Ipiranga e E-commerce, afetados pela mudança do Belém); sem ela, a base é o vendido em 2026
+  // l.base: base ajustada (opcional); sem ela, a base é o vendido em 2026
   var s26 = l.r26.reduce(function(a,b){ return a+b; }, 0), sm = l.m.reduce(function(a,b){ return a+b; }, 0), bs = l.base || s26;
   if(l.p==null || !bs || !sm) return l;
   var alvo = bs*(1+l.p/100), m = l.m.map(function(v){ return Math.round(v/sm*alvo); });
   m[11] += Math.round(alvo) - m.reduce(function(a,b){ return a+b; }, 0);
   var pre = m.slice();
-  if(l.piso) m = m.map(function(v){ return Math.max(v, l.piso); });   // piso mensal (ex.: E-commerce nunca abaixo de R$ 1 mi): a meta do ano sobe o que faltar
+  if(l.piso) m = m.map(function(v){ return Math.max(v, l.piso); });   // piso mensal opcional: a meta do ano sobe o que faltar
   // meta de um mês definida à mão (l.aj = {índice do mês: R$}): substitui o mês calculado e a diferença entra na meta do ano
   var calc = m.slice(), naj = 0;
   if(l.aj) Object.keys(l.aj).forEach(function(k){ var v = +l.aj[k]; if(v>0 && k>=0 && k<12){ m[k] = Math.round(v); naj++; } });
@@ -7861,20 +7861,6 @@ function paFmt(s){ var d = paData(s); return d ? String(d.getDate()).padStart(2,
 function paDias(a, b){ return Math.round((paData(b) - paData(a)) / 864e5); }
 function paItens(){ return PA.doc && PA.doc.slides && PA.doc.slides[0] && PA.doc.slides[0].itens || []; }
 // ações sugeridas a partir da apresentação 2027 (só aparecem enquanto o plano não foi gravado; o perfil BI edita e salva)
-function paSugestoes(){
-  function a(item, como, area, pri, ini, prazo){ return {item:item, como:como, area:area, resp:'', prior:pri, ini:ini, prazo:prazo, status:'nao', pct:0, acomp:[]}; }
-  return [
-    a('Preparar preços e cadastro fiscal para a CBS', 'Revisar com o contador a classificação fiscal dos itens e a tabela de preços com o fim do PIS/Cofins monofásico. Confirmar o imposto do estoque de 31/12/2026.', 'Fiscal e financeiro', 'alta', '2026-12-26', '2027-01-15'),
-    a('Acompanhar janeiro e fevereiro contra a meta ajustada da CBS', 'Comparar toda semana a venda por dia útil com a meta (−5% em janeiro e −3% em fevereiro). Se ficar abaixo, redistribuir o volume no 2º trimestre e avisar as lojas.', 'Atacado', 'alta', '2027-01-04', '2027-03-10'),
-    a('Medir a margem depois da mudança de impostos', 'Comparar a margem de janeiro a março/2027 com o mesmo período de 2026, por loja e por linha de peça, e corrigir preços onde a margem caiu.', 'Fiscal e financeiro', 'alta', '2027-02-01', '2027-04-15'),
-    a('Revisar as metas com o 1º trimestre fechado', 'Reunião de revisão em abril: realizado × meta por loja, inflação do período e juros. Decidir se mantém, sobe para “Se tudo der certo” ou desce para o “Mínimo aceitável”.', 'Geral', 'alta', '2027-04-01', '2027-04-20'),
-    a('Acompanhar clientes ativos por mês', 'Contar no BI quantas lojas e oficinas compraram no mês, por loja e vendedor, e ligar para quem parou de comprar há mais de 60 dias.', 'Atacado', 'media', '2027-01-04', '2027-02-28'),
-    a('Campanha de kits para o 1.0 turbo (óleo, filtros e correia)', 'Montar kits e preço de combo para Onix, Onix Plus, Tracker e Montana 2020+. Divulgar para oficinas e no E-commerce.', 'Oficina', 'media', '2027-02-01', '2027-04-30'),
-    a('Captar clientes de concessionárias que fecharem', 'Mapear as concessionárias da região sob pressão e as oficinas que compram delas. Visita do vendedor da loja mais próxima com condição de entrada.', 'Atacado', 'media', '2027-02-01', '2027-06-30'),
-    a('Ampliar ACDelco para outras montadoras', 'Levantar os itens ACDelco que servem outras marcas (inclusive chinesas), ajustar o estoque e treinar os vendedores para oferecer.', 'Compras e estoque', 'media', '2027-03-01', '2027-06-30'),
-    a('E-commerce: entrega rápida, peças fora de linha e kits revisão', 'Destacar entrega rápida na nossa região, anunciar peças de Corsa, Celta e Prisma e criar o kit revisão com óleo e filtros nos marketplaces.', 'E-commerce', 'media', '2027-01-15', '2027-05-31')
-  ];
-}
 // situação calculada: atrasada (passou do prazo), em risco (andamento abaixo do tempo já corrido), a iniciar, etc.
 function paSit(x){
   var hoje = paHoje();
@@ -7898,10 +7884,20 @@ function renderPlanos(){
   supa.rpc('bi_conteudo_ler', {p_chave: PA.chave}).then(function(r){
     PA.carregando = false;
     if(r.error){ w.innerHTML = '<div class="pa-vazio">'+(/sem acesso/.test(r.error.message||'') ? 'Os planos de ações estão disponíveis só para quem tem acesso a todas as lojas.' : 'Não foi possível carregar agora. Tente de novo em instantes.')+'</div>'; return; }
-    if(r.data && r.data.slides){ PA.doc = r.data; PA.rascunho = false; }
-    else { PA.doc = {titulo:'Planos de ações '+PA.ano, slides:[{tipo:'acoes', itens: paPodeEditar() ? paSugestoes() : []}]}; PA.rascunho = true; }
-    paItens().forEach(function(x, i){ if(!x.id) x.id = 'a'+Date.now().toString(36)+i; });
-    paMontar();
+    function montar(itens){
+      PA.carregando = false;
+      PA.doc = {titulo:'Planos de ações '+PA.ano, slides:[{tipo:'acoes', itens: itens}]}; PA.rascunho = true;
+      paItens().forEach(function(x, i){ if(!x.id) x.id = 'a'+Date.now().toString(36)+i; });
+      paMontar();
+    }
+    if(r.data && r.data.slides){ PA.doc = r.data; PA.rascunho = false; paItens().forEach(function(x, i){ if(!x.id) x.id = 'a'+Date.now().toString(36)+i; }); paMontar(); return; }
+    if(!paPodeEditar()){ montar([]); return; }
+    // sugestões iniciais ficam só no banco (chave <plano>_sugestoes), nunca no código público do site
+    PA.carregando = true;
+    supa.rpc('bi_conteudo_ler', {p_chave: PA.chave+'_sugestoes'}).then(function(s){
+      var lst = (!s.error && s.data && Array.isArray(s.data.itens)) ? s.data.itens : [];
+      montar(lst.map(function(x){ return {item:x.item||'', como:x.como||'', area:x.area||'Geral', resp:'', prior:x.prior||'media', ini:x.ini||'', prazo:x.prazo||'', status:'nao', pct:0, acomp:[]}; }));
+    });
   });
 }
 function paMontar(){
@@ -7922,7 +7918,7 @@ function paMontar(){
     K('atr', 'Atrasadas', cont.atr, 'passaram do prazo', 'atr') +
     K('prox', 'Vencem em 30 dias', cont.prox, 'prazo até '+paFmt(new Date(Date.now()+30*864e5).toISOString().slice(0,10))) + '</div>';
   h += '<div class="pa-geral"><span>Andamento geral <b>'+pctGeral+'%</b></span><div class="pa-bar" title="Barra: andamento médio das ações. Traço: quanto do prazo das ações já passou ('+tempoGeral+'%)."><i style="width:'+pctGeral+'%"></i><u style="left:'+tempoGeral+'%"></u></div><span>tempo corrido '+tempoGeral+'%</span>' + (pctGeral < tempoGeral - 15 ? '<span class="pa-sit risco" title="O andamento médio está bem abaixo do tempo já corrido dos prazos">ritmo abaixo do esperado</span>' : '') + '</div>';
-  if(PA.rascunho && ed) h += '<div class="pa-aviso"><span><b>Ainda não salvo.</b> Estas ações são sugestões tiradas da apresentação 2027 (pontos de atenção, gatilhos e onde ganhar). Edite, exclua ou inclua ações; qualquer alteração ou o botão ao lado grava o plano.</span><button type="button" class="tbtn primary" data-pa="gravar">Salvar como plano de 2027</button><button type="button" class="tbtn" data-pa="limpar">Começar vazio</button></div>';
+  if(PA.rascunho && ed) h += '<div class="pa-aviso"><span><b>Ainda não salvo.</b> '+(paItens().length ? 'Estas ações são sugestões tiradas da apresentação 2027 (pontos de atenção, gatilhos e onde ganhar). Edite, exclua ou inclua ações; qualquer alteração ou o botão ao lado grava o plano.' : 'Inclua as ações do ano; qualquer alteração ou o botão ao lado grava o plano.')+'</span><button type="button" class="tbtn primary" data-pa="gravar">Salvar como plano de 2027</button><button type="button" class="tbtn" data-pa="limpar">Começar vazio</button></div>';
   h += '<div class="pa-ctl"><select class="tbtn" data-pa="area"><option value="">Todas as áreas</option>'+PA_AREAS.map(function(a){ return '<option'+(PA.area===a?' selected':'')+'>'+plEsc(a)+'</option>'; }).join('')+'</select>' +
     '<input type="search" data-pa="busca" placeholder="Buscar ação, responsável…" value="'+plEsc(PA.busca)+'"><span class="pa-esp"></span>' +
     '<button type="button" class="tbtn" data-pa="excel">Exportar Excel</button>' + (ed ? '<button type="button" class="tbtn primary" data-pa="nova">+ Nova ação</button>' : '') + '</div>';
@@ -19414,7 +19410,7 @@ function smTriRot(t){ var p = t.split('-'); return p[1]+'/'+p[0].slice(2); }
 function smGrafico(M){
   var el = document.getElementById('smGraf'); if(!el) return;
   var C = M.cols.filter(function(c){ return c.tipo!=='real'; }), n = C.length;
-  var W = 1000, L = 40, R = 14, T1 = 36, B1 = 156, T2 = 168, B2 = 228, H = 246;   // quadro mais baixo (pedido do Leandro)
+  var W = 1000, L = 40, R = 14, T1 = 36, B1 = 156, T2 = 168, B2 = 228, H = 246;   // quadro mais baixo
   var bw = (W-L-R)/n;
   function cx(i){ return L + bw*(i+0.5); }
   var xHoje = L + bw*0.14;
@@ -20164,7 +20160,7 @@ function cpImportarXls(fl, alvo){
         if(!id || !g) continue;
         if(!grupos[g]){ grupos[g] = []; ordem.push(g); } if(grupos[g].indexOf(id)<0) grupos[g].push(id);
         if(bi >= 0 && +rw[bi] > 0 && !bonusG[g]) bonusG[g] = +rw[bi];
-        // observação do tipo "amortecedor+5": item com bônus adicional de R$ 5 por unidade
+        // observação do tipo "item+N": item com bônus adicional de R$ N por unidade
         var ob = oi >= 0 ? String(rw[oi]||'').match(/\+\s*(\d+(?:[.,]\d+)?)/) : null;
         if(ob){ var ex = extraG[g] = extraG[g] || {ids:[], v:+ob[1].replace(',','.')}; if(ex.ids.indexOf(id)<0) ex.ids.push(id); } }
     });
@@ -21366,12 +21362,11 @@ function userCard(p){
       (USERS_TEM_IA ? '<label class="u-switch" title="'+(p.role==='bi' ? 'O perfil BI sempre tem acesso à IA' : 'Libera o botão Pergunte aos dados para este usuário')+'"><input type="checkbox" class="u-ia" '+(iaDoPerfil(p)?'checked':'')+(p.role==='bi'?' disabled':'')+'><i></i>IA</label>' : '') +
       (st.c==='pend' ? '<button class="tbtn primary u-liberar" type="button">Liberar acesso</button>' : '') +
       '<button class="tbtn u-save" type="button">Salvar</button>' +
-      (ehEu ? '' : '<button class="tbtn u-reset" type="button" title="Troca a senha deste usuário pela senha padrão: data de hoje (AAAAMMDD) + nova, ex.: '+senhaPadraoHoje()+'">Resetar senha</button>') +
+      (ehEu ? '' : '<button class="tbtn u-reset" type="button" title="Troca a senha deste usuário por uma senha temporária aleatória, mostrada só para você. Passe à pessoa e peça para trocar no primeiro acesso.">Resetar senha</button>') +
       (ehEu ? '' : '<button class="tbtn u-del" type="button" title="Apaga o login e o cadastro. Para só bloquear, desmarque Acesso e salve." style="color:var(--critical)">Excluir usuário</button>') +
       '<span class="u-msg"></span></div>' +
   '</div>';
 }
-function senhaPadraoHoje(){ var d = new Date(new Date().toLocaleString('en-US', {timeZone:'America/Sao_Paulo'})); return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'nova'; }
 function userResumo(p){
   var st = statusUser(p), ehEu = CURRENT_PROFILE && CURRENT_PROFILE.id===p.id;
   var bi = p.role==='bi';
@@ -21422,7 +21417,7 @@ function abrirUserPop(id){
       var json = await resp.json().catch(function(){ return {}; });
       rs.disabled = false;
       if(!resp.ok || !json.senha){ msg.style.color = 'var(--critical)'; msg.textContent = /obrigat/.test(json.error||'') ? 'Falta publicar a nova versão da função admin-invite-user no Supabase.' : (json.error || 'Não foi possível resetar a senha.'); return; }
-      msg.style.color = 'var(--positive, #34d399)'; msg.textContent = 'Senha resetada para '+json.senha+'. Passe à pessoa.';
+      msg.style.color = 'var(--positive, #34d399)'; msg.textContent = 'Senha temporária: '+json.senha+'. Passe à pessoa e peça para trocar no primeiro acesso.';
     }catch(e){ rs.disabled = false; msg.style.color = 'var(--critical)'; msg.textContent = 'Erro ao resetar: '+(e && e.message || e); }
   });
   var del = card.querySelector('.u-del'); if(del) del.addEventListener('click', function(){
