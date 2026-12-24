@@ -1,4 +1,4 @@
--- Clientes > Consultoria, visão inicial: tendência de cada cliente e vendedor do funil (pedido do Leandro). Cada item traz o
+-- Clientes > Consultoria, visão inicial: tendência de cada cliente e vendedor do funil. Cada item traz o
 -- faturamento do período anterior de mesmo tamanho (último número), para a tela marcar esquentando, estável ou esfriando.
 -- Igual a 20261212030000_clientes_funil_vendedor.sql no resto. Somente leitura; grava só no bi_cache.
 create or replace function public.bi_clientes_funil(f jsonb, per jsonb, lim integer default 12)

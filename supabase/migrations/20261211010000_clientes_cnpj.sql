@@ -1,4 +1,4 @@
--- Clientes › Análise de clientes: opção "com CNPJ" no Exportar Excel (pedido do Leandro).
+-- Clientes › Análise de clientes: opção "com CNPJ" no Exportar Excel.
 -- Devolve [[id do cliente, cnpj]] só dos clientes pedidos (os da lista exportada). Somente leitura.
 create or replace function public.bi_clientes_cnpj(p_ids integer[])
  returns json language plpgsql stable security definer set search_path to ''

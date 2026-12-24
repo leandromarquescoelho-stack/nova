@@ -1,4 +1,4 @@
--- Maratona, sugestão da categoria, versão 2 (pedido do Leandro):
+-- Maratona, sugestão da categoria, versão 2:
 --  * O que vender: em quantidade (unidades), não em faturamento; a ordem também passa a ser por unidades.
 --  * Para quem oferecer: só (1) os clientes da carteira do vendedor (bi_cliente_resumo.vendedor) que compram a categoria,
 --    abaixo da média em unidades neste mês; e (2) clientes sem compra há mais de 90 dias que compraram a categoria nos

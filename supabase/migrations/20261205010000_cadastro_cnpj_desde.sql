@@ -1,4 +1,4 @@
--- Cadastro dos clientes com CNPJ e data de cadastro (colunas CNPJ e DESDE da aba transacionadores), pedido do Leandro.
+-- Cadastro dos clientes com CNPJ e data de cadastro (colunas CNPJ e DESDE da aba transacionadores).
 --  1. Tabela bi_cadastro: todos os transacionadores (com ou sem compra), código, CNPJ (só os de 14 dígitos; CPF não é guardado),
 --     data de cadastro e razão social. Fechada (só as funções do BI leem). A carga só acrescenta e atualiza, não apaga:
 --     a carga histórica com mais clientes fica guardada mesmo quando o arquivo do dia traz menos.

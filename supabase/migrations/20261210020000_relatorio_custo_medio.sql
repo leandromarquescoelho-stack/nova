@@ -1,4 +1,4 @@
--- Relatórios (pedido do Leandro): custo médio do estoque como medida (por produto, o maior custo unitário entre as lojas
+-- Relatórios: custo médio do estoque como medida (por produto, o maior custo unitário entre as lojas
 -- somadas; agrupado, média ponderada pelo saldo) e o estoque passa a seguir o filtro de emitente quando nenhuma loja foi
 -- escolhida na medida. O resto é igual a 20261210010000_relatorio_condicoes.sql. Somente leitura; grava só no bi_cache.
 create or replace function public.bi_relatorio(f jsonb, per jsonb, cfg jsonb)
@@ -22,7 +22,7 @@ declare
   ecols text[] := array['loja','produto','categoria','subcategoria','marca','montadora','linha','classificacao','grupo_peca','aplicacao','curva_gm'];
   est_ok boolean := false; esc record; ew text := 'true'; eex text; ees text; ebx text; ebs text; gq text; eids bigint[]; ek text; eqs text[];   -- quais são os "maiores": por faturamento ou por notas
   fil boolean := coalesce((cfg->>'filiais')::boolean, false) and 'cliente' in (x, coalesce(s, ''));
-  -- condições sobre os itens do eixo X (pedido do Leandro): margem % mínima e saldo de estoque mínimo (nas lojas do estoque)
+  -- condições sobre os itens do eixo X: margem % mínima e saldo de estoque mínimo (nas lojas do estoque)
   mgmin numeric := nullif(cfg->>'mg_min', '')::numeric; estmin numeric := nullif(cfg->>'est_min', '')::numeric;
   elojas bigint[]; w0 text;
   film text; dw int[]; eqm text; w text; ex text; es text; bx text; bs text; ck text; res json; topx text; tops text;
@@ -140,7 +140,7 @@ begin
     bs := es;
   end if;
 
-  -- cesta (pedido do Leandro, produtos "chamariz"): para cada item, quantas notas o têm, de quantas possíveis, e o valor
+  -- cesta (produtos "chamariz"): para cada item, quantas notas o têm, de quantas possíveis, e o valor
   -- somado dessas notas inteiras. As notas possíveis são contadas pelos eixos que valem para a nota toda (loja, canal,
   -- mês...); eixo de item (produto, marca...) não divide o total. Linhas: [.., den, cesta]
   cq := 'g as (select g0.*, null::bigint den, null::bigint cesta from g0)';

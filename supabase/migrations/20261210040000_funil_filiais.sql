@@ -1,4 +1,4 @@
--- Funil do vendedor (pedido do Leandro): opção de agrupar os clientes por raiz de CNPJ (per.fil). Com ela, as filiais
+-- Funil do vendedor: opção de agrupar os clientes por raiz de CNPJ (per.fil). Com ela, as filiais
 -- somam na matriz (menor CNPJ do grupo, com "(+N filiais)" no nome) e clicar no cliente filtra o grupo inteiro.
 -- Sem a opção, igual a 20261204040000_funil_cache.sql. Somente leitura; grava só no bi_cache.
 create or replace function public.bi_vendedor_funil(f jsonb, per jsonb, lim integer default 12)

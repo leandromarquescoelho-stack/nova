@@ -1,7 +1,7 @@
--- Clientes (pedido do Leandro, 12/12): consultoria de cliente e opção de agrupar filiais por CNPJ na Análise de clientes.
+-- Clientes (12/12): consultoria de cliente e opção de agrupar filiais por CNPJ na Análise de clientes.
 -- Somente leitura; grava só no bi_cache.
 
--- Consultoria de cliente (pedido do Leandro): funil do cliente (vendedores, marcas, categorias, produtos) comparado com os
+-- Consultoria de cliente: funil do cliente (vendedores, marcas, categorias, produtos) comparado com os
 -- clientes do mesmo tipo, indicadores do cliente x média do grupo, produtos que o grupo compra e ele não, e vendas por mês/dia.
 -- per.fil soma as filiais (mesma raiz de CNPJ). Somente leitura; grava só no bi_cache.
 create or replace function public.bi_cliente_consultoria(f jsonb, per jsonb, lim integer default 20)

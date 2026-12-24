@@ -1,4 +1,4 @@
--- Aplicado pelo Leandro em 13/12/2026.
+-- Aplicado em 13/12/2026.
 -- Similares: pares PN ~ SIMILAR vindos da aba "similares" do arquivo da carga (PN, SIMILAR, DESC_SIMILAR).
 -- Tabela pequena (~38 mil linhas, ~4 MB), trocada inteira a cada carga.
 -- Tipos de relação (calculados na carga, pela função abaixo):

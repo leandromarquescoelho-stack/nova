@@ -1,4 +1,4 @@
--- Período travado por usuário (pedido do Leandro): o administrador define no cadastro "últimos N meses" e o banco
+-- Período travado por usuário: o administrador define no cadastro "últimos N meses" e o banco
 -- aplica esse limite em toda consulta de vendas que passa pelo filtro comum (private.bi_where), junto com o vendedor.
 -- O usuário não consegue mudar o próprio limite (política de atualização). O perfil BI nunca é travado.
 -- O resumo de clientes não tem coluna dia: chama o filtro com 'trava' (o limite vale nas vendas do período).

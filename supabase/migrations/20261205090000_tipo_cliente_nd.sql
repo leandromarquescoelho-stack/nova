@@ -1,4 +1,4 @@
--- Tipo de cliente "N/D" vira "CLIENTES" (regra do Leandro: só existem seguradora e cliente; quem não é seguradora é cliente).
+-- Tipo de cliente "N/D" vira "CLIENTES" (só existem seguradora e cliente; quem não é seguradora é cliente).
 -- A carga já grava assim a partir de agora; este SQL corrige o que já está no banco. Mexe só na coluna tipo_cliente.
 do $$
 declare nd smallint; cl smallint; n bigint;

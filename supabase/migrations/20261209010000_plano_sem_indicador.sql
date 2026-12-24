@@ -1,4 +1,4 @@
--- Planos de ação: pode salvar sem indicador quando há ações combinadas escritas (pedido do Leandro).
+-- Planos de ação: pode salvar sem indicador quando há ações combinadas escritas.
 -- Igual a 20261203040000_plano_datas.sql, com uma linha 'acao' (sem meta) para o plano só de texto.
 
 create or replace function public.bi_vend_plano_gravar(p jsonb)

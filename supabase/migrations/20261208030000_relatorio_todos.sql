@@ -1,4 +1,4 @@
--- Relatórios: opção "Todos" no lugar dos X maiores (pedido do Leandro). Só sobe o teto de itens do eixo X de 300 para 5.000;
+-- Relatórios: opção "Todos" no lugar dos X maiores. Só sobe o teto de itens do eixo X de 300 para 5.000;
 -- o resto é igual a 20261206010000_relatorio_estoque.sql. Somente leitura; grava só no bi_cache.
 create or replace function public.bi_relatorio(f jsonb, per jsonb, cfg jsonb)
  returns json language plpgsql volatile security definer set search_path to '' set work_mem to '64MB'
@@ -106,7 +106,7 @@ begin
     bs := es;
   end if;
 
-  -- cesta (pedido do Leandro, produtos "chamariz"): para cada item, quantas notas o têm, de quantas possíveis, e o valor
+  -- cesta (produtos "chamariz"): para cada item, quantas notas o têm, de quantas possíveis, e o valor
   -- somado dessas notas inteiras. As notas possíveis são contadas pelos eixos que valem para a nota toda (loja, canal,
   -- mês...); eixo de item (produto, marca...) não divide o total. Linhas: [.., den, cesta]
   cq := 'g as (select g0.*, null::bigint den, null::bigint cesta from g0)';

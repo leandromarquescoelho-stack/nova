@@ -1,4 +1,4 @@
--- Relatórios salvos no banco (pedido do Leandro): o relatório salvo pela ☆ vale em qualquer computador e, se marcado
+-- Relatórios salvos no banco: o relatório salvo pela ☆ vale em qualquer computador e, se marcado
 -- "compartilhar", aparece para todos os usuários. A tabela só é lida e gravada pelas funções abaixo (RLS sem políticas).
 create table if not exists public.bi_relatorio_salvo (
   id bigint generated always as identity primary key,

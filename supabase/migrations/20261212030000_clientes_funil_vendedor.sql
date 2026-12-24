@@ -1,4 +1,4 @@
--- Clientes > Consultoria, visão inicial: funil de vendedores como 2º (pedido do Leandro). Igual a 20261212020000_clientes_funil.sql
+-- Clientes > Consultoria, visão inicial: funil de vendedores como 2º. Igual a 20261212020000_clientes_funil.sql
 -- mais a coluna vendedor. Somente leitura; grava só no bi_cache.
 create or replace function public.bi_clientes_funil(f jsonb, per jsonb, lim integer default 12)
  returns json language plpgsql volatile security definer set search_path to '' set work_mem to '64MB'

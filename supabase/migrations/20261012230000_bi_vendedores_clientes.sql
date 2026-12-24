@@ -1,4 +1,4 @@
--- consulta de vendedores: acrescenta clientes distintos e notas fiscais por vendedor no período (aprovado pelo Leandro em 12/10/2026)
+-- consulta de vendedores: acrescenta clientes distintos e notas fiscais por vendedor no período
 -- base e agrupamentos materializados uma vez só (antes cada parte do resultado recalculava o agrupamento)
 create or replace function public.bi_vendedores(f jsonb, per jsonb)
  returns json language plpgsql volatile security definer set search_path to '' set work_mem to '48MB'

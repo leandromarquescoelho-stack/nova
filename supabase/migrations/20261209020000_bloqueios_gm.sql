@@ -1,4 +1,4 @@
--- Bloqueios de compra da GM (pedido do Leandro): lista vinda do retorno do pedido (arquivo enviado na guia Estoque >
+-- Bloqueios de compra da GM: lista vinda do retorno do pedido (arquivo enviado na guia Estoque >
 -- Simulações bloqueados). Itens da lista ficam sem sugestão de reposição, para todos os usuários.
 -- Gravação: BI, diretoria e gerência (substitui a lista inteira). Leitura: qualquer usuário ativo.
 create table if not exists public.bi_bloqueio_gm (

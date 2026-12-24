@@ -202,7 +202,7 @@ def preparar(dfs, regras):
         for c in ('razao', 'cidade', 'tipo_cliente', 'grupo_cliente', 'pessoa'):
             if c in tra:
                 v[c] = v[c].fillna(cod_v.map(texto(tra[c])))
-    # tipo do cliente: só existem seguradora e cliente; sem tipo na venda e no cadastro, é cliente (regra do Leandro)
+    # tipo do cliente: só existem seguradora e cliente; sem tipo na venda e no cadastro, é cliente
     v['tipo_cliente'] = v['tipo_cliente'].fillna('CLIENTES')
     # CEP do cliente: o da venda; sem ele, o do cadastro (aba transacionadores)
     v['cep'] = cep_texto(v['cep']) if 'cep' in v else None

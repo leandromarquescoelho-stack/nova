@@ -1,4 +1,4 @@
--- Relatórios: Equipe como dimensão (eixo X, legenda e filtro), pedido do Leandro.
+-- Relatórios: Equipe como dimensão (eixo X, legenda e filtro).
 -- A equipe vem do cadastro atual do vendedor (bi_vendedor_equipe), como no filtro de equipe do painel; vendedor sem equipe = "Sem equipe".
 -- Somente leitura das tabelas do BI; grava apenas no bi_cache. Mantém a trava de cálculo único (muitos acessos).
 create or replace function private.bi_relatorio_nomes(d text, ks text[])

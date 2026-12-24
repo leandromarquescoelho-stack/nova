@@ -1,4 +1,4 @@
--- Relatórios: "Faixa de consumo por cliente" (pedido do Leandro, igual ao relatório antigo MÉDIA DE CLIENTES POR FAIXAS DE CONSUMO).
+-- Relatórios: "Faixa de consumo por cliente" (igual ao relatório antigo MÉDIA DE CLIENTES POR FAIXAS DE CONSUMO).
 -- Em cada mês do período, a compra de cada cliente (por canal e no total dos canais) cai numa faixa de R$; depois soma
 -- clientes e vendas por faixa e pessoa (PF/PJ). A tela divide pelo número de meses para chegar às médias mensais.
 -- Somente leitura na base; grava só no bi_cache. Respeita escopo, filtros e período travado (private.bi_where).

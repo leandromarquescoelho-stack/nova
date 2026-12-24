@@ -1,4 +1,4 @@
--- Relatórios (pedido do Leandro): condições "faturamento acima de X" (R$, cfg.fat_min) e "peças acima de X" (cfg.qtd_min)
+-- Relatórios: condições "faturamento acima de X" (R$, cfg.fat_min) e "peças acima de X" (cfg.qtd_min)
 -- e, para não ficar lento, todas as condições (margem, faturamento, peças, saldo) viram uma tabela temporária calculada
 -- uma vez só, em vez de subconsultas repetidas em cada etapa. O resto é igual a 20261210020000_relatorio_custo_medio.sql.
 -- Somente leitura das tabelas do BI; grava só no bi_cache.
@@ -23,7 +23,7 @@ declare
   ecols text[] := array['loja','produto','categoria','subcategoria','marca','montadora','linha','classificacao','grupo_peca','aplicacao','curva_gm'];
   est_ok boolean := false; esc record; ew text := 'true'; eex text; ees text; ebx text; ebs text; gq text; eids bigint[]; ek text; eqs text[];   -- quais são os "maiores": por faturamento ou por notas
   fil boolean := coalesce((cfg->>'filiais')::boolean, false) and 'cliente' in (x, coalesce(s, ''));
-  -- condições sobre os itens do eixo X (pedido do Leandro): margem % mínima e saldo de estoque mínimo (nas lojas do estoque)
+  -- condições sobre os itens do eixo X: margem % mínima e saldo de estoque mínimo (nas lojas do estoque)
   mgmin numeric := nullif(cfg->>'mg_min', '')::numeric; estmin numeric := nullif(cfg->>'est_min', '')::numeric;
   fatmin numeric := nullif(cfg->>'fat_min', '')::numeric; qtdmin numeric := nullif(cfg->>'qtd_min', '')::numeric;
   hv text[] := '{}'; elojas bigint[]; w0 text;
@@ -156,7 +156,7 @@ begin
     bs := es;
   end if;
 
-  -- cesta (pedido do Leandro, produtos "chamariz"): para cada item, quantas notas o têm, de quantas possíveis, e o valor
+  -- cesta (produtos "chamariz"): para cada item, quantas notas o têm, de quantas possíveis, e o valor
   -- somado dessas notas inteiras. As notas possíveis são contadas pelos eixos que valem para a nota toda (loja, canal,
   -- mês...); eixo de item (produto, marca...) não divide o total. Linhas: [.., den, cesta]
   cq := 'g as (select g0.*, null::bigint den, null::bigint cesta from g0)';

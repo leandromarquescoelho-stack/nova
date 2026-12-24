@@ -1,4 +1,4 @@
--- Eventos que afetam a venda (aba "eventos" do arquivo infobi: colunas DATE_EVENT e EVENT), pedido do Leandro.
+-- Eventos que afetam a venda (aba "eventos" do arquivo infobi: colunas DATE_EVENT e EVENT).
 -- Ex.: falha de sistema, queda de energia, Black Friday, mudança de loja. A carga troca a tabela inteira a cada arquivo.
 -- O painel marca esses dias (Dias úteis: impacto de cada evento na venda) e os tira da base dos pesos da projeção.
 -- Espaço: algumas dezenas de linhas (poucos KB).

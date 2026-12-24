@@ -1,4 +1,4 @@
--- Muitos acessos ao mesmo tempo (pedido do Leandro: preparar todas as telas, não só a Maratona).
+-- Muitos acessos ao mesmo tempo (preparar todas as telas, não só a Maratona).
 -- Somente leitura das tabelas do BI; grava apenas no bi_cache (limpo a cada carga). Mesmas assinaturas e mesmos acessos.
 --  1. Maratona: o cálculo pesado (metas de todos os participantes) vira um só por mês e carga, em private.bi_maratona_base.
 --     public.bi_maratona só aplica o recorte de quem pergunta (os vendedores que essa pessoa enxerga), então 100 pessoas

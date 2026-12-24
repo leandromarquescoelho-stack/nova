@@ -1,4 +1,4 @@
--- Painel usa só a base linha a linha: remove as tabelas do modelo antigo (aprovado pelo Leandro em 11/10/2026).
+-- Painel usa só a base linha a linha: remove as tabelas do modelo antigo.
 -- Metas por vendedor continuam em bi_meta_vendedor; a gerência vê as metas dos vendedores que venderam nas suas lojas.
 create table if not exists public.bi_vendedor_loja (vendedor text not null, loja text not null, primary key (vendedor, loja));
 alter table public.bi_vendedor_loja enable row level security;

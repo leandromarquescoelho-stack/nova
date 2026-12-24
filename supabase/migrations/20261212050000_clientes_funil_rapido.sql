@@ -1,4 +1,4 @@
--- Clientes > Consultoria, visão inicial mais rápida (pedido do Leandro: demorava no acesso de gerência). Sem cliente escolhido no
+-- Clientes > Consultoria, visão inicial mais rápida (demorava no acesso de gerência). Sem cliente escolhido no
 -- funil, o "grupo" das colunas de vendedor, marca, categoria e produto é o próprio recorte, então usa a soma já feita em vez de
 -- ler a venda mais 4 vezes. Igual a 20261212040000_clientes_funil_tendencia.sql no resto. Somente leitura; grava só no bi_cache.
 create or replace function public.bi_clientes_funil(f jsonb, per jsonb, lim integer default 12)

@@ -1,4 +1,4 @@
--- Clientes > Consultoria, visão inicial (pedido do Leandro): funil dos maiores clientes (quantidade escolhida na tela, até 100),
+-- Clientes > Consultoria, visão inicial: funil dos maiores clientes (quantidade escolhida na tela, até 100),
 -- marcas, categorias e produtos, sem exigir vendedor. Mesmo desenho do bi_vendedor_funil (inclusive per.fil para agrupar
 -- filiais por CNPJ); o "grupo" das marcas/categorias/produtos são todos os clientes com os mesmos filtros.
 -- Somente leitura; grava só no bi_cache.
