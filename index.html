@@ -3031,6 +3031,7 @@ table.data-table.pf-tab .pf-acoes .tbtn{ display:inline-flex; height:22px; paddi
 .fun-leg-l{ width:18px; height:0; border-top:3px solid var(--fun-mg); flex:none; }
 @media (max-width:720px){ .fun-ctl{ justify-content:flex-start; width:100%; } .fun-tog{ height:32px; } }
 .fun-grid.carregando{ opacity:.55; pointer-events:none; }
+.cli-can.carregando{ opacity:.55; transition:opacity .15s; }
 .fun-col{ border:1px solid var(--border); border-radius:var(--radius-md); padding:12px 12px 8px; background:var(--surface-2); min-width:0; }
 .fun-col h3{ font-size:13px; display:flex; align-items:baseline; gap:6px; }
 .fun-col h3 b{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-muted); font-weight:700; }
@@ -10620,6 +10621,7 @@ function renderCliTop(){
   Object.keys(CT.rap).forEach(function(k){ if(CT.rap[k].length) fv[k] = CT.rap[k].slice().sort(function(a,b){ return a-b; }); });
   var base = JSON.stringify([fv, per, CCL.fil, CT.n]);
   if(CT.base!==base){ CT.base = base; CT.sel = ctVazio(); CT.pk = null; }
+  if(CLI_ABA==='cons') cliCanalKpi();   // cards por canal seguem os filtros rápidos e os cliques no funil
   var f = JSON.parse(JSON.stringify(fv));
   CT_DIMS.forEach(function(D){ if(CT.sel[D.k].length) f[D.k] = CT.sel[D.k].slice().sort(function(a,b){ return a-b; }); });
   var perF = funPerColuna(CT.pk, per);
@@ -10728,6 +10730,7 @@ function renderCliCons(){
   var per = {ini:pp.ini, fim:pp.fim};
   var base = JSON.stringify([CCL.cli.id, CCL.fil, fv, per]);
   if(CCL.base!==base){ CCL.base = base; CCL.sel = ccVazio(); CCL.pk = null; }
+  if(CLI_ABA==='cons') cliCanalKpi();   // cards por canal seguem o cliente aberto e os cliques no funil dele
   var f = JSON.parse(JSON.stringify(fv)); f.cliente = [CCL.cli.id];
   CC_DIMS.forEach(function(D){ if(CCL.sel[D.k].length) f[D.k] = CCL.sel[D.k].slice().sort(function(a,b){ return a-b; }); });
   var perF = funPerColuna(CCL.pk, per);
@@ -15239,6 +15242,7 @@ function cliLigar(){
     var cid = aba==='cidades' || aba==='cidmov';
     document.getElementById('cliPainelFiltros').style.display = cid || aba==='cons' ? 'none' : '';
     CLI_ABA = aba;
+    if(aba!=='cons') cliCanalKpi();   // cards por canal: troca os filtros da tela anterior pelos desta
     if(cid) renderCidades();
     if(aba==='cons') renderCliCons();
     if((aba==='analise' || aba==='disp') && CLI_PEND){ CLI_PEND = false; renderClientes(); }
@@ -15316,16 +15320,42 @@ function cliPendente(on){
 }
 var CLI_PEND = false;   // Análise/Disponíveis ficam para quando a aba for aberta (na Consultoria, não pesam o banco à toa)
 // KPI: clientes compradores por mês e ticket médio por canal, média dos 3 meses fechados (compara com os 3 anteriores)
-var CLI_CAN_SEQ = 0;
+// Além dos filtros do painel, segue os filtros da tela aberta: Consultoria (filtros rápidos, cliques no funil, cliente aberto) e Análise/Disponíveis (tipo, grupo, pessoa, cidade)
+var CLI_CAN_SEQ = 0, CLI_CAN_CHAVE = null;
+function cliCanFiltro(){
+  var f = JSON.parse(JSON.stringify(PAINEL_F || painelFiltros(null))), extra = [];
+  function rotFunil(o, D){ var a = o.sel[D.k]; return a.length===1 && o.nomes && o.nomes[D.k+a[0]] ? o.nomes[D.k+a[0]] : a.length+' '+(a.length>1 ? D.un : D.nome.toLowerCase()); }
+  function junta(k, ids){ ids = (ids||[]).map(Number); if(!ids.length) return; if(f[k]){ var r = toSet(f[k]); ids = ids.filter(function(x){ return r[x]; }); if(!ids.length) ids = [-1]; } f[k] = ids.sort(function(a,b){ return a-b; }); }
+  if(CLI_ABA==='cons'){
+    if(CCL.cli){
+      junta('cliente', [CCL.cli.id]); extra.push('cliente '+CCL.cli.razao);
+      CC_DIMS.forEach(function(D){ if(CCL.sel[D.k].length){ junta(D.k, CCL.sel[D.k]); extra.push(rotFunil(CCL, D)); } });
+    } else {
+      CC_RAP.forEach(function(g){ var a = CT.rap[g.k]||[]; if(a.length){ junta(g.k, a); extra.push(a.map(function(id){ return ccRapNome(g.k, dimNome(g.k, id)); }).join(', ')); } });
+      CT_DIMS.forEach(function(D){ if(CT.sel[D.k].length){ junta(D.k, CT.sel[D.k]); extra.push(rotFunil(CT, D)); } });
+    }
+  } else if(CLI_ABA==='analise' || CLI_ABA==='disp'){
+    [['tipo','tipo_cliente','tipo'],['grupo','grupo_cliente','grupo'],['pessoa','pessoa','pessoa'],['cidade','cidade','cidade']].forEach(function(x){
+      if(CLI[x[0]].length){ junta(x[1], CLI[x[0]]); extra.push(CLI[x[0]].length===1 ? ccRapNome(x[1], dimNome(x[1], +CLI[x[0]][0])) : CLI[x[0]].length+' '+x[2]+'s'); }
+    });
+  }
+  return {f:f, extra:extra};
+}
 function cliCanalKpi(){
   var box = document.getElementById('cliCanKpis'); if(!box) return;
-  var seq = ++CLI_CAN_SEQ, base = painelFiltros(null), ids = DIMI.canal || {};
-  var sel = state.canal && state.canal.length ? state.canal : null;
-  var lista = OP_CANAIS.filter(function(c){ return ids[c[0]]!==undefined && (!sel || sel.indexOf(c[0])!==-1); });
+  var cf = cliCanFiltro(), base = cf.f, ids = DIMI.canal || {};
+  // canais: os do filtro do painel e/ou dos filtros rápidos (f.canal já tem a interseção)
+  var selIds = base.canal ? toSet(base.canal) : null, sel = selIds ? true : null;
+  var lista = OP_CANAIS.filter(function(c){ return ids[c[0]]!==undefined && (!selIds || selIds[ids[c[0]]]); });
   var ult = DAYS[N_DAYS-1], m0 = new Date(ult.getFullYear(), ult.getMonth(), 1), meses = [], ant = [];
   for(var i = 1; i <= 6; i++){ var d = new Date(m0.getFullYear(), m0.getMonth()-i, 1), cod = (d.getFullYear()-2000)*100 + d.getMonth()+1; (i <= 3 ? meses : ant).push(cod); }
+  var chave = JSON.stringify([base, meses]);
+  if(chave===CLI_CAN_CHAVE && !box.querySelector('.status-txt')) return;   // nada mudou: não refaz
+  CLI_CAN_CHAVE = chave;
+  var seq = ++CLI_CAN_SEQ;
   var rot = function(cod){ return MES_ABREV[cod%100-1]+'/'+String(Math.floor(cod/100)); };
-  document.getElementById('cliCanSub').textContent = 'Média mensal de '+rot(meses[2])+' a '+rot(meses[0])+' (meses fechados) · clientes que compraram no mês e ticket médio por cliente · seta compara com os 3 meses anteriores · filtros do painel valem aqui';
+  document.getElementById('cliCanSub').textContent = 'Média mensal de '+rot(meses[2])+' a '+rot(meses[0])+' (meses fechados) · clientes que compraram no mês e ticket médio por cliente · seta compara com os 3 meses anteriores · filtros do painel e desta tela valem aqui'+(cf.extra.length ? ' ('+cf.extra.join(' · ')+')' : '');
+  box.classList.add('carregando');
   var chamadas = lista.map(function(c){ var f = JSON.parse(JSON.stringify(base)); f.canal = [ids[c[0]]]; return rpcMemo('bi_loja_mes', {f:f}); });
   chamadas.push(rpcMemo('bi_loja_mes', {f:base}));
   Promise.all(chamadas).then(function(rs){
@@ -15341,12 +15371,13 @@ function cliCanalKpi(){
     }
     var html = lista.map(function(c, i){ return card(c[1], rs[i], CANAL_COR[c[0]]); }).join('');
     html += card(sel ? 'Canais escolhidos (sem repetir cliente)' : 'Todos os canais (sem repetir cliente)', rs[rs.length-1], null);
-    box.innerHTML = html;
-  }).catch(function(){ if(seq===CLI_CAN_SEQ) box.innerHTML = '<p class="note-muted">Não foi possível carregar os clientes por canal agora.</p>'; });
+    box.classList.remove('carregando');
+    box.innerHTML = lista.length ? html : '<p class="note-muted">Nenhum canal com esses filtros.</p>';
+  }).catch(function(){ if(seq===CLI_CAN_SEQ){ CLI_CAN_CHAVE = null; box.classList.remove('carregando'); box.innerHTML = '<p class="note-muted">Não foi possível carregar os clientes por canal agora.</p>'; } });
 }
 function renderClientes(){
   var tab = document.getElementById('cliTabela'); if(!tab) return;
-  cliCanalKpi();
+  if(CLI_ABA!=='cons') cliCanalKpi();   // na Consultoria quem chama é renderCliCons, já com os filtros da tela
   if(CLI_ABA==='cons'){ cliLigar(); CLI_PEND = true; renderCliCons(); return; }
   if(CLI_ABA==='cidades' || CLI_ABA==='cidmov') CLI_PEND = true;
   cliLigar(); cliPendente(false);
