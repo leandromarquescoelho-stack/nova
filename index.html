@@ -2360,6 +2360,13 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pa-form .pa-fa{grid-column:1/-1; display:flex; gap:8px; justify-content:flex-end; align-items:center; margin-top:4px;}
 .pa-form .pa-fa .msg{margin-right:auto; font-size:12px; color:#e0453a; text-transform:none; letter-spacing:0;}
 .pa-form .tbtn.primary{background:var(--pbi-grad); color:var(--pbi-ink); border-color:transparent; font-weight:800;}
+.pa-ast{letter-spacing:.12em; color:var(--text-muted); font-weight:800;}
+.pa-cad{font-size:12px; opacity:.85;}
+.pa-senha{margin:0;} .pa-senha input[name=s]{flex:0 1 220px; min-width:160px;}
+.pa-smsg{font-size:12px; color:#e0453a;}
+.pa-form label.pa-chk{flex-direction:row; text-transform:none; letter-spacing:0; font-weight:600; font-size:12.5px; color:var(--text);}
+.pa-form label.pa-chk input{height:auto; margin-right:6px;}
+.pa-form label[hidden]{display:none;}
 @media (max-width:900px){ .pa-kpis{grid-template-columns:repeat(3,minmax(0,1fr));} .pa-crono, .pa-tab .pa-ult, .pa-tab th.pa-hc, .pa-tab th.pa-hu{display:none;} .pa-det .pa-dg{grid-template-columns:1fr;} .pa-form{grid-template-columns:1fr 1fr;} }
 /* ===== Planejamento (apresentação) ===== */
 .pl-guias{display:flex; gap:8px; margin-bottom:14px;}
@@ -7857,7 +7864,7 @@ function plLigar(){
    acompanhamento. Fica em bi_conteudo (chave planejamento_acoes2027) no formato {slides:[{tipo:'acoes', itens:[...]}]},
    gravado pela mesma função da apresentação (bi_conteudo_gravar, só o perfil BI). Os demais com acesso ao Planejamento só leem.
    ============================================================ */
-var PA = {chave:'planejamento_acoes2027', ano:2027, doc:null, rascunho:false, carregando:false, filtro:'todas', area:'', busca:'', aberta:null, ligado:false};
+var PA = {chave:'planejamento_acoes2027', ano:2027, doc:null, rascunho:false, carregando:false, filtro:'todas', area:'', busca:'', aberta:null, ligado:false, senha:null, aberto:false, liberado:false, timer:null};
 var PA_AREAS = ['Geral','Atacado','E-commerce','Oficina','Acessórios','Compras e estoque','Fiscal e financeiro','Pessoas'];
 var PA_STATUS = {nao:'Não iniciada', and:'Em andamento', ok:'Concluída', pausa:'Pausada'};
 var PA_PRI = {alta:'Alta', media:'Média', baixa:'Baixa'};
@@ -7868,6 +7875,32 @@ function paData(s){ if(!s) return null; var p = String(s).split('-'); return p.l
 function paFmt(s){ var d = paData(s); return d ? String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2) : '—'; }
 function paDias(a, b){ return Math.round((paData(b) - paData(a)) / 864e5); }
 function paItens(){ return PA.doc && PA.doc.slides && PA.doc.slides[0] && PA.doc.slides[0].itens || []; }
+/* ---- itens confidenciais: o texto (ação, como, responsável, acompanhamento) fica num cofre no banco e só vem para quem está
+   liberado no cadastro de usuários e confirma a própria senha de login (conferida no banco). A senha fica só na memória desta
+   página enquanto os confidenciais estão abertos; fecham sozinhos após 15 minutos sem uso. ---- */
+var PA_ASTER = '✱✱✱✱✱✱✱✱';
+function paTrancado(x){ return !!(x && x.conf && x.item==null); }
+function paBloquear(silencio){
+  clearTimeout(PA.timer); PA.senha = null; PA.aberto = false;
+  paItens().forEach(function(x){ if(x.conf){ delete x.item; delete x.como; delete x.resp; delete x.acomp; } });
+  if(document.getElementById('paWrap') && PA.doc) paMontar();
+  if(!silencio) toast('Itens confidenciais fechados.');
+}
+function paRelogio(){ clearTimeout(PA.timer); if(PA.senha) PA.timer = setTimeout(function(){ paBloquear(); }, 15*60*1000); }
+function paAbrir(senha, msgEl){
+  if(!senha) return;
+  if(msgEl) msgEl.textContent = 'Conferindo…';
+  supa.rpc('bi_acoes_conf_abrir', {p_chave: PA.chave, p_senha: senha}).then(function(r){
+    var d = r.data || {};
+    if(r.error || !d.ok){ if(msgEl) msgEl.textContent = (d && d.erro) || 'Não foi possível abrir agora.'; else toast((d && d.erro) || 'Não foi possível abrir agora.'); return; }
+    var mapa = d.itens || {};
+    paItens().forEach(function(x){ var c = x.conf && mapa[x.id]; if(c){ x.item = c.item||''; x.como = c.como||''; x.resp = c.resp||''; x.acomp = Array.isArray(c.acomp) ? c.acomp : []; } });
+    PA.senha = senha; PA.aberto = true; PA.pedir = false; paGuardar(); paRelogio(); paMontar(); toast('Itens confidenciais abertos. Fecham sozinhos em 15 minutos sem uso.');
+  });
+}
+function paSenhaHtml(txt){
+  return '<form class="pa-reg pa-senha" data-pa="abrir"><span class="pa-cad">&#128274;</span><span style="font-size:12.5px">'+txt+'</span><input type="password" name="s" autocomplete="current-password" placeholder="Sua senha de login" required><button type="submit" class="tbtn">Abrir</button><span class="pa-smsg"></span></form>';
+}
 // ações sugeridas a partir da apresentação 2027 (só aparecem enquanto o plano não foi gravado; o perfil BI edita e salva)
 // situação calculada: atrasada (passou do prazo), em risco (andamento abaixo do tempo já corrido), a iniciar, etc.
 function paSit(x){
@@ -7883,6 +7916,11 @@ function paSit(x){
   return {k:'nao', t: x.ini && x.ini > hoje ? 'A iniciar' : 'Não iniciada'};
 }
 function paUltimo(x){ var h = (x.acomp||[]).slice().sort(function(a,b){ return a.d<b.d ? 1 : -1; }); return h[0] || null; }
+// liberado no cadastro para abrir os confidenciais? (só decide se mostra o pedido de senha; quem confere é o banco)
+function paInfo(){
+  if(!paItens().some(function(x){ return x.conf; }) && !paPodeEditar()) return;
+  supa.rpc('bi_acoes_conf_info').then(function(r){ var v = !r.error && r.data && r.data.liberado; if(v!==PA.liberado){ PA.liberado = !!v; paMontar(); } });
+}
 function renderPlanos(){
   if(!PA.ligado){ paLigar(); PA.ligado = true; }
   var w = document.getElementById('paWrap');
@@ -7896,9 +7934,9 @@ function renderPlanos(){
       PA.carregando = false;
       PA.doc = {titulo:'Planos de ações '+PA.ano, slides:[{tipo:'acoes', itens: itens}]}; PA.rascunho = true;
       paItens().forEach(function(x, i){ if(!x.id) x.id = 'a'+Date.now().toString(36)+i; });
-      paMontar();
+      PA.salvo = '[]'; paMontar(); paInfo();
     }
-    if(r.data && r.data.slides){ PA.doc = r.data; PA.rascunho = false; paItens().forEach(function(x, i){ if(!x.id) x.id = 'a'+Date.now().toString(36)+i; }); paMontar(); return; }
+    if(r.data && r.data.slides){ PA.doc = r.data; PA.rascunho = false; paItens().forEach(function(x, i){ if(!x.id) x.id = 'a'+Date.now().toString(36)+i; }); paGuardar(); paMontar(); paInfo(); return; }
     if(!paPodeEditar()){ montar([]); return; }
     // sugestões iniciais ficam só no banco (chave <plano>_sugestoes), nunca no código público do site
     PA.carregando = true;
@@ -7929,14 +7967,16 @@ function paMontar(){
   if(PA.rascunho && ed) h += '<div class="pa-aviso"><span><b>Ainda não salvo.</b> '+(paItens().length ? 'Estas ações são sugestões tiradas da apresentação 2027 (pontos de atenção, gatilhos e onde ganhar). Edite, exclua ou inclua ações; qualquer alteração ou o botão ao lado grava o plano.' : 'Inclua as ações do ano; qualquer alteração ou o botão ao lado grava o plano.')+'</span><button type="button" class="tbtn primary" data-pa="gravar">Salvar como plano de 2027</button><button type="button" class="tbtn" data-pa="limpar">Começar vazio</button></div>';
   h += '<div class="pa-ctl"><select class="tbtn" data-pa="area"><option value="">Todas as áreas</option>'+PA_AREAS.map(function(a){ return '<option'+(PA.area===a?' selected':'')+'>'+plEsc(a)+'</option>'; }).join('')+'</select>' +
     '<input type="search" data-pa="busca" placeholder="Buscar ação, responsável…" value="'+plEsc(PA.busca)+'"><span class="pa-esp"></span>' +
+    (it.some(function(x){ return x.conf; }) ? (PA.aberto ? '<button type="button" class="tbtn" data-pa="bloquear" title="Esconder de novo o texto dos itens confidenciais">&#128275; Fechar confidenciais</button>' : (PA.liberado ? '<button type="button" class="tbtn" data-pa="pedir" title="Abrir o texto dos itens confidenciais com a sua senha de login">&#128274; Abrir confidenciais</button>' : '')) : '') +
     '<button type="button" class="tbtn" data-pa="excel">Exportar Excel</button>' + (ed ? '<button type="button" class="tbtn primary" data-pa="nova">+ Nova ação</button>' : '') + '</div>';
+  if(PA.pedir && !PA.aberto) h += '<div class="pa-aviso">'+paSenhaHtml('Para ver os itens confidenciais, confirme a sua senha de login.')+'</div>';
   var q = PA.busca.toLowerCase();
   var vis = it.map(function(x, i){ return {x:x, n:i+1, s:paSit(x)}; }).filter(function(o){
     var f = PA.filtro;
     if(f==='prox'){ if(!(o.x.status!=='ok' && o.x.status!=='pausa' && o.x.prazo >= hoje && paDias(hoje, o.x.prazo) <= 30)) return false; }
     else if(f!=='todas' && o.s.k!==f) return false;
     if(PA.area && o.x.area!==PA.area) return false;
-    if(q && (o.x.item+' '+o.x.como+' '+o.x.resp+' '+o.x.area).toLowerCase().indexOf(q) < 0) return false;
+    if(q && ((paTrancado(o.x) ? '' : o.x.item+' '+o.x.como+' '+o.x.resp+' ')+o.x.area).toLowerCase().indexOf(q) < 0) return false;
     return true;
   }).sort(function(a, b){ var oa = a.s.k==='ok' ? 1 : 0, ob = b.s.k==='ok' ? 1 : 0; return oa-ob || String(a.x.prazo||'9').localeCompare(String(b.x.prazo||'9')) || a.n-b.n; });
   if(!it.length) h += '<div class="pa-vazio">'+(ed ? 'Nenhuma ação cadastrada. Clique em “+ Nova ação” para começar.' : 'O plano de ações de '+PA.ano+' ainda não foi cadastrado.')+'</div>';
@@ -7944,17 +7984,17 @@ function paMontar(){
   else {
     h += '<div style="overflow-x:auto"><table class="pa-tab"><thead><tr><th>Nº</th><th>Ação</th><th>Área · responsável</th><th>Prazo</th><th>Situação</th><th>Andamento</th><th class="pa-hc"><div class="pa-crono-cab">'+PA_MES.map(function(m){ return '<span>'+m[0].toUpperCase()+'</span>'; }).join('')+'</div></th><th class="pa-hu">Último acompanhamento</th></tr></thead><tbody>';
     vis.forEach(function(o){
-      var x = o.x, s = o.s, u = paUltimo(x), pc = x.status==='ok' ? 100 : (+x.pct||0), ab = PA.aberta===x.id;
+      var x = o.x, s = o.s, tr = paTrancado(x), u = tr ? null : paUltimo(x), pc = x.status==='ok' ? 100 : (+x.pct||0), ab = PA.aberta===x.id;
       var falta = x.prazo && s.k!=='ok' && s.k!=='pausa' ? (x.prazo < hoje ? '<em class="atr">'+paDias(x.prazo, hoje)+' d de atraso</em>' : '<em>faltam '+paDias(hoje, x.prazo)+' d</em>') : '';
       var semAt = u && s.k!=='ok' && s.k!=='pausa' && paDias(u.d, hoje) > 30;
       h += '<tr class="pa-l'+(ab?' aberta':'')+'" data-id="'+x.id+'"><td class="pa-n">'+o.n+'</td>' +
-        '<td class="pa-it"><b><span class="pa-pri '+(x.prior||'media')+'" title="Prioridade '+(PA_PRI[x.prior]||'Média')+'"></span>'+plEsc(x.item)+'</b><small>'+plEsc(x.como)+'</small></td>' +
-        '<td>'+plEsc(x.area||'—')+'<br><span class="status-txt" style="font-size:12px">'+plEsc(x.resp||'sem responsável')+'</span></td>' +
+        '<td class="pa-it"><b><span class="pa-pri '+(x.prior||'media')+'" title="Prioridade '+(PA_PRI[x.prior]||'Média')+'"></span>'+(tr ? '<span class="pa-ast">'+PA_ASTER+'</span> <span class="pa-cad" title="Item confidencial">&#128274;</span>' : plEsc(x.item)+(x.conf ? ' <span class="pa-cad" title="Item confidencial (aberto com senha)">&#128275;</span>' : ''))+'</b><small>'+(tr ? 'Item confidencial: abre só para quem está liberado, com a senha de login.' : plEsc(x.como))+'</small></td>' +
+        '<td>'+plEsc(x.area||'—')+'<br><span class="status-txt" style="font-size:12px">'+(tr ? PA_ASTER.slice(0,4) : plEsc(x.resp||'sem responsável'))+'</span></td>' +
         '<td class="pa-dt">'+paFmt(x.prazo)+falta+'</td>' +
         '<td><span class="pa-sit '+s.k+'"'+(s.d?' title="'+plEsc(s.d)+'"':'')+'>'+s.t+'</span></td>' +
         '<td class="pa-pc"><div class="pa-bar"><i style="width:'+pc+'%"></i></div><span>'+pc+'%</span></td>' +
         '<td class="pa-crono">'+paCrono(x, s)+'</td>' +
-        '<td class="pa-ult">'+(u ? plEsc(u.t.length>90 ? u.t.slice(0,88)+'…' : u.t)+'<i'+(semAt?' class="velho" title="Ação em aberto sem acompanhamento há mais de 30 dias"':'')+'>'+paFmt(u.d)+(semAt?' · sem atualização há '+paDias(u.d, hoje)+' d':'')+'</i>' : '<i'+(s.k==='and'||s.k==='risco'||s.k==='atr'?' class="velho"':'')+'>sem acompanhamento</i>')+'</td></tr>';
+        '<td class="pa-ult">'+(tr ? '<span class="pa-ast">'+PA_ASTER+'</span>' : u ? plEsc(u.t.length>90 ? u.t.slice(0,88)+'…' : u.t)+'<i'+(semAt?' class="velho" title="Ação em aberto sem acompanhamento há mais de 30 dias"':'')+'>'+paFmt(u.d)+(semAt?' · sem atualização há '+paDias(u.d, hoje)+' d':'')+'</i>' : '<i'+(s.k==='and'||s.k==='risco'||s.k==='atr'?' class="velho"':'')+'>sem acompanhamento</i>')+'</td></tr>';
       if(ab) h += paDetalhe(x, s, ed);
     });
     h += '</tbody></table></div>';
@@ -7970,6 +8010,8 @@ function paCrono(x, s){
   return '<div class="pa-cg" title="'+paFmt(x.ini)+' a '+paFmt(x.prazo)+'">'+PA_MES.map(function(){ return '<s></s>'; }).join('')+'<b class="'+(s.k==='atr'?'atr':s.k==='ok'?'ok':'')+'" style="left:'+l+'%; width:'+Math.max(1.5, r-l)+'%"></b>'+(hj>0 && hj<100 ? '<u style="left:'+hj+'%"></u>' : '')+'</div>';
 }
 function paDetalhe(x, s, ed){
+  if(paTrancado(x)) return '<tr class="pa-det" data-id="'+x.id+'"><td colspan="8"><div class="pa-meta" style="margin:0 0 10px"><span>Início <b>'+paFmt(x.ini)+'</b></span><span>Prazo <b>'+paFmt(x.prazo)+'</b></span><span>Status <b>'+(PA_STATUS[x.status]||'—')+'</b></span><span>Prioridade <b>'+(PA_PRI[x.prior]||'Média')+'</b></span>'+(s.d ? '<span>'+plEsc(s.d)+'</span>' : '')+'</div>' +
+    (PA.liberado ? paSenhaHtml('Item confidencial. Confirme a sua senha de login para ver e editar.') : '<div class="note-muted" style="font-size:12.5px">&#128274; Item confidencial. Seu usuário não está liberado para abrir; a liberação é feita no cadastro de usuários.</div>') + '</td></tr>';
   var hist = (x.acomp||[]).map(function(a, k){ return {a:a, k:k}; }).sort(function(p, q){ return p.a.d<q.a.d ? 1 : -1; });
   var h = '<tr class="pa-det" data-id="'+x.id+'"><td colspan="8"><div class="pa-dg"><div><h4>Como será feito</h4><div class="pa-como">'+(x.como ? plEsc(x.como) : '<span class="note-muted">Não descrito.</span>')+'</div>' +
     '<div class="pa-meta"><span>Início <b>'+paFmt(x.ini)+'</b></span><span>Prazo <b>'+paFmt(x.prazo)+'</b></span><span>Status <b>'+(PA_STATUS[x.status]||'—')+'</b></span><span>Prioridade <b>'+(PA_PRI[x.prior]||'Média')+'</b></span>'+(s.d ? '<span>'+plEsc(s.d)+'</span>' : '')+'</div>' +
@@ -7983,11 +8025,19 @@ function paSalvar(msgOk, depois){
   var hoje = new Date(), doc = PA.doc;
   doc.data = String(hoje.getDate()).padStart(2,'0')+'/'+String(hoje.getMonth()+1).padStart(2,'0')+'/'+hoje.getFullYear();
   if(!doc.slides || !doc.slides.length) doc.slides = [{tipo:'acoes', itens:[]}];
-  return supa.rpc('bi_conteudo_gravar', {p_chave: PA.chave, p_valor: doc}).then(function(r){
-    if(r.error){ toast('Não foi possível salvar: '+(r.error.message||'erro')); return false; }
-    PA.rascunho = false; paMontar(); if(msgOk) toast(msgOk); if(depois) depois(); return true;
+  // texto dos confidenciais vai junto só quando estão abertos; o banco separa e guarda no cofre (bi_acoes_gravar)
+  return supa.rpc('bi_acoes_gravar', {p_chave: PA.chave, p_valor: doc, p_senha: PA.senha || null}).then(function(r){
+    var d = r.data || {};
+    if(r.error || d.ok===false){
+      // volta ao último estado gravado para a tela não mostrar o que não foi salvo
+      if(PA.salvo) PA.doc.slides[0].itens = JSON.parse(PA.salvo);
+      if(d.ok===false && /senha/i.test(d.erro||'') && PA.senha){ PA.senha = null; PA.aberto = false; paBloquear(true); }
+      paMontar(); toast('Não foi possível salvar: '+((d && d.erro) || (r.error && r.error.message) || 'erro')); return false;
+    }
+    PA.rascunho = false; paGuardar(); paRelogio(); paMontar(); if(msgOk) toast(msgOk); if(depois) depois(); return true;
   });
 }
+function paGuardar(){ PA.salvo = JSON.stringify(paItens()); }
 function paAcao(id){ return paItens().filter(function(x){ return x.id===id; })[0]; }
 function paForm(x){
   var novo = !x, d = x || {item:'', como:'', area:'Geral', resp:'', prior:'media', ini:paHoje(), prazo:'', status:'nao', pct:0};
@@ -8003,27 +8053,37 @@ function paForm(x){
     '<label>Prioridade<select name="prior">'+op(PA_PRI, d.prior||'media')+'</select></label>' +
     '<label>Status<select name="status">'+op(PA_STATUS, d.status||'nao')+'</select></label>' +
     '<label>% concluído<input type="number" name="pct" min="0" max="100" step="5" value="'+(+d.pct||0)+'"></label>' +
+    '<label class="l4 pa-chk"><span><input type="checkbox" name="conf"'+(d.conf?' checked':'')+'> &#128274; Confidencial: na lista aparece com asteriscos e só abre para quem está liberado no cadastro, com a senha de login</span></label>' +
+    '<label class="l2 pa-fsenha" hidden>Sua senha de login (para gravar o confidencial)<input type="password" name="senha" autocomplete="current-password"></label>' +
     '<div class="pa-fa"><span class="msg"></span><button type="button" class="tbtn" data-x="1">Cancelar</button><button type="submit" class="tbtn primary">Salvar</button></div></form>';
   document.body.appendChild(ov);
   var f = ov.querySelector('form'); f.item.focus();
+  function verSenha(){ var sh = f.conf.checked && !PA.senha, lb = f.querySelector('.pa-fsenha'); lb.hidden = !sh; f.senha.required = sh; }
+  f.conf.addEventListener('change', verSenha); verSenha();
   function fechar(){ ov.remove(); document.removeEventListener('keydown', esc); }
   function esc(e){ if(e.key==='Escape') fechar(); }
   document.addEventListener('keydown', esc);
   ov.addEventListener('click', function(e){ if(e.target===ov || e.target.hasAttribute('data-x')) fechar(); });
   f.addEventListener('submit', function(e){
     e.preventDefault();
-    var v = {item:f.item.value.trim(), como:f.como.value.trim(), area:f.area.value, resp:f.resp.value.trim(), ini:f.ini.value, prazo:f.prazo.value, prior:f.prior.value, status:f.status.value, pct:Math.max(0, Math.min(100, Math.round(+f.pct.value||0)))};
+    var v = {item:f.item.value.trim(), como:f.como.value.trim(), area:f.area.value, resp:f.resp.value.trim(), ini:f.ini.value, prazo:f.prazo.value, prior:f.prior.value, status:f.status.value, pct:Math.max(0, Math.min(100, Math.round(+f.pct.value||0))), conf:f.conf.checked};
+    if(v.conf && !PA.senha){ if(!f.senha.value){ f.querySelector('.msg').textContent = 'Digite a sua senha de login para gravar um item confidencial.'; return; } PA.senha = f.senha.value; }
+    if(!v.conf && x && x.conf && !PA.senha){ f.querySelector('.msg').textContent = 'Abra os confidenciais com a senha antes de tirar a marca.'; return; }
     if(v.ini && v.prazo && v.ini > v.prazo){ f.querySelector('.msg').textContent = 'O início está depois do prazo.'; return; }
     if(v.status==='ok') v.pct = 100; else if(v.pct===100 && (!x || x.status!=='ok')) v.status = 'ok';
     if(v.status==='nao' && v.pct > 0) v.status = 'and';
     if(novo){ v.id = 'a'+Date.now().toString(36); v.acomp = []; paItens().push(v); PA.aberta = v.id; }
-    else Object.keys(v).forEach(function(k){ x[k] = v[k]; });
+    else { var alvo = paAcao(x.id) || x; Object.keys(v).forEach(function(k){ alvo[k] = v[k]; }); }   // depois de um erro a lista é refeita: busca a ação pelo id
     f.querySelector('[type=submit]').disabled = true;
-    paSalvar(novo ? 'Ação incluída.' : 'Ação salva.').then(function(ok){ if(ok) fechar(); else f.querySelector('[type=submit]').disabled = false; });
+    paSalvar(novo ? 'Ação incluída.' : 'Ação salva.').then(function(ok){
+      if(ok){ fechar(); if(PA.senha && !PA.aberto) paAbrir(PA.senha); }   // senha digitada no formulário: abre os demais confidenciais também
+      else { f.querySelector('[type=submit]').disabled = false; verSenha(); }
+    });
   });
 }
 function paExcel(){
   var dados = paItens().map(function(x, i){ var s = paSit(x), u = paUltimo(x);
+    if(paTrancado(x)) return [i+1, PA_ASTER+' (confidencial)', PA_ASTER, x.area, PA_ASTER, PA_PRI[x.prior]||'', paFmt(x.ini), paFmt(x.prazo), PA_STATUS[x.status]||'', s.t, x.status==='ok' ? 100 : (+x.pct||0), PA_ASTER, '', PA_ASTER];
     return [i+1, x.item, x.como, x.area, x.resp, PA_PRI[x.prior]||'', paFmt(x.ini), paFmt(x.prazo), PA_STATUS[x.status]||'', s.t, x.status==='ok' ? 100 : (+x.pct||0), u ? u.t : '', u ? paFmt(u.d) : '',
       (x.acomp||[]).slice().sort(function(a,b){ return a.d<b.d ? -1 : 1; }).map(function(a){ return paFmt(a.d)+': '+a.t+(a.pct!=null ? ' ('+a.pct+'%)' : ''); }).join(' | ')]; });
   carregarXlsx().catch(function(){ return null; }).then(function(X){
@@ -8037,6 +8097,9 @@ function paLigar(){
     var b = e.target.closest('button[data-pa]'), tr = e.target.closest('tr[data-id]'), x = tr && paAcao(tr.getAttribute('data-id'));
     if(b){
       var op = b.getAttribute('data-pa');
+      paRelogio();
+      if(op==='pedir'){ PA.pedir = true; paMontar(); var i0 = w.querySelector('form[data-pa="abrir"] input'); if(i0) i0.focus(); return; }
+      if(op==='bloquear'){ paBloquear(); return; }
       if(op==='nova') paForm(null);
       else if(op==='excel') paExcel();
       else if(op==='gravar') paSalvar('Plano de ações gravado.');
@@ -8054,7 +8117,9 @@ function paLigar(){
   w.addEventListener('change', function(e){ if(e.target.getAttribute('data-pa')==='area'){ PA.area = e.target.value; paMontar(); } });
   w.addEventListener('input', function(e){ if(e.target.getAttribute('data-pa')==='busca'){ PA.busca = e.target.value; clearTimeout(PA.tb); PA.tb = setTimeout(function(){ paMontar(); var i = w.querySelector('[data-pa="busca"]'); if(i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
   w.addEventListener('submit', function(e){
-    var f = e.target; if(f.getAttribute('data-pa')!=='reg') return; e.preventDefault();
+    var f = e.target;
+    if(f.getAttribute('data-pa')==='abrir'){ e.preventDefault(); paAbrir(f.s.value, f.querySelector('.pa-smsg')); return; }
+    if(f.getAttribute('data-pa')!=='reg') return; e.preventDefault(); paRelogio();
     var tr = f.closest('tr[data-id]'), x = tr && paAcao(tr.getAttribute('data-id')); if(!x) return;
     var t = f.t.value.trim(); if(!t) return;
     var pct = f.pct.value==='' ? null : Math.max(0, Math.min(100, Math.round(+f.pct.value)));
@@ -21193,7 +21258,9 @@ function vlojasDoPerfil(p){
 }
 function visChipsHtml(p, disabled){
   return '<div class="u-sub" data-sg="dashboard"><span class="u-sub-g">Visuais do painel</span><div class="u-abas" data-grp="vis">'+chipsHtml(VISUAIS, visDoPerfil(p), disabled)+'</div></div>' +
-    '<div class="u-sub" data-sg="dashboard"><span class="u-sub-g">Visuais por loja e canal</span><div class="u-abas" data-grp="vloja">'+chipsHtml(vlojasItens(), p && p.role==='bi' ? ['todas'] : vlojasMarcadas(p), disabled)+'</div></div>';
+    '<div class="u-sub" data-sg="dashboard"><span class="u-sub-g">Visuais por loja e canal</span><div class="u-abas" data-grp="vloja">'+chipsHtml(vlojasItens(), p && p.role==='bi' ? ['todas'] : vlojasMarcadas(p), disabled)+'</div></div>' +
+    // Planos de ações: liberação para abrir os itens confidenciais (gravada como "acoes.conf"; o BI sempre abre). Vale só com a guia Planejamento.
+    '<div class="u-sub" data-sg="planejamento"><span class="u-sub-g">Planos de ações</span><div class="u-abas" data-grp="acoesconf">'+chipsHtml([{k:'conf', t:'Abrir itens confidenciais'}], (p && (p.role==='bi' || (Array.isArray(p.abas) && p.abas.indexOf('acoes.conf')!==-1))) ? ['conf'] : [], disabled)+'</div></div>';
 }
 function subBotaoOk(g, k){ if(g==='vendas' && k==='onepage' && CURRENT_PROFILE && CURRENT_PROFILE.role==='vendedor') return false; return subOk(g, k); }
 function subabasAplicar(){
@@ -21237,7 +21304,8 @@ function abasComSubs(role, ab, root){
   var vb = root.querySelector('.u-abas[data-grp="vis"]'); if(!vb) return base;
   var vis = grpSel(root, 'vis'), leg = vis.length===VIS_LEGADO.length && VIS_LEGADO.every(function(k){ return vis.indexOf(k)!==-1; });
   var vl = grpSel(root, 'vloja'); if(vl.indexOf('todas')!==-1) vl = ['todas'];
-  var extra = (leg ? [] : (vis.length ? vis.map(function(k){ return 'visual.'+k; }) : ['visual.nenhum'])).concat(vl.map(function(k){ return 'vloja.'+k; }));
+  var extra = (leg ? [] : (vis.length ? vis.map(function(k){ return 'visual.'+k; }) : ['visual.nenhum'])).concat(vl.map(function(k){ return 'vloja.'+k; }))
+    .concat(grpSel(root, 'acoesconf').length && ab.indexOf('planejamento')!==-1 ? ['acoes.conf'] : []);
   if(!extra.length) return base;
   return (base || ABAS_PADRAO.slice()).concat(extra);
 }
