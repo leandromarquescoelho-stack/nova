@@ -1,6 +1,7 @@
 {
   "name": "BIN · Business Intelligence Nova",
   "short_name": "BIN",
+  "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
