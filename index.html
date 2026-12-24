@@ -2280,6 +2280,87 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .cc-pos{font-size:11.5px; font-weight:800; white-space:nowrap;}
 @media (max-width:900px){ .cc-kpis{grid-template-columns:repeat(2,minmax(0,1fr));} }
 
+/* ===== Planejamento: Planos de ações (lista de ações do ano, com prazo e acompanhamento) ===== */
+.pa-wrap{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:12px;}
+.pa-wrap[hidden]{display:none;}
+.pa-kpis{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px;}
+.pa-kpi{background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:10px 12px; cursor:pointer; text-align:left; font:inherit; color:var(--text);}
+.pa-kpi:hover, .pa-kpi.on{border-color:#F2C811;}
+.pa-kpi span{display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); font-weight:800;}
+.pa-kpi b{display:block; font-family:'JetBrains Mono',monospace; font-size:24px; margin-top:2px;}
+.pa-kpi small{display:block; font-size:11px; color:var(--text-muted); margin-top:2px;}
+.pa-kpi.atr b{color:#e0453a;} .pa-kpi.risco b{color:var(--warning);} .pa-kpi.ok b{color:#2fa84f;}
+.pa-geral{display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--text-muted);}
+.pa-geral .pa-bar{flex:1; max-width:520px;}
+.pa-bar{height:8px; border-radius:6px; background:var(--surface-3, rgba(127,127,127,.18)); overflow:hidden; position:relative;}
+.pa-bar > i{position:absolute; left:0; top:0; bottom:0; border-radius:6px; background:var(--pbi-grad);}
+.pa-bar > u{position:absolute; top:-2px; bottom:-2px; width:2px; background:var(--text); opacity:.55;}
+.pa-ctl{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+.pa-ctl input[type=search]{height:36px; padding:0 10px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit; font-size:12.5px; min-width:220px;}
+.pa-ctl .pa-esp{flex:1;}
+.pa-ctl .tbtn.primary{background:var(--pbi-grad); color:var(--pbi-ink); border-color:transparent; font-weight:800;}
+.pa-aviso{padding:10px 12px; border-radius:10px; border:1px dashed rgba(242,200,17,.6); background:rgba(242,200,17,.07); font-size:12.5px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+.pa-aviso b{color:var(--text);}
+.pa-tab{width:100%; border-collapse:collapse; font-size:13px;}
+.pa-tab th{font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); text-align:left; padding:6px 8px; border-bottom:1px solid var(--border-strong); white-space:nowrap;}
+.pa-tab td{padding:8px; border-bottom:1px solid var(--border); vertical-align:middle;}
+.pa-tab tr.pa-l{cursor:pointer;} .pa-tab tr.pa-l:hover td{background:rgba(242,200,17,.05);}
+.pa-tab tr.pa-l.aberta td{background:rgba(242,200,17,.07);}
+.pa-tab .pa-n{font-family:'JetBrains Mono',monospace; color:var(--text-muted); width:34px;}
+.pa-tab .pa-it b{display:block; font-weight:700; color:var(--text);}
+.pa-tab .pa-it small{display:block; color:var(--text-muted); font-size:11.5px; margin-top:2px; max-width:520px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.pa-tab .pa-dt{font-family:'JetBrains Mono',monospace; white-space:nowrap; font-size:12px;}
+.pa-tab .pa-dt em{display:block; font-style:normal; font-family:inherit; font-size:10.5px; color:var(--text-muted);}
+.pa-tab .pa-dt em.atr{color:#e0453a;}
+.pa-tab .pa-pc{width:120px;} .pa-tab .pa-pc span{font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--text-muted);}
+.pa-tab .pa-ult{font-size:12px; color:var(--text-muted); max-width:260px;}
+.pa-tab .pa-ult i{font-style:normal; display:block; font-size:10.5px;}
+.pa-tab .pa-ult i.velho{color:var(--warning);}
+.pa-sit{display:inline-block; padding:3px 8px; border-radius:20px; font-size:11px; font-weight:800; white-space:nowrap; border:1px solid var(--border-strong); color:var(--text-2);}
+.pa-sit.atr{background:rgba(224,69,58,.14); border-color:rgba(224,69,58,.5); color:#e0453a;}
+.pa-sit.risco{background:rgba(250,178,25,.14); border-color:rgba(250,178,25,.55); color:var(--warning);}
+.pa-sit.and{background:rgba(242,200,17,.10); border-color:rgba(242,200,17,.5); color:var(--status-txt);}
+.pa-sit.ok{background:rgba(47,168,79,.14); border-color:rgba(47,168,79,.5); color:#2fa84f;}
+.pa-sit.pausa{opacity:.7;}
+.pa-pri{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle;}
+.pa-pri.alta{background:#e0453a;} .pa-pri.media{background:var(--warning);} .pa-pri.baixa{background:var(--text-muted);}
+.pa-crono{width:170px;}
+.pa-crono .pa-cg{position:relative; height:14px; display:grid; grid-template-columns:repeat(12,1fr); gap:1px;}
+.pa-crono .pa-cg > s{background:rgba(127,127,127,.12); border-radius:2px; text-decoration:none;}
+.pa-crono .pa-cg > b{position:absolute; top:3px; height:8px; border-radius:4px; background:rgba(242,200,17,.75);}
+.pa-crono .pa-cg > b.atr{background:#e0453a;} .pa-crono .pa-cg > b.ok{background:#2fa84f;}
+.pa-crono .pa-cg > u{position:absolute; top:-2px; bottom:-2px; width:2px; background:var(--text);}
+.pa-crono-cab{display:grid; grid-template-columns:repeat(12,1fr); font-size:9.5px; color:var(--text-muted); text-align:center; letter-spacing:0; text-transform:none;}
+.pa-det td{background:rgba(242,200,17,.035); padding:12px 14px 14px 44px;}
+.pa-det .pa-dg{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px;}
+.pa-det h4{margin:0 0 6px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted);}
+.pa-det .pa-como{white-space:pre-wrap; font-size:13px; line-height:1.5;}
+.pa-det .pa-meta{display:flex; flex-wrap:wrap; gap:14px; margin-top:10px; font-size:12px; color:var(--text-muted);}
+.pa-det .pa-meta b{color:var(--text);}
+.pa-hist{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; max-height:240px; overflow:auto;}
+.pa-hist li{display:flex; gap:10px; font-size:12.5px; padding:6px 8px; border-radius:8px; background:var(--surface); border:1px solid var(--border);}
+.pa-hist li time{font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--text-muted); white-space:nowrap;}
+.pa-hist li span{flex:1; white-space:pre-wrap;}
+.pa-hist li em{font-style:normal; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--status-txt); white-space:nowrap;}
+.pa-hist li button{background:none; border:0; color:var(--text-muted); cursor:pointer; font-size:14px; line-height:1; padding:0 2px;}
+.pa-hist li button:hover{color:#e0453a;}
+.pa-reg{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center;}
+.pa-reg input, .pa-reg select, .pa-form input, .pa-form select, .pa-form textarea{height:32px; padding:0 8px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; font-size:12.5px;}
+.pa-reg input[name=t]{flex:1; min-width:200px;} .pa-reg input[name=pct]{width:70px;}
+.pa-det .pa-acts{display:flex; gap:6px; margin-top:12px;}
+.pa-det .pa-acts .tbtn{height:30px; font-size:12px;}
+.pa-det .pa-acts .pa-del{color:#e0453a;}
+.pa-vazio{padding:30px; text-align:center; color:var(--text-muted); font-size:13px;}
+.pa-ov{position:fixed; inset:0; z-index:9999; background:rgba(5,8,14,.72); display:flex; align-items:center; justify-content:center; padding:16px;}
+.pa-form{width:min(720px,100%); max-height:92vh; overflow:auto; background:var(--surface); border:1px solid var(--border-strong); border-radius:14px; padding:18px; box-shadow:0 20px 60px rgba(0,0,0,.5); display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 12px;}
+.pa-form h3{grid-column:1/-1; margin:0 0 4px; font-family:'Sora',sans-serif; font-size:17px;}
+.pa-form label{display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); font-weight:800;}
+.pa-form label.l2{grid-column:span 2;} .pa-form label.l4{grid-column:1/-1;}
+.pa-form textarea{height:110px; padding:8px; resize:vertical; text-transform:none; letter-spacing:0; font-weight:400;}
+.pa-form .pa-fa{grid-column:1/-1; display:flex; gap:8px; justify-content:flex-end; align-items:center; margin-top:4px;}
+.pa-form .pa-fa .msg{margin-right:auto; font-size:12px; color:#e0453a; text-transform:none; letter-spacing:0;}
+.pa-form .tbtn.primary{background:var(--pbi-grad); color:var(--pbi-ink); border-color:transparent; font-weight:800;}
+@media (max-width:900px){ .pa-kpis{grid-template-columns:repeat(3,minmax(0,1fr));} .pa-crono, .pa-tab .pa-ult, .pa-tab th.pa-hc, .pa-tab th.pa-hu{display:none;} .pa-det .pa-dg{grid-template-columns:1fr;} .pa-form{grid-template-columns:1fr 1fr;} }
 /* ===== Planejamento (apresentação) ===== */
 .pl-guias{display:flex; gap:8px; margin-bottom:14px;}
 .pl-guias button:disabled{opacity:.45; cursor:not-allowed;}
@@ -2298,6 +2379,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pl-guias button{font:inherit; font-size:14px; font-weight:800; padding:9px 22px; border-radius:10px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); cursor:pointer;}
 .pl-guias button.on{background:var(--pbi-grad); color:var(--pbi-ink); border-color:transparent; box-shadow:var(--pbi-glow);}
 .pl-wrap{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:10px; display:flex; flex-direction:column; gap:8px;}
+.pl-wrap[hidden]{display:none;}
 .pl-stage{position:relative; width:100%; aspect-ratio:16/9; max-height:var(--pl-h, calc(100vh - 175px)); margin:0 auto; border-radius:12px; overflow:hidden; background:radial-gradient(120% 90% at 100% 0%, rgba(242,200,17,.09), transparent 55%), var(--surface-2); border:1px solid var(--border); container-type:size;}
 .pl-msg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:14px; padding:20px; text-align:center;}
 .pl-ver{position:absolute; right:1.6cqw; bottom:1cqh; font-size:max(8px,1.25cqh); color:var(--text-muted); opacity:.5; letter-spacing:.02em; pointer-events:none;}
@@ -4253,7 +4335,8 @@ body.cx-on{overflow:hidden;}
 
       <!-- ============ PLANEJAMENTO ============ -->
       <section class="view-panel" data-view-panel="planejamento" style="display:none;">
-        <div class="pl-guias" id="plGuias" role="tablist"><button type="button" class="on" data-ano="2027v2" role="tab" aria-selected="true">2027</button></div>
+        <div class="pl-guias" id="plGuias" role="tablist"><button type="button" class="on" data-ano="2027v2" role="tab" aria-selected="true">2027</button><button type="button" data-ano="acoes2027" role="tab" aria-selected="false" title="Ações do ano: o que será feito, como, prazo e acompanhamento">Planos de ações</button></div>
+        <div class="pa-wrap" id="paWrap" hidden></div>
         <div class="pl-wrap" id="plWrap">
           <div class="pl-stage" id="plStage"><div class="pl-msg status-txt">Carregando a apresentação…</div></div>
           <div class="pl-ctrl">
@@ -7210,6 +7293,9 @@ function plEsc(t){ return escapeHtml(String(t==null?'':t)); }
 function plPct(v, casas){ var c = casas==null ? 1 : casas; return (v>=0?'+':'')+v.toFixed(c).replace('.',',')+'%'; }
 function renderPlanejamento(){
   var ano = PL.ano, st = document.getElementById('plStage'); if(!st) return;
+  var acoes = ano==='acoes2027';   // guia Planos de ações: lista própria, sem a apresentação de slides
+  document.getElementById('plWrap').hidden = acoes; document.getElementById('paWrap').hidden = !acoes;
+  if(acoes){ renderPlanos(); return; }
   if(!PL.ligado){ plLigar(); PL.ligado = true; }
   if(PL.dados[ano]){ plMontar(); return; }
   if(PL.carregando[ano]) return;
@@ -7757,6 +7843,223 @@ function plLigar(){
   });
 }
 
+/* ============================================================
+   PLANEJAMENTO: Planos de ações do ano (guia ao lado de 2027)
+   Cada ação: o item, como será feito, responsável, área, prioridade, início, prazo, status, % concluído e o histórico de
+   acompanhamento. Fica em bi_conteudo (chave planejamento_acoes2027) no formato {slides:[{tipo:'acoes', itens:[...]}]},
+   gravado pela mesma função da apresentação (bi_conteudo_gravar, só o perfil BI). Os demais com acesso ao Planejamento só leem.
+   ============================================================ */
+var PA = {chave:'planejamento_acoes2027', ano:2027, doc:null, rascunho:false, carregando:false, filtro:'todas', area:'', busca:'', aberta:null, ligado:false};
+var PA_AREAS = ['Geral','Atacado','E-commerce','Oficina','Acessórios','Compras e estoque','Fiscal e financeiro','Pessoas'];
+var PA_STATUS = {nao:'Não iniciada', and:'Em andamento', ok:'Concluída', pausa:'Pausada'};
+var PA_PRI = {alta:'Alta', media:'Média', baixa:'Baixa'};
+var PA_MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function paPodeEditar(){ return !!(CURRENT_PROFILE && CURRENT_PROFILE.role==='bi'); }
+function paHoje(){ var d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function paData(s){ if(!s) return null; var p = String(s).split('-'); return p.length===3 ? new Date(+p[0], +p[1]-1, +p[2]) : null; }
+function paFmt(s){ var d = paData(s); return d ? String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2) : '—'; }
+function paDias(a, b){ return Math.round((paData(b) - paData(a)) / 864e5); }
+function paItens(){ return PA.doc && PA.doc.slides && PA.doc.slides[0] && PA.doc.slides[0].itens || []; }
+// ações sugeridas a partir da apresentação 2027 (só aparecem enquanto o plano não foi gravado; o perfil BI edita e salva)
+function paSugestoes(){
+  function a(item, como, area, pri, ini, prazo){ return {item:item, como:como, area:area, resp:'', prior:pri, ini:ini, prazo:prazo, status:'nao', pct:0, acomp:[]}; }
+  return [
+    a('Preparar preços e cadastro fiscal para a CBS', 'Revisar com o contador a classificação fiscal dos itens e a tabela de preços com o fim do PIS/Cofins monofásico. Confirmar o imposto do estoque de 31/12/2026.', 'Fiscal e financeiro', 'alta', '2026-12-26', '2027-01-15'),
+    a('Acompanhar janeiro e fevereiro contra a meta ajustada da CBS', 'Comparar toda semana a venda por dia útil com a meta (−5% em janeiro e −3% em fevereiro). Se ficar abaixo, redistribuir o volume no 2º trimestre e avisar as lojas.', 'Atacado', 'alta', '2027-01-04', '2027-03-10'),
+    a('Medir a margem depois da mudança de impostos', 'Comparar a margem de janeiro a março/2027 com o mesmo período de 2026, por loja e por linha de peça, e corrigir preços onde a margem caiu.', 'Fiscal e financeiro', 'alta', '2027-02-01', '2027-04-15'),
+    a('Revisar as metas com o 1º trimestre fechado', 'Reunião de revisão em abril: realizado × meta por loja, inflação do período e juros. Decidir se mantém, sobe para “Se tudo der certo” ou desce para o “Mínimo aceitável”.', 'Geral', 'alta', '2027-04-01', '2027-04-20'),
+    a('Acompanhar clientes ativos por mês', 'Contar no BI quantas lojas e oficinas compraram no mês, por loja e vendedor, e ligar para quem parou de comprar há mais de 60 dias.', 'Atacado', 'media', '2027-01-04', '2027-02-28'),
+    a('Campanha de kits para o 1.0 turbo (óleo, filtros e correia)', 'Montar kits e preço de combo para Onix, Onix Plus, Tracker e Montana 2020+. Divulgar para oficinas e no E-commerce.', 'Oficina', 'media', '2027-02-01', '2027-04-30'),
+    a('Captar clientes de concessionárias que fecharem', 'Mapear as concessionárias da região sob pressão e as oficinas que compram delas. Visita do vendedor da loja mais próxima com condição de entrada.', 'Atacado', 'media', '2027-02-01', '2027-06-30'),
+    a('Ampliar ACDelco para outras montadoras', 'Levantar os itens ACDelco que servem outras marcas (inclusive chinesas), ajustar o estoque e treinar os vendedores para oferecer.', 'Compras e estoque', 'media', '2027-03-01', '2027-06-30'),
+    a('E-commerce: entrega rápida, peças fora de linha e kits revisão', 'Destacar entrega rápida na nossa região, anunciar peças de Corsa, Celta e Prisma e criar o kit revisão com óleo e filtros nos marketplaces.', 'E-commerce', 'media', '2027-01-15', '2027-05-31')
+  ];
+}
+// situação calculada: atrasada (passou do prazo), em risco (andamento abaixo do tempo já corrido), a iniciar, etc.
+function paSit(x){
+  var hoje = paHoje();
+  if(x.status==='ok') return {k:'ok', t:'Concluída'};
+  if(x.status==='pausa') return {k:'pausa', t:'Pausada'};
+  if(x.prazo && x.prazo < hoje) return {k:'atr', t:'Atrasada', d:'Passou '+paDias(x.prazo, hoje)+' dia(s) do prazo'};
+  if(x.ini && x.prazo && x.ini <= hoje){
+    var tot = Math.max(1, paDias(x.ini, x.prazo)), corrido = Math.min(100, Math.round(paDias(x.ini, hoje)/tot*100));
+    if((+x.pct||0) < corrido - 25) return {k:'risco', t:'Em risco', d:'Já correu '+corrido+'% do tempo e a ação está em '+(+x.pct||0)+'%'};
+  }
+  if(x.status==='and') return {k:'and', t:'Em andamento'};
+  return {k:'nao', t: x.ini && x.ini > hoje ? 'A iniciar' : 'Não iniciada'};
+}
+function paUltimo(x){ var h = (x.acomp||[]).slice().sort(function(a,b){ return a.d<b.d ? 1 : -1; }); return h[0] || null; }
+function renderPlanos(){
+  if(!PA.ligado){ paLigar(); PA.ligado = true; }
+  var w = document.getElementById('paWrap');
+  if(PA.doc){ paMontar(); return; }
+  if(PA.carregando) return;
+  PA.carregando = true; w.innerHTML = '<div class="pa-vazio">Carregando os planos de ações…</div>';
+  supa.rpc('bi_conteudo_ler', {p_chave: PA.chave}).then(function(r){
+    PA.carregando = false;
+    if(r.error){ w.innerHTML = '<div class="pa-vazio">'+(/sem acesso/.test(r.error.message||'') ? 'Os planos de ações estão disponíveis só para quem tem acesso a todas as lojas.' : 'Não foi possível carregar agora. Tente de novo em instantes.')+'</div>'; return; }
+    if(r.data && r.data.slides){ PA.doc = r.data; PA.rascunho = false; }
+    else { PA.doc = {titulo:'Planos de ações '+PA.ano, slides:[{tipo:'acoes', itens: paPodeEditar() ? paSugestoes() : []}]}; PA.rascunho = true; }
+    paItens().forEach(function(x, i){ if(!x.id) x.id = 'a'+Date.now().toString(36)+i; });
+    paMontar();
+  });
+}
+function paMontar(){
+  var w = document.getElementById('paWrap'), it = paItens(), ed = paPodeEditar(), hoje = paHoje();
+  var cont = {todas:it.length, atr:0, risco:0, and:0, nao:0, ok:0, prox:0}, somaPct = 0, somaTempo = 0, nTempo = 0;
+  it.forEach(function(x){
+    var s = paSit(x); cont[s.k] = (cont[s.k]||0) + 1; somaPct += x.status==='ok' ? 100 : (+x.pct||0);
+    if(x.status!=='ok' && x.status!=='pausa' && x.prazo >= hoje && paDias(hoje, x.prazo) <= 30) cont.prox++;
+    if(x.ini && x.prazo){ var t = Math.max(1, paDias(x.ini, x.prazo)); somaTempo += Math.max(0, Math.min(100, paDias(x.ini, hoje)/t*100)); nTempo++; }
+  });
+  var pctGeral = it.length ? Math.round(somaPct/it.length) : 0, tempoGeral = nTempo ? Math.round(somaTempo/nTempo) : 0;
+  function K(k, rot, v, sub, cls){ return '<button type="button" class="pa-kpi '+(cls||'')+(PA.filtro===k?' on':'')+'" data-f="'+k+'"><span>'+rot+'</span><b>'+v+'</b><small>'+sub+'</small></button>'; }
+  var h = '<div class="pa-kpis">' +
+    K('todas', 'Ações', cont.todas, pctGeral+'% concluído no total') +
+    K('ok', 'Concluídas', cont.ok, cont.todas ? Math.round(cont.ok/cont.todas*100)+'% das ações' : '—', 'ok') +
+    K('and', 'Em andamento', cont.and, 'dentro do ritmo') +
+    K('risco', 'Em risco', cont.risco, 'andamento abaixo do tempo', 'risco') +
+    K('atr', 'Atrasadas', cont.atr, 'passaram do prazo', 'atr') +
+    K('prox', 'Vencem em 30 dias', cont.prox, 'prazo até '+paFmt(new Date(Date.now()+30*864e5).toISOString().slice(0,10))) + '</div>';
+  h += '<div class="pa-geral"><span>Andamento geral <b>'+pctGeral+'%</b></span><div class="pa-bar" title="Barra: andamento médio das ações. Traço: quanto do prazo das ações já passou ('+tempoGeral+'%)."><i style="width:'+pctGeral+'%"></i><u style="left:'+tempoGeral+'%"></u></div><span>tempo corrido '+tempoGeral+'%</span>' + (pctGeral < tempoGeral - 15 ? '<span class="pa-sit risco" title="O andamento médio está bem abaixo do tempo já corrido dos prazos">ritmo abaixo do esperado</span>' : '') + '</div>';
+  if(PA.rascunho && ed) h += '<div class="pa-aviso"><span><b>Ainda não salvo.</b> Estas ações são sugestões tiradas da apresentação 2027 (pontos de atenção, gatilhos e onde ganhar). Edite, exclua ou inclua ações; qualquer alteração ou o botão ao lado grava o plano.</span><button type="button" class="tbtn primary" data-pa="gravar">Salvar como plano de 2027</button><button type="button" class="tbtn" data-pa="limpar">Começar vazio</button></div>';
+  h += '<div class="pa-ctl"><select class="tbtn" data-pa="area"><option value="">Todas as áreas</option>'+PA_AREAS.map(function(a){ return '<option'+(PA.area===a?' selected':'')+'>'+plEsc(a)+'</option>'; }).join('')+'</select>' +
+    '<input type="search" data-pa="busca" placeholder="Buscar ação, responsável…" value="'+plEsc(PA.busca)+'"><span class="pa-esp"></span>' +
+    '<button type="button" class="tbtn" data-pa="excel">Exportar Excel</button>' + (ed ? '<button type="button" class="tbtn primary" data-pa="nova">+ Nova ação</button>' : '') + '</div>';
+  var q = PA.busca.toLowerCase();
+  var vis = it.map(function(x, i){ return {x:x, n:i+1, s:paSit(x)}; }).filter(function(o){
+    var f = PA.filtro;
+    if(f==='prox'){ if(!(o.x.status!=='ok' && o.x.status!=='pausa' && o.x.prazo >= hoje && paDias(hoje, o.x.prazo) <= 30)) return false; }
+    else if(f!=='todas' && o.s.k!==f) return false;
+    if(PA.area && o.x.area!==PA.area) return false;
+    if(q && (o.x.item+' '+o.x.como+' '+o.x.resp+' '+o.x.area).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  }).sort(function(a, b){ var oa = a.s.k==='ok' ? 1 : 0, ob = b.s.k==='ok' ? 1 : 0; return oa-ob || String(a.x.prazo||'9').localeCompare(String(b.x.prazo||'9')) || a.n-b.n; });
+  if(!it.length) h += '<div class="pa-vazio">'+(ed ? 'Nenhuma ação cadastrada. Clique em “+ Nova ação” para começar.' : 'O plano de ações de '+PA.ano+' ainda não foi cadastrado.')+'</div>';
+  else if(!vis.length) h += '<div class="pa-vazio">Nenhuma ação com esses filtros.</div>';
+  else {
+    h += '<div style="overflow-x:auto"><table class="pa-tab"><thead><tr><th>Nº</th><th>Ação</th><th>Área · responsável</th><th>Prazo</th><th>Situação</th><th>Andamento</th><th class="pa-hc"><div class="pa-crono-cab">'+PA_MES.map(function(m){ return '<span>'+m[0].toUpperCase()+'</span>'; }).join('')+'</div></th><th class="pa-hu">Último acompanhamento</th></tr></thead><tbody>';
+    vis.forEach(function(o){
+      var x = o.x, s = o.s, u = paUltimo(x), pc = x.status==='ok' ? 100 : (+x.pct||0), ab = PA.aberta===x.id;
+      var falta = x.prazo && s.k!=='ok' && s.k!=='pausa' ? (x.prazo < hoje ? '<em class="atr">'+paDias(x.prazo, hoje)+' d de atraso</em>' : '<em>faltam '+paDias(hoje, x.prazo)+' d</em>') : '';
+      var semAt = u && s.k!=='ok' && s.k!=='pausa' && paDias(u.d, hoje) > 30;
+      h += '<tr class="pa-l'+(ab?' aberta':'')+'" data-id="'+x.id+'"><td class="pa-n">'+o.n+'</td>' +
+        '<td class="pa-it"><b><span class="pa-pri '+(x.prior||'media')+'" title="Prioridade '+(PA_PRI[x.prior]||'Média')+'"></span>'+plEsc(x.item)+'</b><small>'+plEsc(x.como)+'</small></td>' +
+        '<td>'+plEsc(x.area||'—')+'<br><span class="status-txt" style="font-size:12px">'+plEsc(x.resp||'sem responsável')+'</span></td>' +
+        '<td class="pa-dt">'+paFmt(x.prazo)+falta+'</td>' +
+        '<td><span class="pa-sit '+s.k+'"'+(s.d?' title="'+plEsc(s.d)+'"':'')+'>'+s.t+'</span></td>' +
+        '<td class="pa-pc"><div class="pa-bar"><i style="width:'+pc+'%"></i></div><span>'+pc+'%</span></td>' +
+        '<td class="pa-crono">'+paCrono(x, s)+'</td>' +
+        '<td class="pa-ult">'+(u ? plEsc(u.t.length>90 ? u.t.slice(0,88)+'…' : u.t)+'<i'+(semAt?' class="velho" title="Ação em aberto sem acompanhamento há mais de 30 dias"':'')+'>'+paFmt(u.d)+(semAt?' · sem atualização há '+paDias(u.d, hoje)+' d':'')+'</i>' : '<i'+(s.k==='and'||s.k==='risco'||s.k==='atr'?' class="velho"':'')+'>sem acompanhamento</i>')+'</td></tr>';
+      if(ab) h += paDetalhe(x, s, ed);
+    });
+    h += '</tbody></table></div>';
+  }
+  if(PA.doc.data) h += '<div class="note-muted" style="font-size:11.5px">Atualizado em '+plEsc(PA.doc.data)+'. Situação calculada pelo prazo e pelo andamento: “Em risco” quando o andamento está mais de 25 pontos abaixo do tempo já corrido entre o início e o prazo.</div>';
+  w.innerHTML = h;
+}
+function paCrono(x, s){
+  var i0 = paData(x.ini || x.prazo), i1 = paData(x.prazo || x.ini); if(!i0 || !i1) return '';
+  var A = new Date(PA.ano, 0, 1), F = new Date(PA.ano+1, 0, 1), T = F - A;
+  function pos(d){ return Math.max(0, Math.min(100, (d - A)/T*100)); }
+  var l = pos(i0), r = pos(new Date(i1.getTime()+864e5)), hj = pos(new Date());
+  return '<div class="pa-cg" title="'+paFmt(x.ini)+' a '+paFmt(x.prazo)+'">'+PA_MES.map(function(){ return '<s></s>'; }).join('')+'<b class="'+(s.k==='atr'?'atr':s.k==='ok'?'ok':'')+'" style="left:'+l+'%; width:'+Math.max(1.5, r-l)+'%"></b>'+(hj>0 && hj<100 ? '<u style="left:'+hj+'%"></u>' : '')+'</div>';
+}
+function paDetalhe(x, s, ed){
+  var hist = (x.acomp||[]).map(function(a, k){ return {a:a, k:k}; }).sort(function(p, q){ return p.a.d<q.a.d ? 1 : -1; });
+  var h = '<tr class="pa-det" data-id="'+x.id+'"><td colspan="8"><div class="pa-dg"><div><h4>Como será feito</h4><div class="pa-como">'+(x.como ? plEsc(x.como) : '<span class="note-muted">Não descrito.</span>')+'</div>' +
+    '<div class="pa-meta"><span>Início <b>'+paFmt(x.ini)+'</b></span><span>Prazo <b>'+paFmt(x.prazo)+'</b></span><span>Status <b>'+(PA_STATUS[x.status]||'—')+'</b></span><span>Prioridade <b>'+(PA_PRI[x.prior]||'Média')+'</b></span>'+(s.d ? '<span>'+plEsc(s.d)+'</span>' : '')+'</div>' +
+    (ed ? '<div class="pa-acts"><button type="button" class="tbtn" data-pa="editar">&#9998; Editar ação</button><button type="button" class="tbtn" data-pa="concluir">'+(x.status==='ok' ? 'Reabrir' : '&#10003; Marcar concluída')+'</button><button type="button" class="tbtn pa-del" data-pa="excluir">Excluir</button></div>' : '') + '</div>' +
+    '<div><h4>Acompanhamento</h4>' + (hist.length ? '<ul class="pa-hist">'+hist.map(function(o){ return '<li><time>'+paFmt(o.a.d)+'</time><span>'+plEsc(o.a.t)+'</span>'+(o.a.pct!=null ? '<em>'+o.a.pct+'%</em>' : '')+(ed ? '<button type="button" data-pa="delreg" data-k="'+o.k+'" title="Apagar este registro">&times;</button>' : '')+'</li>'; }).join('')+'</ul>' : '<div class="note-muted" style="font-size:12.5px">Nenhum registro ainda.</div>') +
+    (ed ? '<form class="pa-reg" data-pa="reg"><input type="date" name="d" value="'+paHoje()+'"><input name="t" placeholder="O que foi feito, próximo passo, dificuldade…" maxlength="600" required><input name="pct" type="number" min="0" max="100" step="5" placeholder="%" value="'+(+x.pct||0)+'" title="% concluído depois deste registro"><button type="submit" class="tbtn">Registrar</button></form>' : '') +
+    '</div></div></td></tr>';
+  return h;
+}
+function paSalvar(msgOk, depois){
+  var hoje = new Date(), doc = PA.doc;
+  doc.data = String(hoje.getDate()).padStart(2,'0')+'/'+String(hoje.getMonth()+1).padStart(2,'0')+'/'+hoje.getFullYear();
+  if(!doc.slides || !doc.slides.length) doc.slides = [{tipo:'acoes', itens:[]}];
+  return supa.rpc('bi_conteudo_gravar', {p_chave: PA.chave, p_valor: doc}).then(function(r){
+    if(r.error){ toast('Não foi possível salvar: '+(r.error.message||'erro')); return false; }
+    PA.rascunho = false; paMontar(); if(msgOk) toast(msgOk); if(depois) depois(); return true;
+  });
+}
+function paAcao(id){ return paItens().filter(function(x){ return x.id===id; })[0]; }
+function paForm(x){
+  var novo = !x, d = x || {item:'', como:'', area:'Geral', resp:'', prior:'media', ini:paHoje(), prazo:'', status:'nao', pct:0};
+  var ov = document.createElement('div'); ov.className = 'pa-ov';
+  function op(o, v){ return Object.keys(o).map(function(k){ return '<option value="'+k+'"'+(k===v?' selected':'')+'>'+o[k]+'</option>'; }).join(''); }
+  ov.innerHTML = '<form class="pa-form"><h3>'+(novo ? 'Nova ação' : 'Editar ação')+'</h3>' +
+    '<label class="l4">Ação (o que será feito)<input name="item" maxlength="160" required value="'+plEsc(d.item)+'"></label>' +
+    '<label class="l4">Como será feito<textarea name="como" maxlength="2000" placeholder="Passos, quem envolve, como medir o resultado">'+plEsc(d.como)+'</textarea></label>' +
+    '<label class="l2">Área<select name="area">'+PA_AREAS.map(function(a){ return '<option'+(a===d.area?' selected':'')+'>'+plEsc(a)+'</option>'; }).join('')+'</select></label>' +
+    '<label class="l2">Responsável<input name="resp" maxlength="80" value="'+plEsc(d.resp)+'"></label>' +
+    '<label>Início<input type="date" name="ini" value="'+plEsc(d.ini)+'"></label>' +
+    '<label>Prazo<input type="date" name="prazo" required value="'+plEsc(d.prazo)+'"></label>' +
+    '<label>Prioridade<select name="prior">'+op(PA_PRI, d.prior||'media')+'</select></label>' +
+    '<label>Status<select name="status">'+op(PA_STATUS, d.status||'nao')+'</select></label>' +
+    '<label>% concluído<input type="number" name="pct" min="0" max="100" step="5" value="'+(+d.pct||0)+'"></label>' +
+    '<div class="pa-fa"><span class="msg"></span><button type="button" class="tbtn" data-x="1">Cancelar</button><button type="submit" class="tbtn primary">Salvar</button></div></form>';
+  document.body.appendChild(ov);
+  var f = ov.querySelector('form'); f.item.focus();
+  function fechar(){ ov.remove(); document.removeEventListener('keydown', esc); }
+  function esc(e){ if(e.key==='Escape') fechar(); }
+  document.addEventListener('keydown', esc);
+  ov.addEventListener('click', function(e){ if(e.target===ov || e.target.hasAttribute('data-x')) fechar(); });
+  f.addEventListener('submit', function(e){
+    e.preventDefault();
+    var v = {item:f.item.value.trim(), como:f.como.value.trim(), area:f.area.value, resp:f.resp.value.trim(), ini:f.ini.value, prazo:f.prazo.value, prior:f.prior.value, status:f.status.value, pct:Math.max(0, Math.min(100, Math.round(+f.pct.value||0)))};
+    if(v.ini && v.prazo && v.ini > v.prazo){ f.querySelector('.msg').textContent = 'O início está depois do prazo.'; return; }
+    if(v.status==='ok') v.pct = 100; else if(v.pct===100 && (!x || x.status!=='ok')) v.status = 'ok';
+    if(v.status==='nao' && v.pct > 0) v.status = 'and';
+    if(novo){ v.id = 'a'+Date.now().toString(36); v.acomp = []; paItens().push(v); PA.aberta = v.id; }
+    else Object.keys(v).forEach(function(k){ x[k] = v[k]; });
+    f.querySelector('[type=submit]').disabled = true;
+    paSalvar(novo ? 'Ação incluída.' : 'Ação salva.').then(function(ok){ if(ok) fechar(); else f.querySelector('[type=submit]').disabled = false; });
+  });
+}
+function paExcel(){
+  var dados = paItens().map(function(x, i){ var s = paSit(x), u = paUltimo(x);
+    return [i+1, x.item, x.como, x.area, x.resp, PA_PRI[x.prior]||'', paFmt(x.ini), paFmt(x.prazo), PA_STATUS[x.status]||'', s.t, x.status==='ok' ? 100 : (+x.pct||0), u ? u.t : '', u ? paFmt(u.d) : '',
+      (x.acomp||[]).slice().sort(function(a,b){ return a.d<b.d ? -1 : 1; }).map(function(a){ return paFmt(a.d)+': '+a.t+(a.pct!=null ? ' ('+a.pct+'%)' : ''); }).join(' | ')]; });
+  carregarXlsx().catch(function(){ return null; }).then(function(X){
+    baixarPlanilha(X, 'planos_de_acoes_'+PA.ano, 'Planos de ações '+PA.ano, ['Nº','Ação','Como será feito','Área','Responsável','Prioridade','Início','Prazo','Status','Situação','% concluído','Último acompanhamento','Data do último','Histórico de acompanhamento'], dados, [5,44,60,18,20,10,10,10,14,14,11,50,12,80]);
+  });
+}
+function paLigar(){
+  var w = document.getElementById('paWrap');
+  w.addEventListener('click', function(e){
+    var k = e.target.closest('[data-f]'); if(k){ PA.filtro = k.getAttribute('data-f')===PA.filtro && PA.filtro!=='todas' ? 'todas' : k.getAttribute('data-f'); paMontar(); return; }
+    var b = e.target.closest('button[data-pa]'), tr = e.target.closest('tr[data-id]'), x = tr && paAcao(tr.getAttribute('data-id'));
+    if(b){
+      var op = b.getAttribute('data-pa');
+      if(op==='nova') paForm(null);
+      else if(op==='excel') paExcel();
+      else if(op==='gravar') paSalvar('Plano de ações gravado.');
+      else if(op==='limpar'){ PA.doc.slides[0].itens = []; paMontar(); }
+      else if(op==='editar' && x) paForm(x);
+      else if(op==='concluir' && x){ if(x.status==='ok'){ x.status = 'and'; x.pct = Math.min(+x.pct||0, 90); } else { x.status = 'ok'; x.pct = 100; (x.acomp = x.acomp||[]).push({d:paHoje(), t:'Ação concluída.', pct:100}); } paSalvar(x.status==='ok' ? 'Ação concluída.' : 'Ação reaberta.'); }
+      else if(op==='excluir' && x){   // dois cliques: o primeiro pede confirmação no próprio botão
+        if(!b.hasAttribute('data-conf')){ b.setAttribute('data-conf', '1'); b.textContent = 'Clique de novo para excluir'; setTimeout(function(){ if(b.isConnected){ b.removeAttribute('data-conf'); b.textContent = 'Excluir'; } }, 4000); return; }
+        var L = paItens(); L.splice(L.indexOf(x), 1); PA.aberta = null; paSalvar('Ação excluída.'); }
+      else if(op==='delreg' && x){ x.acomp.splice(+b.getAttribute('data-k'), 1); paSalvar('Registro apagado.'); }
+      return;
+    }
+    if(tr && tr.classList.contains('pa-l') && !e.target.closest('a,input,select,textarea')){ var id = tr.getAttribute('data-id'); PA.aberta = PA.aberta===id ? null : id; paMontar(); }
+  });
+  w.addEventListener('change', function(e){ if(e.target.getAttribute('data-pa')==='area'){ PA.area = e.target.value; paMontar(); } });
+  w.addEventListener('input', function(e){ if(e.target.getAttribute('data-pa')==='busca'){ PA.busca = e.target.value; clearTimeout(PA.tb); PA.tb = setTimeout(function(){ paMontar(); var i = w.querySelector('[data-pa="busca"]'); if(i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
+  w.addEventListener('submit', function(e){
+    var f = e.target; if(f.getAttribute('data-pa')!=='reg') return; e.preventDefault();
+    var tr = f.closest('tr[data-id]'), x = tr && paAcao(tr.getAttribute('data-id')); if(!x) return;
+    var t = f.t.value.trim(); if(!t) return;
+    var pct = f.pct.value==='' ? null : Math.max(0, Math.min(100, Math.round(+f.pct.value)));
+    (x.acomp = x.acomp||[]).push({d:f.d.value || paHoje(), t:t, pct:pct});
+    if(pct!=null){ x.pct = pct; if(pct>=100){ x.status = 'ok'; } else if(x.status==='nao' || x.status==='ok') x.status = 'and'; }
+    else if(x.status==='nao') x.status = 'and';
+    paSalvar('Acompanhamento registrado.');
+  });
+}
 /* ============================================================
    RENDER: KPIs
    ============================================================ */
