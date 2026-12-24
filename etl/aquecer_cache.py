@@ -53,7 +53,10 @@ def entrada_sql(hoje, canais, ae=None):
         fae = json.dumps({'canal': ae})
         entrada += [('select public.bi_ticker(%s::jsonb, %s::date)', (fae, d)),
                     ('select public.bi_vendas_hoje_estoque(%s::jsonb, %s::date)', (fae, d)),
-                    ('select public.bi_vendas_destaques(%s::jsonb, %s::date)', (fae, d))]
+                    ('select public.bi_vendas_destaques(%s::jsonb, %s::date)', (fae, d)),
+                    # Dashboard com o filtro Atacado + E-commerce: sem estas duas, o 1º acesso após a carga esperava ~25 s
+                    ('select public.bi_vendas_hoje(%s::jsonb, %s::date)', (fae, d)),
+                    ('select public.bi_loja_mes(%s::jsonb)', (fae,))]
     entrada += [('select public.bi_metas_vend()', ()),
                ('select public.bi_vendas_hoje(%s::jsonb, %s::date)', (f, d)),
                ('select public.bi_vendas_hoje_estoque(%s::jsonb, %s::date)', (f, d)),
