@@ -3090,6 +3090,13 @@ body.cx-on{overflow:hidden;}
   .hamburger{ display:flex; }
   .collapse-btn{ display:none; }
   .topbar h1{font-size:16.5px;}
+  /* título, subtítulo e abas (Consultoria, Análise...) cabem na largura do celular; as abas deslizam para o lado */
+  .topbar-left{ flex:1 1 100%; max-width:100%; }
+  .topbar-left > div{ min-width:0; flex:1 1 auto; }
+  .topbar .updated{ flex-wrap:wrap; }
+  .sub-abas{ overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  .sub-abas::-webkit-scrollbar{ display:none; }
+  .sub-abas button{ white-space:nowrap; flex:none; }
   .kpi-grid{grid-template-columns:repeat(2,1fr);}
   .grid-main,.grid-2,.grid-3{grid-template-columns:1fr;}
   .filterbar{ position:relative; }
