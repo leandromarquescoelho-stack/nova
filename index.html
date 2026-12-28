@@ -2890,6 +2890,32 @@ table.data-table.pf-tab{ min-width:0; font-size:12px; }
 .pf-lado{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:14px; align-items:start; margin-bottom:14px; }
 .pf-lado > .panel{ min-width:0; }
 @media (max-width:1100px){ .pf-lado{ grid-template-columns:minmax(0,1fr); } }
+.av-ctl{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.av-per{ min-width:96px; text-align:center; font-family:'Sora',sans-serif; font-size:13px; }
+.kpi-grid.av-kpis{ margin:6px 0 12px; }
+.av-ksub{ font-size:11px; color:var(--text-muted); margin-top:4px; }
+.av-alerta{ font-size:12.5px; padding:8px 10px; border-radius:8px; margin-bottom:12px; line-height:1.55; background:color-mix(in srgb, var(--warn, #d9a21b) 10%, transparent); border:1px solid color-mix(in srgb, var(--warn, #d9a21b) 35%, transparent); }
+.av-dia{ margin-bottom:12px; }
+.av-dia-t{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); padding:4px 0; border-bottom:1px solid var(--border); margin-bottom:4px; }
+.av-dia.hoje .av-dia-t{ color:var(--text); }
+.av-it{ display:grid; grid-template-columns:52px minmax(0,1fr) minmax(160px,.55fr) auto; gap:10px; align-items:center; padding:7px 6px; border-radius:8px; font-size:12.5px; border-left:3px solid transparent; }
+.av-it:hover{ background:var(--surface-2); }
+.av-it.st-atrasada{ border-left-color:var(--critical); } .av-it.st-realizada{ border-left-color:var(--good); } .av-it.st-cancelada{ opacity:.6; }
+.av-h{ font-family:'JetBrains Mono',monospace; color:var(--text-muted); font-size:12px; }
+.av-main small{ display:block; color:var(--text-muted); font-size:11.5px; margin-top:2px; }
+.av-main small.av-res{ color:var(--text-2); }
+.av-tag{ display:inline-block; font-size:10px; font-weight:800; padding:1px 6px; border-radius:6px; margin-left:4px; vertical-align:1px; background:var(--surface-2); border:1px solid var(--border); color:var(--text-2); }
+.av-tag.o-prospeccao{ color:#7c5cff; border-color:color-mix(in srgb, #7c5cff 40%, transparent); }
+.av-tag.s-realizada{ color:var(--good); border-color:color-mix(in srgb, var(--good) 40%, transparent); }
+.av-tag.s-atrasada{ color:var(--critical); border-color:color-mix(in srgb, var(--critical) 40%, transparent); }
+.av-lt{ font-size:11.5px; color:var(--text-muted); }
+.av-it .pf-acoes{ display:flex; gap:4px; justify-content:flex-end; } .av-it .pf-acoes .tbtn{ margin:0; padding:4px 9px; font-size:11.5px; }
+.av-lt.ok, .av-pos{ color:var(--good); } .av-lt.bad, .av-neg{ color:var(--critical); } .av-lt.warn, .av-warn{ color:#c98a00; } .av-lt.wait{ color:var(--text-2); }
+.av-form .av-quem{ display:contents; }
+.av-busca-w{ position:relative; min-width:280px; flex:1; }
+.av-busca-w .cc-sug{ top:100%; left:0; right:0; }
+.av-cnpj-info{ font-size:11.5px; flex:1 1 100%; }
+@media (max-width:900px){ .av-it{ grid-template-columns:44px minmax(0,1fr); } .av-lt, .av-it .pf-acoes{ grid-column:2; } }
 table.data-table.pf-tab thead th{ padding:5px 10px; }
 table.data-table.pf-tab tbody td{ padding:3px 10px; line-height:1.25; height:auto; vertical-align:middle; }
 table.data-table.pf-tab .pf-acoes{ text-align:right; width:1%; }
@@ -3266,7 +3292,7 @@ body.cx-on{overflow:hidden;}
           <h1 id="viewTitle">Dashboard</h1>
           <div class="sub" id="viewSub">Vendas do dia ao vivo · atualiza sozinho a cada carga nova</div>
           <div class="updated"><span class="dot-live" id="liveDot"></span><span id="updatedText">Atualizado agora</span></div>
-          <div class="sub-abas" id="cliAbas" hidden><button type="button" data-cliaba="cons" aria-pressed="true">Consultoria</button><button type="button" data-cliaba="analise" aria-pressed="false">Análise de clientes</button><button type="button" data-cliaba="disp" aria-pressed="false">Clientes Disponíveis</button><button type="button" data-cliaba="cidades" aria-pressed="false">Cidades que mais compram</button><button type="button" data-cliaba="cidmov" aria-pressed="false">Cidades que mais mudaram</button></div>
+          <div class="sub-abas" id="cliAbas" hidden><button type="button" data-cliaba="cons" aria-pressed="true">Consultoria</button><button type="button" data-cliaba="analise" aria-pressed="false">Análise de clientes</button><button type="button" data-cliaba="disp" aria-pressed="false">Clientes Disponíveis</button><button type="button" data-cliaba="cidades" aria-pressed="false">Cidades que mais compram</button><button type="button" data-cliaba="cidmov" aria-pressed="false">Cidades que mais mudaram</button><button type="button" data-cliaba="visitas" aria-pressed="false">Agenda de visitas</button></div>
         </div>
       </div>
       <!-- seletor do vendedor: fixo no topo enquanto a aba Vendedores está aberta -->
@@ -4124,6 +4150,32 @@ body.cx-on{overflow:hidden;}
         <div class="panel" style="margin-bottom:14px; display:none;" data-cliaba-painel="cidmov">
           <div class="panel-head"><div><h2>Cidades que mais mudaram</h2><div class="psub">Maiores ganhos e perdas em R$ vs. período anterior de mesmo tamanho</div></div></div>
           <div id="cidadeMov"></div>
+        </div>
+        <div data-cliaba-painel="visitas" style="display:none;">
+          <div class="panel" style="margin-bottom:14px;">
+            <div class="panel-head">
+              <div><h2>Agenda de visitas dos gestores</h2><div class="psub" id="avSub">Clientes da base e prospecções (por CNPJ) &middot; o período desta guia é próprio, não usa o do painel</div></div>
+              <div class="av-ctl">
+                <button type="button" class="tbtn" data-av="ant" aria-label="Período anterior">&#9664;</button>
+                <b id="avPer" class="av-per"></b>
+                <button type="button" class="tbtn" data-av="prox" aria-label="Próximo período">&#9654;</button>
+                <select class="fsel" id="avUni" aria-label="Tamanho do período"><option value="m">Mês</option><option value="t">Trimestre</option><option value="a">Ano</option></select>
+                <select class="fsel" id="avGest" aria-label="Gestor"><option value="">Todos os gestores</option></select>
+                <select class="fsel" id="avOrg" aria-label="Origem"><option value="">Base e prospecção</option><option value="base">Clientes da base</option><option value="prospeccao">Prospecção</option></select>
+                <select class="fsel" id="avSt" aria-label="Situação"><option value="">Todas as situações</option><option value="agendada">Agendadas</option><option value="atrasada">Atrasadas</option><option value="realizada">Realizadas</option><option value="cancelada">Canceladas</option></select>
+                <button type="button" class="tbtn" data-av="xls">Exportar Excel</button>
+                <button type="button" class="tbtn primary" data-av="novo">+ Nova visita</button>
+              </div>
+            </div>
+            <div id="avForm" hidden></div>
+            <div id="avKpis"></div>
+            <div id="avAlertas"></div>
+            <div id="avLista"><p class="note-muted status-txt">Carregando…</p></div>
+          </div>
+          <div class="panel" style="margin-bottom:14px;">
+            <div class="panel-head"><div><h2>Acompanhamento por gestor</h2><div class="psub">Cumprimento = realizadas ÷ visitas com data vencida (realizadas, atrasadas e canceladas) &middot; efeito = faturamento do cliente nos 60 dias depois da visita vs. 60 dias antes, só nas visitas com a janela de 60 dias completa</div></div></div>
+            <div class="table-scroll" id="avGestores"></div>
+          </div>
         </div>
       </section>
 
@@ -13643,6 +13695,306 @@ document.addEventListener('change', function(e){
   else if(t.hasAttribute && t.hasAttribute('data-rml')){ t.parentNode.classList.toggle('on', t.checked); var all = document.getElementById('rmTodas'); if(all) all.checked = Array.prototype.every.call(document.querySelectorAll('#rmPar [data-rml]'), function(c){ return c.checked; }); }
 });
 
+/* ---------- Clientes › Agenda de visitas dos gestores (bi_visitas / bi_visita_gravar) ---------- */
+// gestores = cadastro da guia Pessoas (o mesmo da escala de férias); clientes da base pela busca de clientes; prospecção pelo CNPJ
+var AV = {d:null, uni:'m', base:null, gestor:'', org:'', st:'', edit:null, cli:null, seq:0, bseq:0, bt:null, lig:false, cnpjInfo:null};
+var AV_ST = {agendada:'Agendada', realizada:'Realizada', cancelada:'Cancelada', atrasada:'Atrasada'};
+function avBr(s){ if(!s) return ''; var p = String(s).slice(0,10).split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+function avDt(s){ return new Date(String(s).slice(0,10)+'T12:00:00'); }
+function avDias(a, b){ return Math.round((avDt(b) - avDt(a))/864e5); }
+function avCnpjFmt(c){ c = String(c||'').replace(/\D/g, ''); return c.length===14 ? c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : c; }
+function avCnpjOk(c){
+  c = String(c||'').replace(/\D/g, ''); if(c.length!==14 || /^(\d)\1+$/.test(c)) return false;
+  function dv(n){ var s = 0, p = n - 7; for(var i = 0; i < n; i++){ s += +c[i] * p--; if(p < 2) p = 9; } var r = s % 11; return r < 2 ? 0 : 11 - r; }
+  return dv(12)===+c[12] && dv(13)===+c[13];
+}
+function avPeriodo(){
+  var b = AV.base || (AV.base = new Date(new Date().getFullYear(), new Date().getMonth(), 1, 12)), ini, fim, t;
+  if(AV.uni==='a'){ ini = new Date(b.getFullYear(), 0, 1, 12); fim = new Date(b.getFullYear(), 11, 31, 12); t = String(b.getFullYear()); }
+  else if(AV.uni==='t'){ var q = Math.floor(b.getMonth()/3); ini = new Date(b.getFullYear(), q*3, 1, 12); fim = new Date(b.getFullYear(), q*3+3, 0, 12); t = (q+1)+'º tri '+b.getFullYear(); }
+  else { ini = new Date(b.getFullYear(), b.getMonth(), 1, 12); fim = new Date(b.getFullYear(), b.getMonth()+1, 0, 12); t = MES_ABREV[b.getMonth()]+' '+b.getFullYear(); }
+  return {ini:isoDia(ini), fim:isoDia(fim), t:t};
+}
+function avObj(r){
+  return {id:r[0], g:r[1], data:String(r[2]).slice(0,10), hora:r[3]||'', st:r[4], org:r[5], cli:r[6], cod:r[7]||'', cnpj:r[8]||'', razao:r[9]||'', cid:r[10]||'',
+    obj:r[11]||'', res:r[12]||'', rem:r[13], por:r[14]||'', meu:!!r[15], fa:r[16]===null ? null : +r[16], fd:r[17]===null ? null : +r[17],
+    prox:r[18] ? String(r[18]).slice(0,10) : null, desde:r[19] ? String(r[19]).slice(0,10) : null, raiz:r[20] ? String(r[20]).slice(0,10) : null, ult:r[21] ? String(r[21]).slice(0,10) : null};
+}
+function avStatus(v){ return v.st==='agendada' && v.data < isoDia(new Date()) ? 'atrasada' : v.st; }
+function avPodeEditar(v){ return !!(AV.d && (AV.d.tudo || v.meu)); }
+function avCarregar(forcar){
+  avLigar();
+  var per = avPeriodo(), seq = ++AV.seq, lista = document.getElementById('avLista');
+  document.getElementById('avPer').textContent = per.t;
+  if(lista && (forcar || !AV.d || AV.d.per!==per.ini+per.fim)) lista.innerHTML = '<p class="note-muted status-txt">Carregando a agenda…</p>';
+  else if(AV.d){ avDesenhar(); return Promise.resolve(); }
+  return window.__NC_rpc('bi_visitas', {p_ini:per.ini, p_fim:per.fim}).then(function(d){
+    if(seq!==AV.seq) return;
+    AV.d = d || {gestores:[], ferias:[], visitas:[]}; AV.d.per = per.ini+per.fim;
+    AV.d.vis = (AV.d.visitas||[]).map(avObj);
+    avDesenhar();
+  }).catch(function(e){
+    if(seq!==AV.seq) return;
+    var m = String(e && (e.message||e));
+    lista.innerHTML = '<p class="note-muted">'+(/bi_visitas|schema cache|does not exist/i.test(m) ? 'Falta rodar o SQL agenda_visitas.sql no banco.' : /sem acesso/.test(m) ? 'Seu usuário não tem acesso à agenda de visitas.' : 'Não foi possível carregar a agenda agora.')+'</p>';
+  });
+}
+function avGestor(id){ return ((AV.d && AV.d.gestores) || []).filter(function(g){ return g[0]===id; })[0] || [id, '?', '', '', true]; }
+function avFerias(gid, dia){ return ((AV.d && AV.d.ferias) || []).filter(function(f){ return f[0]===gid && String(f[1]).slice(0,10) <= dia && String(f[2]).slice(0,10) >= dia; })[0] || null; }
+function avFiltradas(){
+  return (AV.d ? AV.d.vis : []).filter(function(v){
+    if(AV.gestor && String(v.g)!==AV.gestor) return false;
+    if(AV.org && v.org!==AV.org) return false;
+    if(AV.st && avStatus(v)!==AV.st) return false;
+    return true;
+  });
+}
+// leitura de cada visita: o que aconteceu com o cliente depois dela
+function avLeitura(v){
+  var ref = (AV.d && AV.d.ref) || isoDia(new Date());
+  if(v.org==='base'){
+    if(v.data > ref) return {t:'Última compra '+(v.ult ? avBr(v.ult) : '—'), c:''};
+    if(v.prox) return {t:'Comprou em '+avBr(v.prox)+(v.prox===v.data ? ' (no dia)' : ' (+'+avDias(v.data, v.prox)+' dias)'), c:'ok'};
+    var ab = avDias(v.data, ref) < 60;
+    return {t:'Sem compra depois da visita'+(ab ? ' (há '+avDias(v.data, ref)+' dias)' : ' em 60 dias'), c: ab ? 'wait' : 'bad'};
+  }
+  if(v.cod && v.prox) return {t:'Virou cliente: comprou em '+avBr(v.prox)+' (+'+avDias(v.data, v.prox)+' dias)', c:'ok'};
+  if(v.cod && v.ult && v.ult < v.data) return {t:'Já era cliente (cód. '+v.cod+', última compra '+avBr(v.ult)+')', c:'warn'};
+  if(v.cod) return {t:'Cadastrado'+(v.desde ? ' em '+avBr(v.desde) : '')+' (cód. '+v.cod+'), ainda sem compra', c:'wait'};
+  if(v.raiz) return {t:'Não cadastrado, mas outra filial do mesmo CNPJ compra (última '+avBr(v.raiz)+')', c:'warn'};
+  return {t:'Ainda não é cliente', c:''};
+}
+function avDesenhar(){
+  var D = AV.d; if(!D) return;
+  var hoje = isoDia(new Date()), ref = D.ref || hoje, L = avFiltradas();
+  // gestores no seletor
+  var gs = document.getElementById('avGest'), gv = AV.gestor;
+  gs.innerHTML = '<option value="">Todos os gestores</option>'+D.gestores.filter(function(g){ return g[4] || D.vis.some(function(v){ return v.g===g[0]; }); })
+    .map(function(g){ return '<option value="'+g[0]+'"'+(String(g[0])===gv ? ' selected' : '')+'>'+escapeHtml(g[1])+(g[3] ? ' · '+escapeHtml(g[3]) : '')+'</option>'; }).join('');
+  document.querySelector('[data-av="novo"]').hidden = !D.gestores.some(function(g){ return g[4]; });
+  // indicadores
+  var st = {agendada:0, atrasada:0, realizada:0, cancelada:0}; L.forEach(function(v){ st[avStatus(v)]++; });
+  var real = L.filter(function(v){ return v.st==='realizada'; });
+  var cliB = {}, cnpjP = {}, conv = {}, compr = {}, baseFech = {};
+  real.forEach(function(v){
+    if(v.org==='base'){ cliB[v.cli] = 1; if(avDias(v.data, ref) >= 60 || v.prox){ baseFech[v.cli] = 1; if(v.prox) compr[v.cli] = 1; } }
+    else { cnpjP[v.cnpj] = 1; if(v.cod && v.prox && !(v.ult && v.ult < v.data && !v.prox)) conv[v.cnpj] = 1; }
+  });
+  var nB = Object.keys(cliB).length, nP = Object.keys(cnpjP).length, nC = Object.keys(conv).length, nF = Object.keys(baseFech).length, nCp = Object.keys(compr).length;
+  var venc = st.realizada + st.atrasada + st.cancelada, cump = venc ? st.realizada/venc*100 : null;
+  function k(lb, val, sub, cls){ return '<div class="kpi-card'+(cls ? ' '+cls : '')+'"><div class="klabel">'+lb+'</div><div class="kvalue">'+val+'</div><div class="av-ksub">'+sub+'</div></div>'; }
+  document.getElementById('avKpis').innerHTML = '<div class="kpi-grid av-kpis">'+
+    k('Realizadas', st.realizada, cump===null ? 'nenhuma visita vencida' : 'cumprimento '+cump.toFixed(0)+'%')+
+    k('Agendadas', st.agendada, 'a partir de hoje')+
+    k('Atrasadas', st.atrasada, 'data passou sem registro', st.atrasada ? 'warn-card' : '')+
+    k('Clientes da base', nB, nF ? Math.round(nCp/nF*100)+'% compraram depois' : 'visitados (realizadas)')+
+    k('Prospecções', nP, 'CNPJs visitados')+
+    k('Viraram clientes', nC, nP ? Math.round(nC/nP*100)+'% das prospecções' : 'compraram após a visita')+'</div>';
+  // alertas não óbvios
+  var al = [];
+  var fer = L.filter(function(v){ return v.st==='agendada' && v.data >= hoje && avFerias(v.g, v.data); });
+  if(fer.length) al.push('<b>'+fer.length+' visita'+(fer.length>1?'s':'')+' agendada'+(fer.length>1?'s':'')+' durante férias ou folga do gestor</b>: '+fer.slice(0,4).map(function(v){ return escapeHtml(avGestor(v.g)[1])+' em '+avBr(v.data); }).join(', ')+(fer.length>4 ? '…' : ''));
+  var porCli = {}; L.filter(function(v){ return v.st!=='cancelada'; }).forEach(function(v){ var kk = v.org==='base' ? 'c'+v.cli : 'p'+v.cnpj; (porCli[kk] = porCli[kk] || {n:v.razao, g:{}}).g[v.g] = 1; });
+  var dup = Object.keys(porCli).filter(function(kk){ return Object.keys(porCli[kk].g).length > 1; });
+  if(dup.length) al.push('<b>'+dup.length+' cliente'+(dup.length>1?'s':'')+' com visita de mais de um gestor no período</b> (esforço repetido?): '+dup.slice(0,4).map(function(kk){ return escapeHtml(porCli[kk].n); }).join(', ')+(dup.length>4 ? '…' : ''));
+  var jaCli = real.filter(function(v){ return v.org==='prospeccao' && v.cod && v.ult && v.ult < v.data; });
+  if(jaCli.length) al.push('<b>'+jaCli.length+' "prospecç'+(jaCli.length>1?'ões':'ão')+'" já era'+(jaCli.length>1?'m':'')+' cliente</b> quando foi visitada (o CNPJ já comprava): '+jaCli.slice(0,4).map(function(v){ return escapeHtml(v.razao); }).join(', '));
+  var raiz = L.filter(function(v){ return v.org==='prospeccao' && !v.cod && v.raiz; });
+  if(raiz.length) al.push('<b>'+raiz.length+' prospecç'+(raiz.length>1?'ões':'ão')+' de empresa que já compra por outra filial</b> (mesma raiz de CNPJ): vale falar com quem já compra');
+  var cadSem = real.filter(function(v){ return v.org==='prospeccao' && v.cod && !v.prox && !(v.ult && v.ult < v.data); });
+  if(cadSem.length) al.push('<b>'+cadSem.length+' prospecç'+(cadSem.length>1?'ões':'ão')+' cadastrada'+(cadSem.length>1?'s':'')+' e ainda sem primeira compra</b>: '+cadSem.slice(0,4).map(function(v){ return escapeHtml(v.razao); }).join(', '));
+  document.getElementById('avAlertas').innerHTML = al.length ? '<div class="av-alerta">'+al.join('<br>')+'</div>' : '';
+  // agenda por dia
+  var porDia = {}; L.forEach(function(v){ (porDia[v.data] = porDia[v.data] || []).push(v); });
+  var dias = Object.keys(porDia).sort(), DOW = ['dom','seg','ter','qua','qui','sex','sáb'];
+  var h = dias.length ? dias.map(function(d){
+    var dd = avDt(d);
+    return '<div class="av-dia'+(d===hoje ? ' hoje' : '')+'"><div class="av-dia-t">'+DOW[dd.getDay()]+' '+avBr(d)+(d===hoje ? ' · hoje' : '')+'</div>'+porDia[d].map(function(v){
+      var s = avStatus(v), lt = avLeitura(v), g = avGestor(v.g), fe = v.st==='agendada' ? avFerias(v.g, v.data) : null, ed = avPodeEditar(v);
+      return '<div class="av-it st-'+s+'"><span class="av-h">'+(v.hora||'—')+'</span>'+
+        '<span class="av-main"><b>'+escapeHtml(v.razao)+'</b> <span class="av-tag o-'+v.org+'">'+(v.org==='base' ? 'Base' : 'Prospecção')+'</span> <span class="av-tag s-'+s+'">'+AV_ST[s]+'</span>'+
+          (fe ? ' <span class="av-tag s-atrasada" title="O gestor está de '+escapeHtml(PF_TIPO[fe[3]]||fe[3])+' nesta data">Gestor ausente</span>' : '')+
+          '<small>'+escapeHtml(g[1])+' · '+(v.org==='base' ? 'cód. '+escapeHtml(v.cod) : 'CNPJ '+avCnpjFmt(v.cnpj))+(v.cid ? ' · '+escapeHtml(v.cid) : '')+(v.obj ? ' · '+escapeHtml(v.obj) : '')+'</small>'+
+          (v.res ? '<small class="av-res">Resultado: '+escapeHtml(v.res)+'</small>' : '')+'</span>'+
+        '<span class="av-lt '+lt.c+'">'+escapeHtml(lt.t)+'</span>'+
+        '<span class="pf-acoes">'+(ed && v.st==='agendada' ? '<button type="button" class="tbtn" data-av-reg="'+v.id+'">Registrar</button>' : '')+
+          (ed ? '<button type="button" class="tbtn" data-av-ed="'+v.id+'">Editar</button><button type="button" class="tbtn" data-av-x="'+v.id+'">Excluir</button>' : '')+'</span></div>';
+    }).join('')+'</div>';
+  }).join('') : '<p class="note-muted">Nenhuma visita '+(AV.gestor||AV.org||AV.st ? 'com estes filtros ' : '')+'neste período.</p>';
+  document.getElementById('avLista').innerHTML = h;
+  document.getElementById('avSub').textContent = L.length+' visita'+(L.length!==1?'s':'')+' · clientes da base e prospecções (por CNPJ) · compras até '+avBr(ref)+' · o período desta guia é próprio, não usa o do painel';
+  // por gestor
+  var G = {};
+  L.forEach(function(v){
+    var x = G[v.g] = G[v.g] || {ag:0, at:0, re:0, ca:0, cb:{}, cp:{}, cv:{}, fa:0, fd:0, nf:0};
+    var s = avStatus(v); x[{agendada:'ag', atrasada:'at', realizada:'re', cancelada:'ca'}[s]]++;
+    if(v.st==='realizada'){
+      if(v.org==='base'){ x.cb[v.cli] = 1; if(avDias(v.data, ref) >= 60){ x.fa += v.fa||0; x.fd += v.fd||0; x.nf++; } }
+      else { x.cp[v.cnpj] = 1; if(v.cod && v.prox) x.cv[v.cnpj] = 1; }
+    }
+  });
+  var ids = Object.keys(G).sort(function(a, b){ return G[b].re - G[a].re; });
+  document.getElementById('avGestores').innerHTML = ids.length ? '<table class="data-table pf-tab"><thead><tr><th>Gestor</th><th>Loja</th><th class="num">Agendadas</th><th class="num">Realizadas</th><th class="num">Atrasadas</th><th class="num">Canceladas</th><th class="num">Cumprimento</th><th class="num">Clientes base</th><th class="num">Prospecções</th><th class="num">Viraram clientes</th><th class="num">Fat. 60d antes</th><th class="num">Fat. 60d depois</th><th class="num">Efeito</th></tr></thead><tbody>'+
+    ids.map(function(id){ var x = G[id], g = avGestor(+id), vc = x.re + x.at + x.ca, nb = Object.keys(x.cb).length, np = Object.keys(x.cp).length, nc = Object.keys(x.cv).length;
+      var ef = x.nf && x.fa > 0 ? (x.fd/x.fa - 1)*100 : null;
+      return '<tr><td>'+escapeHtml(g[1])+'</td><td>'+escapeHtml(g[3]||'')+'</td><td class="num mono">'+x.ag+'</td><td class="num mono">'+x.re+'</td><td class="num mono'+(x.at ? ' av-neg' : '')+'">'+x.at+'</td><td class="num mono">'+x.ca+'</td>'+
+        '<td class="num mono">'+(vc ? Math.round(x.re/vc*100)+'%' : '—')+'</td><td class="num mono">'+nb+'</td><td class="num mono">'+np+'</td><td class="num mono">'+nc+(np ? ' ('+Math.round(nc/np*100)+'%)' : '')+'</td>'+
+        '<td class="num mono">'+(x.nf ? fmtMoney(x.fa) : '—')+'</td><td class="num mono">'+(x.nf ? fmtMoney(x.fd) : '—')+'</td>'+
+        '<td class="num mono '+(ef===null ? '' : ef >= 0 ? 'av-pos' : 'av-neg')+'">'+(ef===null ? (x.nf ? 'sem compra antes' : '—') : (ef >= 0 ? '+' : '')+ef.toFixed(0)+'%')+'</td></tr>'; }).join('')+'</tbody></table>'
+    : '<p class="note-muted">Sem visitas no período.</p>';
+}
+function avForm(id, registrar){
+  var D = AV.d; if(!D) return;
+  var v = id ? D.vis.filter(function(x){ return x.id===id; })[0] : null, box = document.getElementById('avForm');
+  var gs = D.gestores.filter(function(g){ return g[4] || (v && g[0]===v.g); });
+  if(!gs.length){ toast('Cadastre os gestores na guia Pessoas primeiro.'); return; }
+  AV.edit = id || null; AV.cli = v && v.org==='base' ? {id:v.cli, cod:v.cod, razao:v.razao} : null; AV.cnpjInfo = null;
+  var org = v ? v.org : 'base', st = v ? (registrar ? 'realizada' : v.st) : 'agendada';
+  var gPad = v ? v.g : (AV.gestor ? +AV.gestor : null);
+  box.hidden = false;
+  box.innerHTML = '<div class="pf-form av-form">'+
+    '<label>Gestor<select id="avFG">'+gs.map(function(g){ return '<option value="'+g[0]+'"'+(gPad===g[0] ? ' selected' : '')+'>'+escapeHtml(g[1])+'</option>'; }).join('')+'</select></label>'+
+    '<label>Data<input type="date" id="avFD" value="'+(v ? v.data : isoDia(new Date()))+'"></label>'+
+    '<label>Hora<input type="time" id="avFH" value="'+(v ? v.hora : '')+'"></label>'+
+    '<label>Situação<select id="avFS">'+['agendada','realizada','cancelada'].map(function(s){ return '<option value="'+s+'"'+(st===s ? ' selected' : '')+'>'+AV_ST[s]+'</option>'; }).join('')+'</select></label>'+
+    '<label>Origem<select id="avFO"><option value="base"'+(org==='base' ? ' selected' : '')+'>Cliente da base</option><option value="prospeccao"'+(org==='prospeccao' ? ' selected' : '')+'>Prospecção (CNPJ)</option></select></label>'+
+    '<div class="av-quem" id="avFQ"></div>'+
+    '<label style="flex:1; min-width:200px">Objetivo<input type="text" id="avFJ" maxlength="500" value="'+escapeHtml(v && v.obj || '')+'" placeholder="Ex.: apresentar linha de baterias"></label>'+
+    '<label style="flex:1 1 100%">Resultado da visita<input type="text" id="avFR" maxlength="1000" value="'+escapeHtml(v && v.res || '')+'" placeholder="O que foi tratado, próximos passos"></label>'+
+    '<span class="note-muted" id="avFAviso"></span>'+
+    '<button type="button" class="tbtn primary" data-av="salvar">Salvar</button><button type="button" class="tbtn" data-av="cancelar">Cancelar</button></div>';
+  avFormQuem(org, v);
+  avFormAviso();
+  box.scrollIntoView({behavior:'smooth', block:'nearest'});
+  if(registrar){ var r = document.getElementById('avFR'); if(r) r.focus(); }
+}
+function avFormQuem(org, v){
+  var q = document.getElementById('avFQ'); if(!q) return;
+  if(org==='base'){
+    q.innerHTML = '<label class="av-busca-w">Cliente<input type="text" id="avFC" autocomplete="off" placeholder="Razão social ou código" value="'+escapeHtml(AV.cli ? AV.cli.razao+' · cód. '+AV.cli.cod : '')+'"><div class="cc-sug" id="avFCS" hidden></div></label>';
+  } else {
+    q.innerHTML = '<label>CNPJ<input type="text" id="avFN" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" value="'+(v && v.org==='prospeccao' ? avCnpjFmt(v.cnpj) : '')+'"></label>'+
+      '<label style="min-width:200px">Razão social<input type="text" id="avFZ" maxlength="150" value="'+escapeHtml(v && v.org==='prospeccao' ? v.razao : '')+'"></label>'+
+      '<label>Cidade<input type="text" id="avFCi" maxlength="80" value="'+escapeHtml(v && v.cid || '')+'"></label>'+
+      '<span class="av-cnpj-info" id="avFNI"></span>';
+    if(v && v.org==='prospeccao') avCnpjChecar();
+  }
+}
+function avFormAviso(){
+  var el = document.getElementById('avFAviso'); if(!el) return;
+  var g = +document.getElementById('avFG').value, d = document.getElementById('avFD').value, fe = d ? avFerias(g, d) : null;
+  el.innerHTML = fe ? '<span class="av-neg">Atenção: o gestor está de '+escapeHtml((PF_TIPO[fe[3]]||fe[3]).toLowerCase())+' de '+avBr(fe[1])+' a '+avBr(fe[2])+'.</span>' : '';
+}
+function avBuscaCli(){
+  var inp = document.getElementById('avFC'), sug = document.getElementById('avFCS'); if(!inp) return;
+  var q = inp.value.trim(), seq = ++AV.bseq;
+  AV.cli = null;
+  if(q.length < 3){ sug.hidden = true; return; }
+  var per = painelPeriodo();
+  sug.hidden = false; sug.innerHTML = '<p class="note-muted" style="padding:8px 12px; margin:0;">Buscando…</p>';
+  rpcMemo('bi_clientes', {f:{}, per:{ini:per.ini, fim:per.fim}, o:{busca:q, ordem:'f12', limite:12}}).then(function(d){
+    if(seq!==AV.bseq) return;
+    var ls = ((d && d.linhas) || []).map(cliLinhaObj);
+    sug.innerHTML = ls.length ? ls.map(function(c){
+      return '<button type="button" data-av-cli="'+c.id+'" data-cod="'+escapeHtml(c.cod)+'" data-nm="'+escapeHtml(c.razao)+'" data-cid="'+escapeHtml(c.cidade)+'">'+escapeHtml(c.razao)+
+        '<small>cód. '+escapeHtml(c.cod)+' · '+escapeHtml(c.cidade)+' · '+escapeHtml(c.tipo)+' · última compra '+cliData(c.ult)+'</small></button>';
+    }).join('') : '<p class="note-muted" style="padding:8px 12px; margin:0;">Nenhum cliente encontrado. Se ainda não é cliente, use Prospecção (CNPJ).</p>';
+  }).catch(function(){ if(seq===AV.bseq) sug.innerHTML = '<p class="note-muted" style="padding:8px 12px; margin:0;">Não foi possível buscar. Tente de novo.</p>'; });
+}
+// prospecção: o CNPJ já está no cadastro? (ou outra filial, mesma raiz)
+function avCnpjChecar(){
+  var inp = document.getElementById('avFN'), info = document.getElementById('avFNI'); if(!inp || !info) return;
+  var c = inp.value.replace(/\D/g, ''); AV.cnpjInfo = null;
+  if(c.length < 14){ info.innerHTML = ''; return; }
+  inp.value = avCnpjFmt(c);
+  if(!avCnpjOk(c)){ info.innerHTML = '<span class="av-neg">CNPJ inválido (dígito verificador não confere).</span>'; return; }
+  info.innerHTML = '<span class="note-muted">Conferindo no cadastro…</span>';
+  window.__NC_rpc('bi_cadastro_cnpj', {p_cnpjs:[c]}).then(function(d){
+    if(inp.value.replace(/\D/g, '')!==c) return;
+    var x = ((d && d.cnpj) || [])[0], rz = ((d && d.raiz) || [])[0];
+    AV.cnpjInfo = x || null;
+    if(x){
+      info.innerHTML = '<span class="av-warn">Já está no cadastro: cód. '+escapeHtml(x[1]||'')+' · '+escapeHtml(x[2]||'')+(x[4] ? ' · última compra '+avBr(x[4]) : ' · sem compra')+'. Se já compra, agende como Cliente da base.</span>';
+      var z = document.getElementById('avFZ'); if(z && !z.value) z.value = x[2]||'';
+    } else if(rz){
+      info.innerHTML = '<span class="av-warn">Não cadastrado, mas a empresa já tem '+rz[1]+' filia'+(rz[1]>1?'is':'l')+' no cadastro ('+escapeHtml(rz[2]||'')+(rz[3] ? ', última compra '+avBr(rz[3]) : '')+').</span>';
+    } else info.innerHTML = '<span class="av-pos">CNPJ novo: não está no cadastro.</span>';
+  }).catch(function(){ info.innerHTML = ''; });
+}
+function avSalvar(b){
+  var org = document.getElementById('avFO').value, d = document.getElementById('avFD').value, st = document.getElementById('avFS').value;
+  if(!d){ toast('Informe a data.'); return; }
+  if(st==='realizada' && d > isoDia(new Date())){ toast('Visita com data futura não pode estar realizada.'); return; }
+  var p = {acao:'salvar', gestor:+document.getElementById('avFG').value, data:d, hora:document.getElementById('avFH').value, status:st, origem:org,
+    objetivo:document.getElementById('avFJ').value, resultado:document.getElementById('avFR').value};
+  if(org==='base'){
+    if(!AV.cli){ toast('Escolha o cliente na lista da busca.'); return; }
+    p.cliente = +AV.cli.id; p.razao = AV.cli.razao; p.cidade = AV.cli.cid || '';
+  } else {
+    var c = document.getElementById('avFN').value.replace(/\D/g, '');
+    if(!avCnpjOk(c)){ toast('Informe um CNPJ válido.'); return; }
+    var rz = document.getElementById('avFZ').value.trim(); if(!rz){ toast('Informe a razão social.'); return; }
+    p.cnpj = c; p.razao = rz; p.cidade = document.getElementById('avFCi').value;
+  }
+  if(AV.edit) p.id = AV.edit;
+  b.disabled = true;
+  window.__NC_rpc('bi_visita_gravar', {p:p}).then(function(){
+    toast(AV.edit ? 'Visita atualizada.' : 'Visita agendada.');
+    document.getElementById('avForm').hidden = true; AV.edit = null;
+    return avCarregar(true);
+  }).catch(function(e){ b.disabled = false; toast('Não foi possível salvar: '+String(e && (e.message||e)).slice(0, 140)); });
+}
+function avExportar(){
+  var L = avFiltradas(); if(!L.length){ toast('Nada para exportar.'); return; }
+  var dados = L.map(function(v){ var g = avGestor(v.g); return [avBr(v.data), v.hora, g[1], g[3]||'', AV_ST[avStatus(v)], v.org==='base' ? 'Base' : 'Prospecção', v.cod, avCnpjFmt(v.cnpj), v.razao, v.cid, v.obj, v.res,
+    v.fa===null ? '' : v.fa, v.fd===null ? '' : v.fd, v.prox ? avBr(v.prox) : '', avLeitura(v).t, v.por]; });
+  carregarXlsx().catch(function(){ return null; }).then(function(X){
+    baixarPlanilha(X, 'agenda_visitas_'+avPeriodo().ini, 'Visitas', ['Data', 'Hora', 'Gestor', 'Loja', 'Situação', 'Origem', 'Código', 'CNPJ', 'Razão social', 'Cidade', 'Objetivo', 'Resultado',
+      'Fat. 60d antes', 'Fat. 60d depois', '1ª compra após', 'Leitura', 'Registrado por'], dados, [11, 7, 24, 12, 11, 11, 10, 19, 36, 18, 36, 40, 14, 14, 13, 44, 22]);
+  });
+}
+function avLigar(){
+  if(AV.lig) return; AV.lig = true;
+  var root = document.querySelector('[data-cliaba-painel="visitas"]');
+  document.getElementById('avUni').addEventListener('change', function(){ AV.uni = this.value; avCarregar(); });
+  document.getElementById('avGest').addEventListener('change', function(){ AV.gestor = this.value; avDesenhar(); });
+  document.getElementById('avOrg').addEventListener('change', function(){ AV.org = this.value; avDesenhar(); });
+  document.getElementById('avSt').addEventListener('change', function(){ AV.st = this.value; avDesenhar(); });
+  root.addEventListener('change', function(ev){
+    var t = ev.target;
+    if(t.id==='avFO'){ avFormQuem(t.value, null); }
+    if(t.id==='avFG' || t.id==='avFD') avFormAviso();
+  });
+  root.addEventListener('input', function(ev){
+    var t = ev.target;
+    if(t.id==='avFC'){ clearTimeout(AV.bt); AV.bt = setTimeout(avBuscaCli, 350); }
+    if(t.id==='avFN' && t.value.replace(/\D/g, '').length===14) avCnpjChecar();
+  });
+  root.addEventListener('keydown', function(ev){ if(ev.target.closest('.av-form')) ev.stopPropagation(); });
+  root.addEventListener('focusout', function(ev){ if(ev.target.id==='avFN') avCnpjChecar(); });
+  root.addEventListener('click', function(ev){
+    var t = ev.target, b = t.closest('[data-av]'), k = b && b.getAttribute('data-av');
+    if(k==='ant' || k==='prox'){ var s = k==='prox' ? 1 : -1, x = AV.base || new Date(); AV.base = new Date(x.getFullYear() + (AV.uni==='a' ? s : 0), x.getMonth() + (AV.uni==='m' ? s : AV.uni==='t' ? 3*s : 0), 1, 12); avCarregar(); return; }
+    if(k==='novo'){ avForm(null); return; }
+    if(k==='xls'){ avExportar(); return; }
+    if(k==='cancelar'){ document.getElementById('avForm').hidden = true; AV.edit = null; return; }
+    if(k==='salvar'){ avSalvar(b); return; }
+    var c = t.closest('[data-av-cli]');
+    if(c){ AV.cli = {id:c.getAttribute('data-av-cli'), cod:c.getAttribute('data-cod'), razao:c.getAttribute('data-nm'), cid:c.getAttribute('data-cid')};
+      document.getElementById('avFC').value = AV.cli.razao+' · cód. '+AV.cli.cod; document.getElementById('avFCS').hidden = true; return; }
+    if(!t.closest('.av-busca-w')){ var sg = document.getElementById('avFCS'); if(sg) sg.hidden = true; }
+    var e1 = t.closest('[data-av-ed]'); if(e1){ avForm(+e1.getAttribute('data-av-ed'), false); return; }
+    var e2 = t.closest('[data-av-reg]'); if(e2){ avForm(+e2.getAttribute('data-av-reg'), true); return; }
+    var e3 = t.closest('[data-av-x]');
+    if(e3){
+      var id = +e3.getAttribute('data-av-x'), v = AV.d.vis.filter(function(x){ return x.id===id; })[0];
+      if(e3.getAttribute('data-conf')!=='1'){ e3.setAttribute('data-conf', '1'); e3.textContent = 'Confirmar exclusão'; setTimeout(function(){ if(e3.isConnected){ e3.removeAttribute('data-conf'); e3.textContent = 'Excluir'; } }, 4000); return; }
+      e3.disabled = true;
+      window.__NC_rpc('bi_visita_gravar', {p:{acao:'excluir', id:id}}).then(function(){ toast('Visita excluída'+(v ? ': '+v.razao : '')+'.'); return avCarregar(true); })
+        .catch(function(e){ e3.disabled = false; toast('Não foi possível excluir: '+String(e && (e.message||e)).slice(0, 120)); });
+    }
+  });
+}
 /* ---------- Pessoas: escala de férias dos gestores (bi_pessoas_ferias / bi_pessoas_ferias_gravar) ---------- */
 var PF = {d:null, ano:new Date().getFullYear(), edit:null, gedit:null, carregando:false};
 var PF_TIPO = {ferias:'Férias', folga:'Folga', licenca:'Licença'};
@@ -15278,8 +15630,10 @@ function cliLigar(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-cliaba-painel]'), function(p){ p.style.display = p.getAttribute('data-cliaba-painel')===aba ? '' : 'none'; });
     document.getElementById('cliTitulo').textContent = aba==='disp' ? 'Filtros dos clientes' : 'Análise de clientes';
     var cid = aba==='cidades' || aba==='cidmov';
-    document.getElementById('cliPainelFiltros').style.display = cid || aba==='cons' ? 'none' : '';
+    document.getElementById('cliPainelFiltros').style.display = cid || aba==='cons' || aba==='visitas' ? 'none' : '';
+    document.getElementById('cliCanPanel').style.display = aba==='visitas' ? 'none' : '';
     CLI_ABA = aba;
+    if(aba==='visitas'){ avCarregar(); return; }
     if(aba!=='cons') cliCanalKpi();   // cards por canal: troca os filtros da tela anterior pelos desta
     if(cid) renderCidades();
     if(aba==='cons') renderCliCons();
@@ -15423,6 +15777,7 @@ function cliCanalKpi(){
 }
 function renderClientes(){
   var tab = document.getElementById('cliTabela'); if(!tab) return;
+  if(CLI_ABA==='visitas'){ CLI_PEND = true; return; }   // Agenda de visitas: tem carga própria (avCarregar)
   if(CLI_ABA!=='cons') cliCanalKpi();   // na Consultoria quem chama é renderCliCons, já com os filtros da tela
   if(CLI_ABA==='cons'){ cliLigar(); CLI_PEND = true; renderCliCons(); return; }
   if(CLI_ABA==='cidades' || CLI_ABA==='cidmov') CLI_PEND = true;
@@ -20546,6 +20901,7 @@ function bindEvents(){
     if(view==='vendas'){ renderVendasAbas(); }
     if(view==='dashboard' && painelChave!==null){ vxHoje(); }
     if(view==='clientes' && (CLI_ABA==='cidades' || CLI_ABA==='cidmov')){ renderCidades(); }
+    if(view==='clientes' && CLI_ABA==='visitas'){ avCarregar(); }
     if(view==='vendedores'){
       // nomes dos produtos nos radares: cadastro leve; quando chega, redesenha
       if(!CAT_PR) carregarCatalogo().then(function(){ if(state.currentView==='vendedores') renderVendConsult(); }).catch(function(){});
@@ -21320,7 +21676,7 @@ var SUBABAS = {
   vendas: [{k:'lojas', t:'Lojas'}, {k:'marcas', t:'Marcas'}, {k:'grupos', t:'Grupos'}, {k:'produtos', t:'Produtos'}, {k:'insights', t:'Insights'},
            {k:'regioes', t:'Regiões'}, {k:'lojames', t:'Loja × Mês'}, {k:'mes', t:'Vendas Mês'}, {k:'hoje', t:'Vendas Hoje'}, {k:'onepage', t:'OnePage'}],
   vendedores: [{k:'consult', t:'Consultoria'}, {k:'planos', t:'Planos em andamento'}, {k:'maratona', t:'Maratona de Pontos'}],
-  clientes: [{k:'cons', t:'Consultoria'}, {k:'analise', t:'Análise de clientes'}, {k:'disp', t:'Clientes Disponíveis'}, {k:'cidades', t:'Cidades que mais compram'}, {k:'cidmov', t:'Cidades que mais mudaram'}],
+  clientes: [{k:'cons', t:'Consultoria'}, {k:'analise', t:'Análise de clientes'}, {k:'disp', t:'Clientes Disponíveis'}, {k:'cidades', t:'Cidades que mais compram'}, {k:'cidmov', t:'Cidades que mais mudaram'}, {k:'visitas', t:'Agenda de visitas'}],
   concorrencia: [{k:'conc', t:'Concorrência'}, {k:'cad', t:'Sugestão Cadastro'}],
   gm: [{k:'campanhas', t:'Campanhas GM'}, {k:'nova', t:'Campanhas Nova'}, {k:'simular', t:'Simular Metas'}],
   precos: [{k:'simulador', t:'Simulador (custo e margem)'}, {k:'reforma', t:'Preços 2.0 (reforma tributária)'}, {k:'orcamento', t:'Orçamento (preço e saldo)'}],
