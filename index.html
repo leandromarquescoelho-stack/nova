@@ -10816,6 +10816,12 @@ function renderCliCons(){
     renderCliTop(); return;
   }
   var fv = JSON.parse(JSON.stringify(PAINEL_F || painelFiltros(null))); delete fv.cliente;
+  // os filtros rápidos do quadro "Maiores clientes" (tipo, pessoa, canal, equipe) continuam valendo com o cliente aberto
+  var rapTxt = [];
+  CC_RAP.forEach(function(g){ var a = CT.rap[g.k] || []; if(!a.length) return; fv[g.k] = a.slice().sort(function(x,y){ return x-y; });
+    rapTxt.push(g.t+': '+a.map(function(id){ return ccRapNome(g.k, dimNome(g.k, id)); }).join(', ')); });
+  CCL.rapTxt = rapTxt;
+  if(rapTxt.length) document.getElementById('ccPer').innerHTML += ' &middot; filtros rápidos: <b>'+escapeHtml(rapTxt.join(' · '))+'</b>';
   var per = {ini:pp.ini, fim:pp.fim};
   var base = JSON.stringify([CCL.cli.id, CCL.fil, fv, per]);
   if(CCL.base!==base){ CCL.base = base; CCL.sel = ccVazio(); CCL.pk = null; }
@@ -10869,6 +10875,7 @@ function ccDesenhar(){
   var ft = c2(cl[0]), lt = c2(cl[1]), nn = +cl[3]||0, nd = +cl[4]||0, np = +cl[5]||0;
   var gft = c2(gr[1]), gmed = c2(gr[2]), gmg = gr[3]!=null ? +gr[3]*100 : null, gnn = +gr[4]||0, gnd = +gr[5]||0, gnp = +gr[6]||0, gtk = c2(gr[7]);
   var mg = ft>0 ? lt/ft*100 : null, tk = nn>0 ? ft/nn : 0;
+  var mIns = {ft:ft, mg:mg, nn:nn, nd:nd, np:np, tk:tk, gft:gft, gmed:gmed, gmg:gmg, gnn:gnn, gnd:gnd, gnp:gnp, gtk:gtk, ng:ng, pos:+gr[8]||1, nv:+cl[7]||0};
   function lin(t, v, gv, fmt, pp){
     var dif = pp ? (v!=null && gv!=null ? v-gv : null) : (gv>0 ? (v/gv-1)*100 : null);
     var cls = dif==null || Math.abs(dif) < (pp ? 1 : 5) ? '' : (dif>0 ? 'pos' : 'neg');
@@ -10881,6 +10888,7 @@ function ccDesenhar(){
       '<p class="note-muted" style="margin:6px 0 0; font-size:11.5px;">Grupo = '+fmtUn(ng)+' outros clientes '+(d.tipo!=null ? 'do tipo <b>'+escapeHtml(tipoNm)+'</b>' : '')+' que compraram no período, com os mesmos filtros e seleções do funil' +
       (ng ? ' · posição dele: <b>'+fmtUn(+gr[8]||1)+'º de '+fmtUn(ng+1)+'</b> em faturamento · mediana do grupo '+fmtMoney(gmed) : '')+'.</p>'
     : '<p class="note-muted">Sem compras deste cliente no período e nos filtros escolhidos.</p>';
+  var cmpN = ccCompara(d, false); if(cmpN){ tab = cmpN.html; Object.assign(mIns, cmpN.m); }
   document.getElementById('ccInfo').innerHTML = cab + fixos + tab;
   desenharFunil(document.getElementById('ccFunil'), CCL);
   // oportunidades
@@ -10889,7 +10897,34 @@ function ccDesenhar(){
       gi.map(function(r){ var nm = r[1] || '—', pn = r[2] ? String(r[2]) : ''; if(pn && nm.indexOf(pn)===0) nm = nm.slice(pn.length).replace(/^\s*[-–]\s*/, '') || nm;
         return '<tr><td class="prodcell" title="'+escapeHtml(nm)+'">'+escapeHtml(nm)+'</td><td class="mono">'+escapeHtml(pn)+'</td><td class="mono">'+fmtUn(+r[3])+(nc ? ' ('+fmtPct1(+r[3]/nc*100)+')' : '')+'</td><td class="mono">'+fmtMoney(c2(r[4]))+'</td></tr>'; }).join('') + '</tbody></table>'
     : '<p class="note-muted">'+(ft>0 ? 'Ele já compra os produtos mais comuns do grupo neste recorte.' : 'Sem dados para comparar.')+'</p>';
-  document.getElementById('ccIns').innerHTML = ccInsights(d, {ft:ft, mg:mg, nn:nn, nd:nd, np:np, tk:tk, gft:gft, gmed:gmed, gmg:gmg, gnn:gnn, gnd:gnd, gnp:gnp, gtk:gtk, ng:ng, pos:+gr[8]||1, nv:+cl[7]||0}, c, gi, nc);
+  document.getElementById('ccIns').innerHTML = ccInsights(d, mIns, c, gi, nc);
+}
+// comparação com os clientes do mesmo tipo (kpi.cmp do banco): mediana do tipo, mediana dos 30 de porte mais parecido e a posição
+// do cliente em cada indicador. A média simples era puxada pelos poucos clientes muito grandes. Sem cmp (banco antigo): null.
+// cliV: versão para entregar ao cliente (sem margem e sem a faixa de faturamento dos pares)
+function ccCompara(d, cliV){
+  var k = d.kpi || {}, cl = k.cli || [], cp = k.cmp; if(!cp || !cp.med) return null;
+  var ft = c2(cl[0]), nn = +cl[3]||0, nd = +cl[4]||0, np = +cl[5]||0, mg = ft>0 ? c2(cl[1])/ft*100 : null, tk = nn>0 ? ft/nn : 0;
+  var md = cp.med || [], pr = cp.par || [], ps = cp.pos || [], n = +cp.n||0, npar = +cp.npar||0;
+  var conv = [c2, function(x){ return x==null ? null : +x*100; }, n0, n0, n0, c2];
+  var M = md.map(function(x, i){ return x==null ? null : conv[i](x); }), P = pr.map(function(x, i){ return x==null ? null : conv[i](x); });
+  if(!ft || !n) return {html:'<p class="note-muted">'+(ft>0 ? 'Nenhum outro cliente do mesmo tipo comprou no período com estes filtros.' : 'Sem compras deste cliente no período e nos filtros escolhidos.')+'</p>', m:{}};
+  var un = function(v){ return v==null ? '—' : (Math.abs(v)<10 && v%1 ? v.toFixed(1).replace('.',',') : fmtUn(v)); };
+  var tipoNm = d.tipo!=null ? dimNome('tipo_cliente', d.tipo) : '';
+  function lin(t, i, v, fmt, ppt){
+    var gv = P[i], dif = ppt ? (v!=null && gv!=null ? v-gv : null) : (gv>0 ? (v/gv-1)*100 : null);
+    var cls = dif==null || Math.abs(dif) < (ppt ? 1 : 5) ? '' : (dif>0 ? 'pos' : 'neg');
+    var po = ps[i]==null ? '—' : 'acima de '+Math.round(+ps[i]*100)+'%';
+    return '<tr><td>'+t+'</td><td class="mono"><b>'+fmt(v)+'</b></td><td class="mono">'+fmt(M[i])+'</td><td class="mono">'+fmt(gv)+'</td><td class="mono '+cls+'">'+(dif==null ? '—' : (dif>0?'+':'')+(ppt ? dif.toFixed(1).replace('.',',')+' p.p.' : dif.toFixed(0)+'%'))+'</td><td class="mono">'+po+'</td></tr>';
+  }
+  var html = '<div class="table-scroll"><table class="data-table cc-tab"><thead><tr><th>No período</th><th>'+(cliV ? 'Sua empresa' : 'Cliente')+'</th><th title="O cliente do meio do tipo: metade compra mais, metade menos">Mediana do tipo</th><th title="Mediana dos clientes do tipo com faturamento mais próximo">Porte parecido</th><th>Diferença p/ porte parecido</th><th title="Parcela dos clientes do tipo que ficam abaixo">Posição no tipo</th></tr></thead><tbody>' +
+    lin('Compras (R$)', 0, ft, fmtMoney) + (cliV ? '' : lin('Margem', 1, mg, ccPct, true)) + lin('Notas fiscais', 2, nn, un) + lin('Ticket médio por nota', 5, tk, fmtMoney) +
+    lin('Dias com compra', 3, nd, un) + lin('Produtos diferentes', 4, np, un) + '</tbody></table></div>' +
+    '<p class="note-muted cc-cmp-nota" style="margin:6px 0 0; font-size:11.5px;">Comparação com '+fmtUn(n)+' outros clientes'+(tipoNm ? ' do tipo <b>'+escapeHtml(tipoNm)+'</b>' : '')+' que compraram no período, com os mesmos filtros'+(CCL.fil ? ', filiais somadas pela raiz do CNPJ dos dois lados' : '')+'. ' +
+    '<b>Mediana</b> = o cliente do meio (não é puxada pelos poucos clientes muito grandes). <b>Porte parecido</b> = os '+fmtUn(npar)+' clientes do tipo com compras mais próximas das dele'+(cliV || cp.pmin==null ? '' : ' ('+fmtMoney(c2(cp.pmin))+' a '+fmtMoney(c2(cp.pmax))+')')+'. ' +
+    '<b>Posição</b> = parcela do tipo que fica abaixo dele em cada indicador.</p>';
+  // análises: ritmo e mix comparados com os de porte parecido; porte e margem com o tipo todo
+  return {html:html, m:{gmed:M[0], gmg:P[1]!=null ? P[1] : M[1], gnn:P[2], gnd:P[3], gnp:P[4], gtk:P[5], ng:n}};
 }
 function ccInsights(d, m, c, gi, nc){
   var L = [];
@@ -10898,13 +10933,13 @@ function ccInsights(d, m, c, gi, nc){
     if(top <= 10) L.push('Está entre os <b>'+Math.max(1, Math.ceil(top))+'% maiores</b> clientes do grupo em faturamento ('+m.pos+'º de '+fmtUn(m.ng+1)+'). Perder este cliente pesa: vale acompanhamento próximo.');
     else if(m.gmed > 0 && m.ft < m.gmed*0.5) L.push('Compra menos da metade da mediana do grupo ('+fmtMoney(m.ft)+' contra '+fmtMoney(m.gmed)+'). Há espaço para crescer se o porte dele for parecido com o dos pares.'); }
   if(m.gtk>0 && m.gnd>0){
-    if(m.tk > m.gtk*1.3 && m.nd < m.gnd*0.7) L.push('Compra <b>pouco e muito de uma vez</b>: ticket '+fmtMoney(m.tk)+' (grupo '+fmtMoney(m.gtk)+') em '+fmtUn(m.nd)+' dias (grupo '+m.gnd.toFixed(1).replace('.',',')+'). Provavelmente estoca ou compra também de outro fornecedor nos intervalos. Visitas mais frequentes podem capturar as reposições.');
+    if(m.tk > m.gtk*1.3 && m.nd < m.gnd*0.7) L.push('Compra <b>pouco e muito de uma vez</b>: ticket '+fmtMoney(m.tk)+' (clientes de porte parecido: '+fmtMoney(m.gtk)+') em '+fmtUn(m.nd)+' dias (eles: '+m.gnd.toFixed(1).replace('.',',')+'). Provavelmente estoca ou compra também de outro fornecedor nos intervalos. Visitas mais frequentes podem capturar as reposições.');
     else if(m.tk < m.gtk*0.7 && m.nd > m.gnd*1.3) L.push('Compra <b>picado</b>: muitos dias com compra ('+fmtUn(m.nd)+') e ticket baixo ('+fmtMoney(m.tk)+' contra '+fmtMoney(m.gtk)+'). Um pedido programado reduz frete e custo de atendimento.');
   }
   if(m.mg!=null && m.gmg!=null){ var dm = m.mg-m.gmg;
     if(dm <= -3) L.push('Margem <b>'+Math.abs(dm).toFixed(1).replace('.',',')+' p.p. abaixo</b> dos clientes do mesmo tipo ('+fmtPct1(m.mg)+' contra '+fmtPct1(m.gmg)+'). Vale revisar descontos e condição comercial.');
     else if(dm >= 3) L.push('Margem <b>'+dm.toFixed(1).replace('.',',')+' p.p. acima</b> do grupo. É um cliente rentável; cuidado com concorrência por preço.'); }
-  if(m.gnp>0 && m.np < m.gnp*0.6) L.push('Mix estreito: <b>'+fmtUn(m.np)+' produtos diferentes</b> contra '+m.gnp.toFixed(0)+' em média no grupo. As oportunidades abaixo mostram o que os pares compram e ele não.');
+  if(m.gnp>0 && m.np < m.gnp*0.6) L.push('Mix estreito: <b>'+fmtUn(m.np)+' produtos diferentes</b> contra '+m.gnp.toFixed(0)+' nos clientes de porte parecido. As oportunidades abaixo mostram o que os pares compram e ele não.');
   var v = (d.vendedor||{}), vi = v.itens||[];
   if(vi.length===1 && m.ft>0) L.push('Atendido por <b>um só vendedor</b> ('+escapeHtml(vi[0][1]||'—')+'). Se esse vendedor sair ou se afastar, o relacionamento fica exposto.');
   else if(vi.length>1 && c2(v.tot)>0 && c2(vi[0][3])/c2(v.tot) < 0.6) L.push('Compras divididas entre <b>'+vi.length+' vendedores</b> (o principal tem '+fmtPct1(c2(vi[0][3])/c2(v.tot)*100)+'). Sem um dono claro, ninguém cuida do cliente como um todo.');
@@ -12654,6 +12689,8 @@ function visitaPdfMontar(w, m6){
   var ft = c2(cl[0]), lt = c2(cl[1]), nn = +cl[3]||0, nd = +cl[4]||0, np = +cl[5]||0;
   var ng = +gr[0]||0, gft = c2(gr[1]), gmed = c2(gr[2]), gmg = gr[3]!=null ? +gr[3]*100 : null, gnn = +gr[4]||0, gnd = +gr[5]||0, gnp = +gr[6]||0, gtk = c2(gr[7]);
   var mg = ft>0 ? lt/ft*100 : null, tk = nn>0 ? ft/nn : 0;
+  var cmpN = ccCompara(d, cliV), cmpR = '';   // comparação nova (mediana e porte parecido); sem ela, a média do grupo como antes
+  if(cmpN && cmpN.m.gtk!=null){ gtk = cmpN.m.gtk; gnp = cmpN.m.gnp; cmpR = 'porte parecido'; }
   var tipoNm = d.tipo!=null ? dimNome('tipo_cliente', d.tipo) : '';
   var hoje = new Date(), hora = String(hoje.getHours()).padStart(2,'0')+':'+String(hoje.getMinutes()).padStart(2,'0');
   var un = function(v){ return v==null ? '—' : (Math.abs(v)<10 && v%1 ? v.toFixed(1).replace('.',',') : fmtUn(v)); };
@@ -12672,16 +12709,18 @@ function visitaPdfMontar(w, m6){
   // recorte escolhido no funil (vendedor, marca, categoria, produto ou coluna do gráfico)
   var rec = [];
   if(CCL.pk) rec.push(escapeHtml(funRotColuna(CCL.pk)));
+  (CCL.rapTxt || []).forEach(function(t){ rec.push(escapeHtml(t)); });
   CC_DIMS.forEach(function(D){ if(cliV && D.k==='vendedor') return; CCL.sel[D.k].forEach(function(id){ rec.push(D.nome+': '+escapeHtml(CCL.nomes[D.k+id] || String(id))); }); });
-  var recorte = rec.length ? '<div class="pdf-filtros"><span>Recorte escolhido na consultoria</span><div>'+rec.join(' · ')+'</div></div>' : '';
+  var recorte = rec.length ? '<div class="pdf-filtros"><span>Filtros rápidos e recorte escolhido na consultoria</span><div>'+rec.join(' · ')+'</div></div>' : '';
   // ---- resumo
   var ks = '';
   if(c){ ks += kc('Compras em 12 meses', fmtMoney(c.f12), 'média '+fmtMoney(c.med)+'/mês');
          ks += kc('Última compra', cliData(c.ult), 'há '+fmtUn(c.dias)+' dias · '+fmtUn(c.ncomp)+' dias com compra em 12m'); }
   ks += kc('Compras no período', fmtMoney(ft), fmtUn(nn)+' notas · '+fmtUn(nd)+' dias com compra');
-  ks += kc('Ticket médio por nota', fmtMoney(tk), gtk>0 ? 'clientes do mesmo tipo: '+fmtMoney(gtk) : '');
-  ks += kc('Produtos diferentes', fmtUn(np), gnp>0 ? 'clientes do mesmo tipo: '+un(gnp) : '');
-  if(!cliV){ ks += kc('Margem no período', mg==null ? '—' : fmtPct1(mg), gmg!=null ? 'grupo '+fmtPct1(gmg)+(c && c.mg!=null ? ' · 12m '+fmtPct1(c.mg) : '') : '');
+  ks += kc('Ticket médio por nota', fmtMoney(tk), gtk>0 ? (cmpR || 'clientes do mesmo tipo')+': '+fmtMoney(gtk) : '');
+  ks += kc('Produtos diferentes', fmtUn(np), gnp>0 ? (cmpR || 'clientes do mesmo tipo')+': '+un(gnp) : '');
+  if(!cliV){ if(cmpN && cmpN.m.gmg!=null) gmg = cmpN.m.gmg;
+             ks += kc('Margem no período', mg==null ? '—' : fmtPct1(mg), gmg!=null ? (cmpR || 'grupo')+' '+fmtPct1(gmg)+(c && c.mg!=null ? ' · 12m '+fmtPct1(c.mg) : '') : '');
              if(ng) ks += kc('Posição no grupo', fmtUn(+gr[8]||1)+'º de '+fmtUn(ng+1), 'em faturamento'+(tipoNm ? ' · '+escapeHtml(tipoNm) : '')); }
   var resumo = '<div class="mv-kpis">'+ks+'</div>';
   if(m6 && (+m6.n || +m6.fat)){
@@ -12699,6 +12738,7 @@ function visitaPdfMontar(w, m6){
       lin('Compras (R$)', ft, gft, fmtMoney) + (cliV ? '' : lin('Margem', mg, gmg, ccPct, true)) + lin('Notas fiscais', nn, gnn, un) + lin('Ticket médio por nota', tk, gtk, fmtMoney) +
       lin('Dias com compra', nd, gnd, un) + lin('Produtos diferentes', np, gnp, un) + '</tbody></table>' +
       '<p class="mv-nota">Comparação com '+fmtUn(ng)+' clientes'+(tipoNm ? ' do tipo '+escapeHtml(tipoNm) : '')+' que compraram no mesmo período'+(cliV ? '' : ', com os mesmos filtros · mediana do grupo '+fmtMoney(gmed))+'.</p>' : '';
+  if(cmpN) comp = cmpN.html.replace(/<div class="table-scroll">|<\/table><\/div>/g, function(x){ return x.indexOf('table-scroll')>=0 ? '' : '</table>'; }).replace('class="note-muted cc-cmp-nota" style="margin:6px 0 0; font-size:11.5px;"', 'class="mv-nota"');
   // ---- evolução das compras (mesmo gráfico da tela, sem os botões)
   var evol = '';
   if(d.serie){ var t = document.createElement('div'); t.innerHTML = serieFunil(d.serie, 230, Object.assign({}, CCL, {margem: !cliV && CCL.margem, pk: cliV ? null : CCL.pk}));
@@ -12723,7 +12763,7 @@ function visitaPdfMontar(w, m6){
   var mix = '<div class="mv-2">'+tabDim('marca', 'Por marca', 10)+tabDim('categoria', 'Por categoria', 10)+'</div>' + tabDim('produto', 'Produtos mais comprados', 15) + (cliV ? '' : tabDim('vendedor', 'Por vendedor', 8));
   // ---- análises (só no interno)
   var gp = d.gap || {}, gi = gp.itens || [], nc = +gp.ncli || 0;
-  var ins = cliV ? '' : ccInsights(d, {ft:ft, mg:mg, nn:nn, nd:nd, np:np, tk:tk, gft:gft, gmed:gmed, gmg:gmg, gnn:gnn, gnd:gnd, gnp:gnp, gtk:gtk, ng:ng, pos:+gr[8]||1, nv:+cl[7]||0}, c, gi, nc);
+  var ins = cliV ? '' : ccInsights(d, Object.assign({ft:ft, mg:mg, nn:nn, nd:nd, np:np, tk:tk, gft:gft, gmed:gmed, gmg:gmg, gnn:gnn, gnd:gnd, gnp:gnp, gtk:gtk, ng:ng, pos:+gr[8]||1, nv:+cl[7]||0}, cmpN ? cmpN.m : {}), c, gi, nc);
   // ---- oportunidades, com uma coluna para marcar o interesse durante a visita
   var gap = gi.length ? '<table class="data-table mv-gap"><thead><tr><th class="mv-ck">Interesse</th><th>Produto</th><th>PN</th><th>Clientes do mesmo tipo que compram</th>'+(cliV ? '' : '<th>Faturamento no grupo</th>')+'</tr></thead><tbody>' +
       gi.slice(0, 20).map(function(r){ var nm = r[1] || '—', pn = r[2] ? String(r[2]) : ''; if(pn && nm.indexOf(pn)===0) nm = nm.slice(pn.length).replace(/^\s*[-–]\s*/, '') || nm;
