@@ -10420,9 +10420,12 @@ function renderVendFunil(){
   if(grid) grid.classList.add('carregando'); else box.innerHTML = '<p class="note-muted status-txt">Carregando o funil do vendedor…</p>';
   // com uma coluna clicada, os funis usam o período dela e o gráfico continua no período inteiro
   var xf = FUN.fil ? {grao:g, fil:true} : {grao:g};   // filiais agrupadas por raiz de CNPJ (opção no topo do funil)
-  var pedidos = [rpcMemo('bi_vendedor_funil', {f:f, per:Object.assign({}, xf, perF), lim:20})];
-  if(FUN.pk) pedidos.push(rpcMemo('bi_vendedor_funil', {f:f, per:Object.assign({}, xf, per), lim:20}));
-  Promise.all(pedidos).then(function(rs){
+  var comPk = !!FUN.pk;
+  vendFila(function(){
+    var pedidos = [rpcMemo('bi_vendedor_funil', {f:f, per:Object.assign({}, xf, perF), lim:20})];
+    if(comPk) pedidos.push(rpcMemo('bi_vendedor_funil', {f:f, per:Object.assign({}, xf, per), lim:20}));
+    return Promise.all(pedidos);
+  }, function(){ return meu===FUN.req; }).then(function(rs){
     if(meu!==FUN.req) return;
     var d = Object.assign({}, rs[0] || {}); if(rs[1]) d.serie = rs[1].serie;
     FUN.d = d; FUN.chave = chave; FUN.per = per;
@@ -12106,7 +12109,7 @@ function renderVendNovos(){
   if(NV.chave!==chave){ NV.todos = false; NV.aberto = false; }
   var meu = ++NV.req;
   box.innerHTML = '<p class="note-muted status-txt">Buscando os clientes novos do vendedor…</p>';
-  rpcMemo('bi_vend_clientes_novos', {f:f, per:per}).then(function(d){
+  vendFila(function(){ return rpcMemo('bi_vend_clientes_novos', {f:f, per:per}); }, function(){ return meu===NV.req; }).then(function(d){
     if(meu!==NV.req) return;
     NV.d = d || {}; NV.chave = chave;
     if(state.currentView==='vendedores') desenharNovos(box, vid);
@@ -12186,12 +12189,14 @@ function renderVendMix(){
   if(VMX.chave===chave && VMX.d){ desenharVendMix(box); return; }
   var meu = ++VMX.req;
   box.innerHTML = '<p class="note-muted status-txt">Carregando o mix de clientes e produtos…</p>';
-  var pedidos = [];
-  VMX_DIMS.forEach(function(dm){
-    pedidos.push(rpcMemo('bi_relatorio', {f:fv, per:per, cfg:{x:dm[0], lim:25, slim:2}}));
-    pedidos.push(rpcMemo('bi_relatorio', {f:f, per:per, cfg:{x:dm[0], lim:60, slim:2}}));
-  });
-  Promise.all(pedidos).then(function(rs){
+  vendFila(function(){
+    var pedidos = [];
+    VMX_DIMS.forEach(function(dm){
+      pedidos.push(rpcMemo('bi_relatorio', {f:fv, per:per, cfg:{x:dm[0], lim:25, slim:2}}));
+      pedidos.push(rpcMemo('bi_relatorio', {f:f, per:per, cfg:{x:dm[0], lim:60, slim:2}}));
+    });
+    return Promise.all(pedidos);
+  }, function(){ return meu===VMX.req; }).then(function(rs){
     if(meu!==VMX.req) return;
     VMX.d = VMX_DIMS.map(function(dm, i){ return {dim:dm, tot:rs[2*i]||{}, eu:rs[2*i+1]||{}}; });
     VMX.chave = chave; VMX.nome = state.vendConsultSel;
@@ -12288,6 +12293,27 @@ function vendStatus(){
   el.hidden = !(typeof state!=='undefined' && state.currentView==='vendedores' && (VEND_ESPERA>0 || (app && app.hasAttribute('data-carregando'))));
 }
 setInterval(vendStatus, 400);
+/* blocos de baixo da aba Vendedores (funil, clientes novos, mix, mapa): esperam o topo terminar e vão um de cada vez.
+   Antes iam todos juntos com o comparativo e, logo depois da carga (banco sem respostas guardadas), passavam do tempo
+   limite juntos; o banco é pequeno e cancelava todos. vivo(): o pedido ainda vale (mesmo vendedor e filtros). */
+var VEND_FILA = Promise.resolve();
+function vendTopoLivre(){
+  var app = document.getElementById('app');
+  return VEND_ESPERA===0 && !(app && app.hasAttribute('data-carregando'));
+}
+function vendFila(fn, vivo){
+  var p = VEND_FILA.then(function(){
+    return new Promise(function(ok){
+      var t0 = Date.now();
+      (function ve(){ if(vendTopoLivre() || Date.now()-t0 > 60000) ok(); else setTimeout(ve, 250); })();
+    });
+  }).then(function(){
+    if(vivo && !vivo()) throw new Error('pedido substituído');
+    return fn();
+  });
+  VEND_FILA = p.catch(function(){});
+  return p;
+}
 
 /* ---- mapa de atuação do vendedor: faturamento por município (bi_painel parte c com o vendedor) e bairros ao clicar ---- */
 var VM = {map:null, camada:null, chave:null, seq:0};
@@ -12301,7 +12327,9 @@ function renderVendMapa(){
   VM.chave = chave; var seq = ++VM.seq;
   lado.innerHTML = '<p class="note-muted status-txt">Carregando o mapa do vendedor…</p>';
   var pCli = {ini:per.ini, fim:per.fim, pini:per.pini, pfim:per.pfim};
-  Promise.all([rpcMemo('bi_painel', {f:f, per:per, parte:'c'}), rpcMemo('bi_cidade_clientes', {f:f, per:pCli}).catch(function(){ return null; }), vxLeafletLib()]).then(function(r){
+  vendFila(function(){
+    return Promise.all([rpcMemo('bi_painel', {f:f, per:per, parte:'c'}), rpcMemo('bi_cidade_clientes', {f:f, per:pCli}).catch(function(){ return null; }), vxLeafletLib()]);
+  }, function(){ return seq===VM.seq; }).then(function(r){
     if(seq!==VM.seq) return;
     var cid = agLinhas('cidade', (r[0]||{}).cidade || []), cli = {};
     (r[1]||[]).forEach(function(x){ cli[dimNome('cidade', x[0])] = +x[1]||0; });
@@ -22595,7 +22623,9 @@ var RPC_RETRY = 0;
 function rpcRepete(fn, r){
   if(/gravar|salvar|reset|excluir|apagar|marcar|lidos|registrar|alterar|criar|definir/i.test(fn)) return false;
   var e = r.error || {}, m = String(e.message||'') + ' ' + String(e.details||'');
-  return e.code==='57014' || r.status===0 || r.status>=500 || /timeout|timed out|Failed to fetch|NetworkError|Load failed/i.test(m);
+  // tempo esgotado no banco: repetir na hora só dobra o trabalho do banco (e o cálculo cancelado não fica guardado)
+  if(e.code==='57014' || /statement timeout|canceling statement/i.test(m)) return false;
+  return r.status===0 || r.status>=500 || /timeout|timed out|Failed to fetch|NetworkError|Load failed/i.test(m);
 }
 async function rpc(fn, args){
   var r = await supa.rpc(fn, args || {});
