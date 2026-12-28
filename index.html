@@ -1155,7 +1155,8 @@ table.vh-mat{width:100%; border-collapse:collapse; font-size:12px; min-width:880
 .vx-ct{font-family:'Sora',sans-serif; font-size:13.5px; font-weight:700; margin-bottom:2px;}
 .vx-cs{font-size:11px; color:var(--text-muted); margin-bottom:10px;}
 .vx-cw{position:relative; height:300px;}
-.vx-le-h{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;} #vxLEmodo button, #vxGPtop button, #vxMPtop button{font-size:12px; padding:5px 12px;}
+.vx-le-h{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;} #vxTMcard.vx-min .vx-scroll, #vxTGcard.vx-min .vx-scroll{display:none;} .vx-min-b{font-size:12px; padding:5px 12px;}
+#vxLEmodo button, #vxGPtop button, #vxMPtop button{font-size:12px; padding:5px 12px;}
 .vx-cw .vx-vazio{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--text-muted);}
 .vx-leg{display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--text-muted);}
 .vx-leg span{display:inline-flex; align-items:center; gap:5px;}
@@ -3606,7 +3607,7 @@ body.cx-on{overflow:hidden;}
           <div class="vx-card"><div class="vx-ct">Top Marcas &mdash; Faturamento</div><div class="vx-cs">Concentração de receita &middot; 15 maiores</div><div class="vx-cw"><canvas id="vxMF"></canvas></div></div>
           <div class="vx-card"><div class="vx-ct">Margem % por Marca</div><div class="vx-cs">Rentabilidade das 15 maiores</div><div class="vx-cw"><canvas id="vxMM"></canvas></div></div>
         </div>
-        <div class="vx-card"><div class="vx-ct">Tabela &mdash; Marcas</div><div class="vx-cs" id="vxTMsub">Todas as marcas com venda &middot; clique em uma marca para ver os produtos dela logo abaixo</div><div class="vx-scroll"><table class="vx-tbl" id="vxTM"></table></div></div>
+        <div class="vx-card" id="vxTMcard"><div class="vx-le-h"><div><div class="vx-ct">Tabela &mdash; Marcas</div><div class="vx-cs" id="vxTMsub">Todas as marcas com venda &middot; clique em uma marca para ver os produtos dela logo abaixo</div></div><button type="button" class="tbtn vx-min-b" data-vxmin="vxTMcard" aria-expanded="true" title="Minimizar a tabela (clique de novo para abrir)">&#9650; Minimizar</button></div><div class="vx-scroll"><table class="vx-tbl" id="vxTM"></table></div></div>
         <div class="vx-card" id="vxMPcard" hidden><div class="vx-le-h"><div><div class="vx-ct" id="vxMPt">Produtos da marca</div><div class="vx-cs" id="vxMPsub">Maiores faturamentos com os filtros atuais &middot; clique no cabeçalho para ordenar</div></div>
           <div class="seg" id="vxMPtop" role="group" aria-label="Quantos produtos mostrar"><button type="button" data-v="10" aria-pressed="true">Top 10</button><button type="button" data-v="50" aria-pressed="false">Top 50</button><button type="button" data-v="100" aria-pressed="false">Top 100</button><button type="button" data-v="0" aria-pressed="false">Tudo</button></div></div>
           <div class="vx-scroll"><table class="vx-tbl" id="vxTMP"></table></div></div>
@@ -3617,7 +3618,7 @@ body.cx-on{overflow:hidden;}
           <div class="vx-card"><div class="vx-ct">Top Grupos &mdash; Faturamento</div><div class="vx-cs">Mix de produtos (categoria) &middot; 15 maiores</div><div class="vx-cw"><canvas id="vxGF"></canvas></div></div>
           <div class="vx-card"><div class="vx-ct">Margem % por Grupo</div><div class="vx-cs">Rentabilidade dos 15 maiores</div><div class="vx-cw"><canvas id="vxGM"></canvas></div></div>
         </div>
-        <div class="vx-card"><div class="vx-ct">Tabela &mdash; Grupos</div><div class="vx-cs">Todos os grupos com venda &middot; clique em uma categoria para ver os produtos dela logo abaixo</div><div class="vx-scroll"><table class="vx-tbl" id="vxTG"></table></div></div>
+        <div class="vx-card" id="vxTGcard"><div class="vx-le-h"><div><div class="vx-ct">Tabela &mdash; Grupos</div><div class="vx-cs">Todos os grupos com venda &middot; clique em uma categoria para ver os produtos dela logo abaixo</div></div><button type="button" class="tbtn vx-min-b" data-vxmin="vxTGcard" aria-expanded="true" title="Minimizar a tabela (clique de novo para abrir)">&#9650; Minimizar</button></div><div class="vx-scroll"><table class="vx-tbl" id="vxTG"></table></div></div>
         <div class="vx-card" id="vxGPcard" hidden><div class="vx-le-h"><div><div class="vx-ct" id="vxGPt">Produtos da categoria</div><div class="vx-cs" id="vxGPsub">Maiores faturamentos com os filtros atuais &middot; clique no cabeçalho para ordenar</div></div>
           <div class="seg" id="vxGPtop" role="group" aria-label="Quantos produtos mostrar"><button type="button" data-v="10" aria-pressed="true">Top 10</button><button type="button" data-v="50" aria-pressed="false">Top 50</button><button type="button" data-v="100" aria-pressed="false">Top 100</button><button type="button" data-v="0" aria-pressed="false">Tudo</button></div></div>
           <div class="vx-scroll"><table class="vx-tbl" id="vxTGP"></table></div></div>
@@ -19752,6 +19753,16 @@ function vxAoTrocarTela(){
   if(VX_TV) setTimeout(function(){ if(VX.tiles) VX.tiles.redraw(); }, 1200);   // a TV termina de mudar de tamanho depois
 }
 function vxLigar(){
+  // Marcas e Grupos: tabela minimizável (fica lembrado neste navegador)
+  (function(){
+    function aplica(b, min){ var c = document.getElementById(b.getAttribute('data-vxmin')); if(!c) return; c.classList.toggle('vx-min', min);
+      b.setAttribute('aria-expanded', String(!min)); b.innerHTML = min ? '&#9660; Mostrar tabela' : '&#9650; Minimizar'; b.title = min ? 'Abrir a tabela' : 'Minimizar a tabela (clique de novo para abrir)'; }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-vxmin]'), function(b){
+      var k = 'vxmin_'+b.getAttribute('data-vxmin'), min = false; try{ min = localStorage.getItem(k)==='1'; }catch(e){}
+      aplica(b, min);
+      b.addEventListener('click', function(){ var m = b.getAttribute('aria-expanded')==='true'; aplica(b, m); try{ localStorage.setItem(k, m ? '1' : '0'); }catch(e){} });
+    });
+  })();
   document.getElementById('vxGPtop').addEventListener('click', function(ev){ var b = ev.target.closest('[data-v]'); if(!b) return; VX.gpTop = +b.getAttribute('data-v'); vxDimProdutos('categoria'); });
   document.getElementById('vxMPtop').addEventListener('click', function(ev){ var b = ev.target.closest('[data-v]'); if(!b) return; VX.mpTop = +b.getAttribute('data-v'); vxDimProdutos('marca'); });
   document.getElementById('vxLEmodo').addEventListener('click', function(ev){ var b = ev.target.closest('[data-v]'); if(!b) return; VX.le = VX.le || {}; VX.le.modo = b.getAttribute('data-v');
