@@ -4186,7 +4186,7 @@ body.cx-on{overflow:hidden;}
             <div id="avLista"><p class="note-muted status-txt">Carregando…</p></div>
           </div>
           <div class="panel" style="margin-bottom:14px;">
-            <div class="panel-head"><div><h2>Acompanhamento por gestor</h2><div class="psub">Cumprimento = realizadas ÷ visitas com data vencida (realizadas, atrasadas e canceladas) &middot; crescimento = média mensal de vendas do cliente depois da visita (até 6 meses) vs. a média gravada no cadastro da visita (6 meses até a última carga; visitas sem base gravada usam os 6 meses antes da visita), em R$ e em peças, só com 30 dias ou mais depois da visita; cliente visitado mais de uma vez conta a primeira visita do período &middot; novos clientes = prospecções que passaram a comprar, em R$ por mês</div></div></div>
+            <div class="panel-head"><div><h2>Acompanhamento por gestor</h2><div class="psub">Cumprimento = realizadas ÷ visitas com data vencida (realizadas, atrasadas e canceladas) &middot; crescimento = média mensal de vendas do cliente depois da visita (até 6 meses) vs. a média gravada no cadastro da visita (últimos 6 meses fechados, sem o mês em andamento; visitas sem base gravada usam os 6 meses antes da visita), em R$ e em peças, só com 30 dias ou mais depois da visita; vendas somadas por CNPJ agrupado (matriz + filiais da mesma raiz); cliente ou grupo visitado mais de uma vez conta a primeira visita do período &middot; novos clientes = prospecções que passaram a comprar, em R$ por mês</div></div></div>
             <div class="table-scroll" id="avGestores"></div>
           </div>
         </div>
@@ -13892,7 +13892,13 @@ function avObj(r){
     obj:r[11]||'', res:r[12]||'', rem:r[13], por:r[14]||'', meu:!!r[15], fa:r[16]===null ? null : +r[16], fd:r[17]===null ? null : +r[17],
     prox:r[18] ? String(r[18]).slice(0,10) : null, desde:r[19] ? String(r[19]).slice(0,10) : null, raiz:r[20] ? String(r[20]).slice(0,10) : null, ult:r[21] ? String(r[21]).slice(0,10) : null,
     qa:+r[22]||0, qd:+r[23]||0, dd:+r[24]||0,
-    bf:r[25]===null||r[25]===undefined ? null : +r[25], bq:+r[26]||0, bini:r[27] ? String(r[27]).slice(0,10) : null, bfim:r[28] ? String(r[28]).slice(0,10) : null};
+    bf:r[25]===null||r[25]===undefined ? null : +r[25], bq:+r[26]||0, bini:r[27] ? String(r[27]).slice(0,10) : null, bfim:r[28] ? String(r[28]).slice(0,10) : null,
+    gn:+r[29]||0, grp:r[30] ? String(r[30]).trim() : ''};
+}
+// chave do cliente nos totais: grupo do CNPJ (matriz + filiais) quando houver
+function avChave(v){ return v.grp ? 'g'+v.grp : v.org==='base' ? 'c'+v.cli : 'p'+v.cnpj; }
+function avMesAno(d){ if(!d) return ''; var q = String(d).slice(0,10).split('-'); return MES_ABREV[+q[1]-1].toLowerCase()+'/'+q[0]; }
+function avRaizFmt(r){ r = String(r||''); return r.length===8 ? r.replace(/^(\d{2})(\d{3})(\d{3})$/, '$1.$2.$3') : r; 
 }
 // crescimento: média mensal dos 6 meses antes da visita x média mensal depois (até 6 meses, só o que já foi apurado)
 var AV_MES = 30.4375, AV_MIN_DIAS = 30;
@@ -13900,16 +13906,17 @@ var AV_MES = 30.4375, AV_MIN_DIAS = 30;
 function avCresc(v){
   var gr = v.bini && v.bf!==null, mA = gr ? v.bf/6 : (v.fa||0)/6, qA = gr ? v.bq/6 : v.qa/6, md = v.dd/AV_MES;
   var mD = md > 0 ? (v.fd||0)/md : null, qD = md > 0 ? v.qd/md : null;
-  return {mA:mA, mD:mD, qA:qA, qD:qD, ok:v.dd >= AV_MIN_DIAS, gravada:gr, base: gr ? 'base gravada no cadastro, 6 meses até '+avBr(v.bfim) : 'base: 6 meses antes da visita',
+  var grp = v.gn > 1 ? ' · grupo de '+v.gn+' CNPJs (raiz '+avRaizFmt(v.grp)+')' : '';
+  return {mA:mA, mD:mD, qA:qA, qD:qD, ok:v.dd >= AV_MIN_DIAS, gravada:gr, base: (gr ? 'base gravada no cadastro: 6 meses fechados, '+avMesAno(v.bini)+' a '+avMesAno(v.bfim) : 'base: 6 meses antes da visita')+grp,
     pct: mA > 0 && mD!==null ? (mD/mA - 1)*100 : null, qpct: qA > 0 && qD!==null ? (qD/qA - 1)*100 : null};
 }
 function avGrowth(vis){
   var vis1 = {}, o = {a:0, d:0, qa:0, qd:0, n:0, novos:0, nn:0};
   vis.slice().sort(function(x, y){ return x.data < y.data ? -1 : 1; }).forEach(function(v){
     if(v.st!=='realizada') return;
-    var kk = v.org==='base' ? 'c'+v.cli : 'p'+v.cnpj; if(vis1[kk]) return; vis1[kk] = 1;
+    var kk = avChave(v); if(vis1[kk]) return; vis1[kk] = 1;
     var c = avCresc(v); if(!c.ok) return;
-    if(v.org==='base'){ if(c.mA > 0){ o.a += c.mA; o.d += c.mD||0; o.qa += c.qA; o.qd += c.qD||0; o.n++; } }
+    if(v.org==='base' || c.mA > 0){ if(c.mA > 0){ o.a += c.mA; o.d += c.mD||0; o.qa += c.qA; o.qd += c.qD||0; o.n++; } }
     else if(v.cod && v.prox && !(v.ult && v.ult < v.data)){ o.novos += c.mD||0; o.nn++; }
   });
   o.pct = o.a > 0 ? (o.d/o.a - 1)*100 : null; o.qpct = o.qa > 0 ? (o.qd/o.qa - 1)*100 : null;
@@ -14002,7 +14009,7 @@ function avDesenhar(){
   var al = [];
   var fer = L.filter(function(v){ return v.st==='agendada' && v.data >= hoje && avFerias(v.g, v.data); });
   if(fer.length) al.push('<b>'+fer.length+' visita'+(fer.length>1?'s':'')+' agendada'+(fer.length>1?'s':'')+' durante férias ou folga do gestor</b>: '+fer.slice(0,4).map(function(v){ return escapeHtml(avGestor(v.g)[1])+' em '+avBr(v.data); }).join(', ')+(fer.length>4 ? '…' : ''));
-  var porCli = {}; L.filter(function(v){ return v.st!=='cancelada'; }).forEach(function(v){ var kk = v.org==='base' ? 'c'+v.cli : 'p'+v.cnpj; (porCli[kk] = porCli[kk] || {n:v.razao, g:{}}).g[v.g] = 1; });
+  var porCli = {}; L.filter(function(v){ return v.st!=='cancelada'; }).forEach(function(v){ var kk = avChave(v); (porCli[kk] = porCli[kk] || {n:v.razao, g:{}}).g[v.g] = 1; });
   var dup = Object.keys(porCli).filter(function(kk){ return Object.keys(porCli[kk].g).length > 1; });
   if(dup.length) al.push('<b>'+dup.length+' cliente'+(dup.length>1?'s':'')+' com visita de mais de um gestor no período</b> (esforço repetido?): '+dup.slice(0,4).map(function(kk){ return escapeHtml(porCli[kk].n); }).join(', ')+(dup.length>4 ? '…' : ''));
   var jaCli = real.filter(function(v){ return v.org==='prospeccao' && v.cod && v.ult && v.ult < v.data; });
@@ -14076,7 +14083,7 @@ function avForm(id, registrar){
   avFormQuem(org, v);
   avFormAviso();
   AV.formV = v;
-  if(v && v.bini && v.bf!==null) avMedTxt({fat:v.bf, qtd:v.bq, ini:v.bini, fim:v.bfim}, true); else if(v && v.org==='base') avMedia(v.cli, null);
+  if(v && v.bini && v.bf!==null) avMedTxt({fat:v.bf, qtd:v.bq, ini:v.bini, fim:v.bfim, n:v.gn, raiz:v.grp}, true); else if(v && v.org==='base') avMedia(v.cli, null);
   box.scrollIntoView({behavior:'smooth', block:'nearest'});
   if(registrar){ var r = document.getElementById('avFR'); if(r) r.focus(); }
 }
@@ -14100,14 +14107,15 @@ function avFormAviso(){
 // média do cliente (6 meses até a última carga), mostrada ao escolher o cliente; o banco grava a mesma conta ao salvar
 function avMedTxt(m, gravada){
   var el = document.getElementById('avFMed'); if(!el) return;
-  if(!m || m.cid===null && !gravada){ el.innerHTML = '<span class="note-muted">Sem histórico de compras: o crescimento vai aparecer como novo cliente.</span>'; return; }
-  el.innerHTML = (gravada ? 'Base gravada' : 'Média do cliente')+': <b>'+fmtMoney((+m.fat||0)/6)+'/mês</b> · '+Math.round((+m.qtd||0)/6)+' peças/mês <span class="note-muted">(6 meses de '+avBr(m.ini)+' a '+avBr(m.fim)+(gravada ? '' : ' · fica gravada na visita como base do acompanhamento')+')</span>';
+  if(!m || !m.n && !gravada){ el.innerHTML = '<span class="note-muted">Sem histórico de compras: o crescimento vai aparecer como novo cliente.</span>'; return; }
+  var g = m.n > 1 ? ' ('+m.n+' CNPJs da raiz '+avRaizFmt(m.raiz)+', matriz + filiais)' : '';
+  el.innerHTML = (gravada ? 'Base gravada' : m.n > 1 ? 'Média do grupo' : 'Média do cliente')+g+': <b>'+fmtMoney((+m.fat||0)/6)+'/mês</b> · '+Math.round((+m.qtd||0)/6)+' peças/mês <span class="note-muted">(6 meses fechados, '+avMesAno(m.ini)+' a '+avMesAno(m.fim)+(gravada ? '' : ' · fica gravada na visita como base do acompanhamento')+')</span>';
 }
 function avMedia(cli, cnpj){
   var el = document.getElementById('avFMed'); if(!el) return;
   var seq = AV.mseq = (AV.mseq||0) + 1;
   // editando uma visita com base gravada e o mesmo cliente: mostra a gravada (o banco não refaz)
-  var fv = AV.formV; if(fv && fv.bini && fv.bf!==null && ((cli && +cli===fv.cli) || (cnpj && cnpj===fv.cnpj))){ avMedTxt({fat:fv.bf, qtd:fv.bq, ini:fv.bini, fim:fv.bfim}, true); return; }
+  var fv = AV.formV; if(fv && fv.bini && fv.bf!==null && ((cli && +cli===fv.cli) || (cnpj && cnpj===fv.cnpj))){ avMedTxt({fat:fv.bf, qtd:fv.bq, ini:fv.bini, fim:fv.bfim, n:fv.gn, raiz:fv.grp}, true); return; }
   el.innerHTML = '<span class="note-muted">Calculando a média do cliente…</span>';
   window.__NC_rpc('bi_visita_media', {p_cliente: cli ? +cli : null, p_cnpj: cnpj || null}).then(function(m){ if(seq===AV.mseq) avMedTxt(m, false); })
     .catch(function(){ if(seq===AV.mseq) el.innerHTML = ''; });
