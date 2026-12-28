@@ -240,6 +240,8 @@ body.rl-cheia-on{ overflow:hidden; }
 .cc-cab{ display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; margin-bottom:10px; }
 .cc-cab h3{ margin:0; font-size:16px; }
 .cc-cab .note-muted{ font-size:12px; }
+.cc-pdf-w{ margin-left:auto; display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; } .cc-pdf-w .fsel{ height:34px; font-size:12px; }
+@media (max-width:720px){ .cc-pdf-w{ margin-left:0; width:100%; } .cc-pdf-w .fsel{ flex:1 1 auto; } }
 .cc-tab td.pos{ color:var(--good); } .cc-tab td.neg{ color:var(--critical); }
 .cc-rap{ display:flex; flex-direction:column; gap:6px; margin:0 0 12px; }
 .cc-rap-tog{ align-self:flex-start; display:inline-flex; align-items:center; gap:6px; background:none; border:0; padding:2px 0; color:var(--text-2); font:inherit; font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; cursor:pointer; }
@@ -10786,8 +10788,13 @@ function ccLigar(){
   var tn = document.getElementById('ccTopN'); tn.value = String(CT.n);
   tn.addEventListener('change', function(){ CT.n = +tn.value; try{ localStorage.setItem('nc_ct_n', String(CT.n)); }catch(e){} renderCliTop(); });
   document.getElementById('ccInfo').addEventListener('click', function(ev){
+    if(ev.target.closest('[data-cc-pdf]')){ salvarVisitaPdf(); return; }
     if(!ev.target.closest('[data-cc-voltar]')) return;
     CCL.cli = null; renderCliCons();
+  });
+  document.getElementById('ccInfo').addEventListener('change', function(ev){
+    var m = ev.target.closest('[data-cc-pdf-modo]'); if(!m) return;
+    CC_PDF_MODO = m.value; try{ localStorage.setItem('nc_cc_pdf_modo', CC_PDF_MODO); }catch(e){}
   });
 }
 function renderCliCons(){
@@ -10841,7 +10848,12 @@ function ccDesenhar(){
   var tipoNm = d.tipo!=null ? dimNome('tipo_cliente', d.tipo) : 'todos os tipos', ng = +gr[0] || 0;
   var nome = c ? c.razao : CCL.cli.razao, nids = (d.ids||[]).length;
   var cab = '<div class="cc-cab"><button type="button" class="clear-filters" data-cc-voltar="1">&lsaquo; Maiores clientes</button><h3>'+escapeHtml(nome)+'</h3><span class="note-muted">cód. '+escapeHtml(c ? c.cod : CCL.cli.cod)+(CCL.fil && nids>1 ? ' · '+nids+' códigos com a mesma raiz de CNPJ somados' : '')+'</span>' +
-    (c ? termoHtml(c) : '') + '</div>';
+    (c ? termoHtml(c) : '') +
+    '<span class="cc-pdf-w"><select class="fsel" data-cc-pdf-modo aria-label="Versão do material da visita" title="Para entregar ao cliente: sem margem, sem análises internas, sem vendedores e sem o faturamento dos outros clientes">' +
+      '<option value="int"'+(CC_PDF_MODO!=='cli'?' selected':'')+'>Uso interno (completo)</option><option value="cli"'+(CC_PDF_MODO==='cli'?' selected':'')+'>Para entregar ao cliente</option></select>' +
+      '<button type="button" class="vend-pdf" data-cc-pdf title="Material da visita: ficha, compras, comparação com clientes do mesmo tipo, oportunidades e espaço para anotações, pronto para salvar em PDF">' +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Material da visita (PDF)</button></span>' +
+    '</div>';
   var fixos = c ? '<div class="sim-kpis">' +
       '<div class="k"><div class="l">Responsável</div><div class="v" style="font-size:14px">'+escapeHtml(c.resp)+'</div><div class="s">'+escapeHtml(c.equipe || ' ')+'</div></div>' +
       '<div class="k"><div class="l">Tipo e cidade</div><div class="v" style="font-size:14px">'+escapeHtml(c.tipo)+'</div><div class="s">'+escapeHtml(c.cidade)+'</div></div>' +
@@ -12606,6 +12618,149 @@ function salvarConsultoriaPdf(){
     painel('Plano de melhoria vs. média dos pares', cPlano, 'pdf-sec pdf-plano') +
     '</body></html>';
   html = html.replace(/\s*Passe o mouse[^.<]*\./g, '');   // dica de tela, não serve no papel
+  w.document.open(); w.document.write(html); w.document.close();
+  var impresso = false;
+  function imprimir(){ if(impresso) return; impresso = true; var fz = w.document.fonts && w.document.fonts.ready; (fz ? Promise.race([fz, new Promise(function(r){ setTimeout(r, 3000); })]) : Promise.resolve()).then(function(){ try{ w.focus(); w.print(); }catch(e){} }); }
+  if(w.document.fonts && w.document.fonts.ready) w.document.fonts.ready.then(function(){ setTimeout(imprimir, 300); });
+  else setTimeout(imprimir, 800);
+}
+/* ---- Material da visita (Clientes > Consultoria): com um cliente aberto, monta uma página pronta para levar à visita e salvar em PDF ----
+   Usa os dados que a consultoria já carregou (não consulta o banco de novo) e respeita o período, os filtros do painel e os cliques no funil.
+   Duas versões: 'int' (uso interno, completa) e 'cli' (para entregar ao cliente: sem margem, sem análises internas,
+   sem termômetro, sem vendedores e sem o faturamento dos outros clientes). */
+var CC_PDF_MODO = 'int';
+try{ if(localStorage.getItem('nc_cc_pdf_modo')==='cli') CC_PDF_MODO = 'cli'; }catch(e){}
+function salvarVisitaPdf(){
+  var d = CCL.d, c = CCL.info;
+  if(!CCL.cli || !d || !d.kpi){ toast('O material da visita ainda está carregando.'); return; }
+  var cliV = CC_PDF_MODO==='cli';
+  var w = window.open('', '_blank');
+  if(!w){ toast('O navegador bloqueou a janela do PDF. Libere pop-ups para este site e tente de novo.'); return; }
+  var k = d.kpi || {}, cl = k.cli || [], gr = k.grp || [];
+  var nome = c ? c.razao : CCL.cli.razao, cod = c ? c.cod : CCL.cli.cod, nids = (d.ids||[]).length;
+  var pp = painelPeriodo(), br = function(x){ var a = String(x).split('-'); return a[2]+'/'+a[1]+'/'+a[0]; };
+  var ft = c2(cl[0]), lt = c2(cl[1]), nn = +cl[3]||0, nd = +cl[4]||0, np = +cl[5]||0;
+  var ng = +gr[0]||0, gft = c2(gr[1]), gmed = c2(gr[2]), gmg = gr[3]!=null ? +gr[3]*100 : null, gnn = +gr[4]||0, gnd = +gr[5]||0, gnp = +gr[6]||0, gtk = c2(gr[7]);
+  var mg = ft>0 ? lt/ft*100 : null, tk = nn>0 ? ft/nn : 0;
+  var tipoNm = d.tipo!=null ? dimNome('tipo_cliente', d.tipo) : '';
+  var hoje = new Date(), hora = String(hoje.getHours()).padStart(2,'0')+':'+String(hoje.getMinutes()).padStart(2,'0');
+  var un = function(v){ return v==null ? '—' : (Math.abs(v)<10 && v%1 ? v.toFixed(1).replace('.',',') : fmtUn(v)); };
+  function cel(l, v){ return '<div class="pdf-cel"><span>'+l+'</span><b>'+v+'</b></div>'; }
+  function kc(l, v, s){ return '<div class="mv-k"><span>'+l+'</span><b>'+v+'</b>'+(s ? '<small>'+s+'</small>' : '')+'</div>'; }
+  function sec(t, sub, corpo, cls){ return corpo ? '<section class="mv-sec'+(cls?' '+cls:'')+'"><h2>'+t+'</h2>'+(sub ? '<p class="mv-sub2">'+sub+'</p>' : '')+corpo+'</section>' : ''; }
+  // ---- cabeçalho
+  var sub = ['cód. '+escapeHtml(cod)];
+  if(c && c.tipo) sub.push(escapeHtml(c.tipo)); if(c && c.cidade) sub.push(escapeHtml(c.cidade));
+  if(CCL.fil && nids>1) sub.push(nids+' códigos com a mesma raiz de CNPJ somados');
+  var cab = '<div class="pdf-cab"><div><div class="pdf-marca">Material de visita · '+(cliV ? 'Cliente' : 'Uso interno')+'</div><h1>'+escapeHtml(nome)+'</h1><div class="mv-id">'+sub.join(' · ')+'</div></div></div>';
+  var info = '<div class="pdf-info mv-info">' + cel('Período analisado', br(pp.ini)+' a '+br(pp.fim)) +
+    cel(cliV ? 'Seu vendedor' : 'Responsável', escapeHtml(c ? (c.resp || '—')+(c.equipe && !cliV ? ' · '+c.equipe : '') : '—')) +
+    (cliV ? '' : cel('Termômetro', c ? escapeHtml(((TERMO[c.termo]||{}).t || c.termo || '—')) : '—')) +
+    cel('Gerado em', fmtDateFull(hoje)+' às '+hora) + '</div>';
+  // recorte escolhido no funil (vendedor, marca, categoria, produto ou coluna do gráfico)
+  var rec = [];
+  if(CCL.pk) rec.push(escapeHtml(funRotColuna(CCL.pk)));
+  CC_DIMS.forEach(function(D){ if(cliV && D.k==='vendedor') return; CCL.sel[D.k].forEach(function(id){ rec.push(D.nome+': '+escapeHtml(CCL.nomes[D.k+id] || String(id))); }); });
+  var recorte = rec.length ? '<div class="pdf-filtros"><span>Recorte escolhido na consultoria</span><div>'+rec.join(' · ')+'</div></div>' : '';
+  // ---- resumo
+  var ks = '';
+  if(c){ ks += kc('Compras em 12 meses', fmtMoney(c.f12), 'média '+fmtMoney(c.med)+'/mês');
+         ks += kc('Última compra', cliData(c.ult), 'há '+fmtUn(c.dias)+' dias · '+fmtUn(c.ncomp)+' dias com compra em 12m'); }
+  ks += kc('Compras no período', fmtMoney(ft), fmtUn(nn)+' notas · '+fmtUn(nd)+' dias com compra');
+  ks += kc('Ticket médio por nota', fmtMoney(tk), gtk>0 ? 'clientes do mesmo tipo: '+fmtMoney(gtk) : '');
+  ks += kc('Produtos diferentes', fmtUn(np), gnp>0 ? 'clientes do mesmo tipo: '+un(gnp) : '');
+  if(!cliV){ ks += kc('Margem no período', mg==null ? '—' : fmtPct1(mg), gmg!=null ? 'grupo '+fmtPct1(gmg)+(c && c.mg!=null ? ' · 12m '+fmtPct1(c.mg) : '') : '');
+             if(ng) ks += kc('Posição no grupo', fmtUn(+gr[8]||1)+'º de '+fmtUn(ng+1), 'em faturamento'+(tipoNm ? ' · '+escapeHtml(tipoNm) : '')); }
+  var resumo = '<div class="mv-kpis">'+ks+'</div>';
+  // ---- comparação com clientes do mesmo tipo
+  function lin(t, v, gv, fmt, ppt){
+    var dif = ppt ? (v!=null && gv!=null ? v-gv : null) : (gv>0 ? (v/gv-1)*100 : null);
+    var cls = dif==null || Math.abs(dif) < (ppt ? 1 : 5) ? '' : (dif>0 ? 'pos' : 'neg');
+    return '<tr><td>'+t+'</td><td class="mono">'+fmt(v)+'</td><td class="mono">'+fmt(gv)+'</td><td class="mono '+cls+'">'+(dif==null ? '—' : (dif>0?'+':'')+(ppt ? dif.toFixed(1).replace('.',',')+' p.p.' : dif.toFixed(0)+'%'))+'</td></tr>';
+  }
+  var comp = ft>0 && ng ? '<table class="data-table cc-tab"><thead><tr><th>No período</th><th>'+(cliV ? 'Sua empresa' : 'Cliente')+'</th><th>Média dos clientes do mesmo tipo</th><th>Diferença</th></tr></thead><tbody>' +
+      lin('Compras (R$)', ft, gft, fmtMoney) + (cliV ? '' : lin('Margem', mg, gmg, ccPct, true)) + lin('Notas fiscais', nn, gnn, un) + lin('Ticket médio por nota', tk, gtk, fmtMoney) +
+      lin('Dias com compra', nd, gnd, un) + lin('Produtos diferentes', np, gnp, un) + '</tbody></table>' +
+      '<p class="mv-nota">Comparação com '+fmtUn(ng)+' clientes'+(tipoNm ? ' do tipo '+escapeHtml(tipoNm) : '')+' que compraram no mesmo período'+(cliV ? '' : ', com os mesmos filtros · mediana do grupo '+fmtMoney(gmed))+'.</p>' : '';
+  // ---- evolução das compras (mesmo gráfico da tela, sem os botões)
+  var evol = '';
+  if(d.serie){ var t = document.createElement('div'); t.innerHTML = serieFunil(d.serie, 230, Object.assign({}, CCL, {margem: !cliV && CCL.margem, pk: cliV ? null : CCL.pk}));
+    Array.prototype.forEach.call(t.querySelectorAll('.fun-ctl, .fun-serie-cab .fun-sub'), function(x){ x.remove(); });
+    if(cliV) Array.prototype.forEach.call(t.querySelectorAll('.fun-leg'), function(x){ if(/Margem/.test(x.textContent)) x.remove(); });
+    Array.prototype.forEach.call(t.querySelectorAll('title'), function(x){ x.remove(); });
+    evol = t.innerHTML; }
+  // ---- o que compra: marcas, categorias, produtos (e, no interno, por quais vendedores)
+  function nomeItem(dk, r){ var nm = r[1] || '—';
+    if(dk==='produto'){ var pn = r[2] ? String(r[2]) : ''; if(pn && nm.indexOf(pn)===0) nm = nm.slice(pn.length).replace(/^\s*[-–]\s*/, '') || nm; nm = nm.replace(/^\d[\w.\/]*\s+-\s+/, '') || nm; }
+    return nm; }
+  function tabDim(dk, tit, lim){
+    var p = d[dk] || {}, it = (p.itens || []).slice(0, lim), tot = c2(p.tot), gtot = c2(p.gtot);
+    if(!it.length || !(tot>0)) return '';
+    var gcol = dk!=='vendedor' && gtot>0;
+    return '<div class="mv-tab"><h3>'+tit+' <small>'+fmtUn(p.n||it.length)+' no período</small></h3><table class="data-table"><thead><tr><th>'+(dk==='produto' ? 'Produto' : tit.replace(/^Por /,''))+'</th>'+(dk==='produto' ? '<th>PN</th>' : '')+'<th>Compras</th><th>% '+(cliV ? 'das suas compras' : 'do cliente')+'</th>'+(gcol ? '<th>% no grupo</th>' : '')+'</tr></thead><tbody>' +
+      it.map(function(r){ var f = c2(r[3]), pc = f/tot*100, pg = gcol ? c2(r[6])/gtot*100 : null, df = pg==null ? 0 : pc-pg;
+        return '<tr><td class="mv-nm">'+escapeHtml(nomeItem(dk, r))+'</td>'+(dk==='produto' ? '<td class="mono">'+escapeHtml(r[2] ? String(r[2]) : '')+'</td>' : '')+'<td class="mono">'+fmtMoney(f)+'</td><td class="mono">'+fmtPct1(pc)+'</td>' +
+          (gcol ? '<td class="mono '+(df>=2 ? 'pos' : (df<=-2 ? 'neg' : ''))+'">'+fmtPct1(pg)+'</td>' : '')+'</tr>'; }).join('') +
+      '</tbody></table></div>';
+  }
+  var mix = '<div class="mv-2">'+tabDim('marca', 'Por marca', 10)+tabDim('categoria', 'Por categoria', 10)+'</div>' + tabDim('produto', 'Produtos mais comprados', 15) + (cliV ? '' : tabDim('vendedor', 'Por vendedor', 8));
+  // ---- análises (só no interno)
+  var gp = d.gap || {}, gi = gp.itens || [], nc = +gp.ncli || 0;
+  var ins = cliV ? '' : ccInsights(d, {ft:ft, mg:mg, nn:nn, nd:nd, np:np, tk:tk, gft:gft, gmed:gmed, gmg:gmg, gnn:gnn, gnd:gnd, gnp:gnp, gtk:gtk, ng:ng, pos:+gr[8]||1, nv:+cl[7]||0}, c, gi, nc);
+  // ---- oportunidades, com uma coluna para marcar o interesse durante a visita
+  var gap = gi.length ? '<table class="data-table mv-gap"><thead><tr><th class="mv-ck">Interesse</th><th>Produto</th><th>PN</th><th>Clientes do mesmo tipo que compram</th>'+(cliV ? '' : '<th>Faturamento no grupo</th>')+'</tr></thead><tbody>' +
+      gi.slice(0, 20).map(function(r){ var nm = r[1] || '—', pn = r[2] ? String(r[2]) : ''; if(pn && nm.indexOf(pn)===0) nm = nm.slice(pn.length).replace(/^\s*[-–]\s*/, '') || nm;
+        return '<tr><td class="mv-ck"><span class="mv-box"></span></td><td class="mv-nm">'+escapeHtml(nm)+'</td><td class="mono">'+escapeHtml(pn)+'</td><td class="mono">'+(nc ? fmtPct1(+r[3]/nc*100) : fmtUn(+r[3]))+'</td>'+(cliV ? '' : '<td class="mono">'+fmtMoney(c2(r[4]))+'</td>')+'</tr>'; }).join('') + '</tbody></table>' : '';
+  // ---- pauta sugerida (interno) e espaço para anotações
+  var pauta = [];
+  if(!cliV){
+    if(gi.length) pauta.push('Apresentar as oportunidades: '+gi.slice(0,3).map(function(r){ return '<b>'+escapeHtml(nomeItem('produto', r))+'</b>'; }).join(', ')+'.');
+    if(c && c.dias > 30) pauta.push('Entender por que não compra há <b>'+fmtUn(c.dias)+' dias</b> (última compra em '+cliData(c.ult)+').');
+    if(mg!=null && gmg!=null && mg-gmg <= -3) pauta.push('Rever a condição comercial: margem '+fmtPct1(mg)+' contra '+fmtPct1(gmg)+' no grupo.');
+    if(gnp>0 && np < gnp*0.6) pauta.push('Ampliar o mix: compra '+fmtUn(np)+' produtos diferentes, o grupo compra '+un(gnp)+' em média.');
+    pauta.push('Confirmar contatos, prazo de pagamento, entrega e concorrentes que atendem o cliente.');
+  }
+  var linhas = function(n){ var s = ''; for(var i=0;i<n;i++) s += '<div class="mv-linha"></div>'; return s; };
+  var notas = (pauta.length ? '<h3>Pauta sugerida</h3><ul class="mv-pauta">'+pauta.map(function(x){ return '<li><span class="mv-box"></span><span>'+x+'</span></li>'; }).join('')+'</ul>' : '') +
+    '<div class="mv-2 mv-notas"><div><h3>Anotações da visita</h3>'+linhas(9)+'</div><div><h3>Próximos passos e combinados</h3>'+linhas(9)+'</div></div>' +
+    '<div class="mv-assin"><div>Data da visita: ____/____/________</div><div>Próximo contato: ____/____/________</div></div>';
+  var printCss = '@page{size:A4 portrait;margin:10mm 9mm 12mm;@bottom-right{content:"Pág. " counter(page) " de " counter(pages);font-family:Arial,sans-serif;font-size:9px;color:#8a8f98;}}' +
+    'html,body{height:auto!important;overflow:visible!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+    'body{display:block!important;padding:14px;margin:0;color:var(--text);font-family:Manrope,Arial,sans-serif;}' +
+    '.pdf-cab{display:flex;justify-content:space-between;gap:24px;align-items:center;padding:0 90px 10px 0;margin-bottom:10px;border-bottom:2px solid var(--accent);}' +
+    '.pdf-cab h1{font-family:Sora,sans-serif;font-size:21px;margin:4px 0 2px;color:var(--text);} .mv-id{font-size:11.5px;color:var(--text-2);}' +
+    '.pdf-marca{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700;}' +
+    '.pdf-logo-pg{position:fixed;top:0;right:0;height:15px;width:auto;filter:brightness(0);z-index:5;}' +
+    '.pdf-info{display:grid;grid-template-columns:repeat('+(cliV ? 3 : 4)+',minmax(0,1fr));gap:8px;margin-bottom:10px;}' +
+    '.pdf-cel{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:6px 9px;} .pdf-cel span{display:block;font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:2px;} .pdf-cel b{font-size:11px;font-weight:600;color:var(--text);}' +
+    '.pdf-filtros{border:1px solid var(--border);border-radius:8px;padding:6px 9px;margin-bottom:10px;font-size:10.5px;} .pdf-filtros>span{display:block;font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:2px;}' +
+    '.mv-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 6px;} .mv-k{border:1px solid var(--border);border-radius:8px;padding:7px 9px;break-inside:avoid;} .mv-k span{display:block;font-size:8.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);} .mv-k b{display:block;font-size:15px;font-family:Sora,sans-serif;margin:2px 0 1px;color:var(--text);} .mv-k small{display:block;font-size:9.5px;color:var(--text-2);line-height:1.3;}' +
+    '.mv-sec{margin:14px 0 0;} .mv-sec h2{font-family:Sora,sans-serif;font-size:14px;margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid var(--border);color:var(--text);break-after:avoid;} .mv-sub2{font-size:10.5px;color:var(--text-2);margin:0 0 6px;}' +
+    '.mv-sec h3{font-size:11.5px;margin:8px 0 4px;color:var(--text);break-after:avoid;} .mv-sec h3 small{font-weight:400;color:var(--text-muted);}' +
+    'table.data-table{min-width:0!important;width:100%;font-size:10.5px;border-collapse:collapse;} .data-table th{font-size:9px;padding:4px 6px!important;text-align:left;} .data-table td{padding:3px 6px!important;} .data-table tr{break-inside:avoid;}' +
+    '.mv-nm{max-width:300px;white-space:normal!important;} .cc-tab td.pos,.mv-tab td.pos{color:var(--good);} .cc-tab td.neg,.mv-tab td.neg{color:var(--critical);}' +
+    '.mv-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;} .mv-tab{break-inside:avoid;}' +
+    '.mv-nota{font-size:10px;color:var(--text-muted);margin:4px 0 0;}' +
+    '.fun-serie{break-inside:avoid;margin:0!important;padding:0!important;border:0!important;background:none!important;} .fun-serie h3{font-size:11.5px;} .fun-serie .chart-scroll{overflow:visible!important;} .fun-serie svg{width:100%!important;height:auto!important;} .fun-col-g{cursor:default;}' +
+    '.cc-ins{font-size:11px!important;gap:5px!important;} .cc-ins li{break-inside:avoid;}' +
+    '.mv-ck{width:46px;text-align:center!important;} .mv-box{display:inline-block;width:11px;height:11px;border:1.4px solid var(--text-2);border-radius:2px;vertical-align:middle;}' +
+    '.mv-pauta{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:11px;} .mv-pauta li{display:flex;gap:8px;align-items:flex-start;break-inside:avoid;} .mv-pauta .mv-box{margin-top:2px;flex:0 0 auto;}' +
+    '.mv-notas{margin-top:6px;break-inside:avoid;} .mv-linha{height:22px;border-bottom:1px solid var(--border-strong);}' +
+    '.mv-assin{display:flex;gap:40px;margin-top:14px;font-size:11px;color:var(--text-2);}' +
+    '.mv-quebra{break-before:page;}' +
+    '@media print{.pdf-dica{display:none;}} .pdf-dica{font-size:12px;color:var(--text-muted);margin-bottom:10px;}';
+  var css = Array.prototype.map.call(document.querySelectorAll('style'), function(s){ return s.textContent; }).join('\n');
+  var corpo = cab + info + recorte + resumo +
+    sec(cliV ? 'Comparação com clientes do mesmo perfil' : 'Cliente × clientes do mesmo tipo', '', comp) +
+    sec('Evolução das compras', '', evol) +
+    sec('O que '+(cliV ? 'vocês compram' : 'o cliente compra'), '"% no grupo" é a participação do item nas compras dos clientes do mesmo tipo: verde quando '+(cliV ? 'vocês compram' : 'ele compra')+' mais, vermelho quando compra menos.', mix, 'mv-quebra') +
+    sec('Análises não óbvias', 'Leituras que não aparecem à primeira vista, comparando com os clientes do mesmo tipo.', ins) +
+    sec(cliV ? 'Sugestões: produtos que clientes do mesmo perfil compram e vocês ainda não' : 'Oportunidades: o que clientes do mesmo tipo compram e ele não', 'Produtos comprados pelo maior número de clientes do mesmo tipo no período. Marque na visita os que interessam.', gap, 'mv-quebra') +
+    sec('Pauta e anotações', '', notas, gap ? '' : 'mv-quebra');
+  var html = '<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>Visita - '+escapeHtml(nome)+'</title>' +
+    '<style>'+css+'</style><style>'+printCss+'</style></head><body>' +
+    '<img class="pdf-logo-pg" alt="Nova" src="'+LOGO_PDF+'">' +
+    '<div class="pdf-dica">Na janela de impressão, escolha "Salvar como PDF" e marque "Gráficos de fundo".</div>' + corpo + '</body></html>';
   w.document.open(); w.document.write(html); w.document.close();
   var impresso = false;
   function imprimir(){ if(impresso) return; impresso = true; var fz = w.document.fonts && w.document.fonts.ready; (fz ? Promise.race([fz, new Promise(function(r){ setTimeout(r, 3000); })]) : Promise.resolve()).then(function(){ try{ w.focus(); w.print(); }catch(e){} }); }
