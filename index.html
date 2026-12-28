@@ -13721,7 +13721,8 @@ function avObj(r){
     prox:r[18] ? String(r[18]).slice(0,10) : null, desde:r[19] ? String(r[19]).slice(0,10) : null, raiz:r[20] ? String(r[20]).slice(0,10) : null, ult:r[21] ? String(r[21]).slice(0,10) : null};
 }
 function avStatus(v){ return v.st==='agendada' && v.data < isoDia(new Date()) ? 'atrasada' : v.st; }
-function avPodeEditar(v){ return !!(AV.d && (AV.d.tudo || v.meu)); }
+// permissões marcadas no cadastro de usuários (visitas.incluir / alterar / excluir); o BI pode tudo
+function avPode(k){ return !!(AV.d && AV.d[k]); }
 function avCarregar(forcar){
   avLigar();
   var per = avPeriodo(), seq = ++AV.seq, lista = document.getElementById('avLista');
@@ -13767,11 +13768,19 @@ function avLeitura(v){
 function avDesenhar(){
   var D = AV.d; if(!D) return;
   var hoje = isoDia(new Date()), ref = D.ref || hoje, L = avFiltradas();
+  // cada usuário enxerga só as visitas em seu nome (gestor ligado ao login na guia Pessoas); BI e diretoria veem todos
+  document.getElementById('avGest').hidden = !D.tudo;
+  if(!D.tudo && !D.gestor){
+    document.querySelector('[data-av="novo"]').hidden = true;
+    ['avKpis', 'avAlertas', 'avGestores'].forEach(function(k){ document.getElementById(k).innerHTML = ''; });
+    document.getElementById('avLista').innerHTML = '<p class="note-muted">Seu usuário ainda não está ligado a um gestor. Peça ao BI ou à diretoria para ligar seu login ao seu nome na guia Pessoas (quadro Gestores).</p>';
+    return;
+  }
   // gestores no seletor
   var gs = document.getElementById('avGest'), gv = AV.gestor;
   gs.innerHTML = '<option value="">Todos os gestores</option>'+D.gestores.filter(function(g){ return g[4] || D.vis.some(function(v){ return v.g===g[0]; }); })
     .map(function(g){ return '<option value="'+g[0]+'"'+(String(g[0])===gv ? ' selected' : '')+'>'+escapeHtml(g[1])+(g[3] ? ' · '+escapeHtml(g[3]) : '')+'</option>'; }).join('');
-  document.querySelector('[data-av="novo"]').hidden = !D.gestores.some(function(g){ return g[4]; });
+  document.querySelector('[data-av="novo"]').hidden = !avPode('incluir') || !D.gestores.some(function(g){ return g[4]; });
   // indicadores
   var st = {agendada:0, atrasada:0, realizada:0, cancelada:0}; L.forEach(function(v){ st[avStatus(v)]++; });
   var real = L.filter(function(v){ return v.st==='realizada'; });
@@ -13810,7 +13819,7 @@ function avDesenhar(){
   var h = dias.length ? dias.map(function(d){
     var dd = avDt(d);
     return '<div class="av-dia'+(d===hoje ? ' hoje' : '')+'"><div class="av-dia-t">'+DOW[dd.getDay()]+' '+avBr(d)+(d===hoje ? ' · hoje' : '')+'</div>'+porDia[d].map(function(v){
-      var s = avStatus(v), lt = avLeitura(v), g = avGestor(v.g), fe = v.st==='agendada' ? avFerias(v.g, v.data) : null, ed = avPodeEditar(v);
+      var s = avStatus(v), lt = avLeitura(v), g = avGestor(v.g), fe = v.st==='agendada' ? avFerias(v.g, v.data) : null, ed = avPode('alterar'), ex = avPode('excluir');
       return '<div class="av-it st-'+s+'"><span class="av-h">'+(v.hora||'—')+'</span>'+
         '<span class="av-main"><b>'+escapeHtml(v.razao)+'</b> <span class="av-tag o-'+v.org+'">'+(v.org==='base' ? 'Base' : 'Prospecção')+'</span> <span class="av-tag s-'+s+'">'+AV_ST[s]+'</span>'+
           (fe ? ' <span class="av-tag s-atrasada" title="O gestor está de '+escapeHtml(PF_TIPO[fe[3]]||fe[3])+' nesta data">Gestor ausente</span>' : '')+
@@ -13818,7 +13827,7 @@ function avDesenhar(){
           (v.res ? '<small class="av-res">Resultado: '+escapeHtml(v.res)+'</small>' : '')+'</span>'+
         '<span class="av-lt '+lt.c+'">'+escapeHtml(lt.t)+'</span>'+
         '<span class="pf-acoes">'+(ed && v.st==='agendada' ? '<button type="button" class="tbtn" data-av-reg="'+v.id+'">Registrar</button>' : '')+
-          (ed ? '<button type="button" class="tbtn" data-av-ed="'+v.id+'">Editar</button><button type="button" class="tbtn" data-av-x="'+v.id+'">Excluir</button>' : '')+'</span></div>';
+          (ed ? '<button type="button" class="tbtn" data-av-ed="'+v.id+'">Editar</button>' : '')+(ex ? '<button type="button" class="tbtn" data-av-x="'+v.id+'">Excluir</button>' : '')+'</span></div>';
     }).join('')+'</div>';
   }).join('') : '<p class="note-muted">Nenhuma visita '+(AV.gestor||AV.org||AV.st ? 'com estes filtros ' : '')+'neste período.</p>';
   document.getElementById('avLista').innerHTML = h;
@@ -14061,12 +14070,13 @@ function pfDesenhar(){
         (ed ? '<td class="pf-acoes"><button type="button" class="tbtn" data-pfe="'+f[0]+'">Editar</button><button type="button" class="tbtn" data-pfx="'+f[0]+'">Excluir</button></td>' : '')+'</tr>'; }).join('')+'</tbody></table>'
     : '<p class="note-muted">Nenhum período em '+y+'.</p>';
   // gestores
-  document.getElementById('pfGest').innerHTML = D.pessoas.length ? '<table class="data-table pf-tab"><thead><tr><th>Nome</th><th>Cargo</th><th>Loja</th><th>Situação</th>'+(ed ? '<th></th>' : '')+'</tr></thead><tbody>'+
-    D.pessoas.map(function(p){ return '<tr'+(p[4] ? '' : ' style="opacity:.55"')+'><td>'+escapeHtml(p[1])+'</td><td>'+escapeHtml(p[2]||'')+'</td><td>'+escapeHtml(p[3]||'')+'</td><td>'+(p[4] ? 'Ativo' : 'Inativo')+'</td>'+
+  document.getElementById('pfGest').innerHTML = D.pessoas.length ? '<table class="data-table pf-tab"><thead><tr><th>Nome</th><th>Cargo</th><th>Loja</th><th>Usuário (agenda)</th><th>Situação</th>'+(ed ? '<th></th>' : '')+'</tr></thead><tbody>'+
+    D.pessoas.map(function(p){ return '<tr'+(p[4] ? '' : ' style="opacity:.55"')+'><td>'+escapeHtml(p[1])+'</td><td>'+escapeHtml(p[2]||'')+'</td><td>'+escapeHtml(p[3]||'')+'</td><td>'+escapeHtml(pfUsuarioNome(p[5]))+'</td><td>'+(p[4] ? 'Ativo' : 'Inativo')+'</td>'+
       (ed ? '<td class="pf-acoes"><button type="button" class="tbtn" data-pfg="'+p[0]+'">Editar</button><button type="button" class="tbtn" data-pfgx="'+p[0]+'">Excluir</button></td>' : '')+'</tr>'; }).join('')+'</tbody></table>'
     : '<p class="note-muted">Nenhum gestor cadastrado.</p>';
   document.getElementById('pfGSub').textContent = pes.length+' ativo'+(pes.length!==1?'s':'')+' de até 20'+(ed ? '' : ' · só BI e diretoria alteram');
 }
+function pfUsuarioNome(id){ if(!id) return ''; var u = ((PF.d && PF.d.usuarios) || []).filter(function(x){ return x[0]===id; })[0]; return u ? u[1] : 'ligado'; }
 function pfForm(id){
   var D = PF.d, f = id ? D.ferias.filter(function(x){ return x[0]===id; })[0] : null, box = document.getElementById('pfForm');
   var pes = D.pessoas.filter(function(p){ return p[4] || (f && p[0]===f[1]); });
@@ -14090,6 +14100,8 @@ function pfGForm(id){
   var lojas = Object.keys(LOJA_MUNICIPIO).sort();
   box.innerHTML = '<div class="pf-form"><label>Nome<input type="text" id="pfGN" maxlength="80" value="'+escapeHtml(p && p[1] || '')+'"></label><label>Cargo<input type="text" id="pfGC" maxlength="60" value="'+escapeHtml(p && p[2] || '')+'" placeholder="Ex.: Gerente de loja"></label>'+
     '<label>Loja<input type="text" id="pfGL" list="pfGLl" maxlength="40" value="'+escapeHtml(p && p[3] || '')+'"><datalist id="pfGLl">'+lojas.map(function(l){ return '<option value="'+escapeHtml(l)+'">'; }).join('')+'</datalist></label>'+
+    '<label title="Login que enxerga as visitas deste gestor na agenda (Clientes › Agenda de visitas)">Usuário (agenda)<select id="pfGU"><option value="">— nenhum —</option>'+(PF.d.usuarios||[]).map(function(u){ var usado = PF.d.pessoas.some(function(x){ return x[5]===u[0] && (!p || x[0]!==p[0]); });
+      return '<option value="'+u[0]+'"'+(p && p[5]===u[0] ? ' selected' : '')+(usado ? ' disabled' : '')+'>'+escapeHtml(u[1])+(usado ? ' (já ligado)' : '')+'</option>'; }).join('')+'</select></label>'+
     (p ? '<label>Situação<select id="pfGA"><option value="1"'+(p[4] ? ' selected' : '')+'>Ativo</option><option value="0"'+(p[4] ? '' : ' selected')+'>Inativo</option></select></label>' : '')+
     '<button type="button" class="tbtn primary" data-pf="gsalvar">Salvar</button><button type="button" class="tbtn" data-pf="gcancelar">Cancelar</button></div>';
   document.getElementById('pfGN').focus();
@@ -14123,7 +14135,7 @@ document.addEventListener('click', function(e){
   }
   if(k==='gsalvar'){
     var nm = document.getElementById('pfGN').value.trim(); if(!nm){ toast('Informe o nome.'); return; }
-    var g = {acao:'pessoa', nome:nm, cargo:document.getElementById('pfGC').value, loja:document.getElementById('pfGL').value};
+    var g = {acao:'pessoa', nome:nm, cargo:document.getElementById('pfGC').value, loja:document.getElementById('pfGL').value, usuario:document.getElementById('pfGU').value};
     if(PF.gedit){ g.id = PF.gedit; g.ativo = document.getElementById('pfGA').value==='1'; }
     b.disabled = true; pfGravar(g, 'Gestor salvo.').then(function(){ document.getElementById('pfGForm').hidden = true; }, function(){ b.disabled = false; });
     return;
@@ -21719,7 +21731,9 @@ function visChipsHtml(p, disabled){
   return '<div class="u-sub" data-sg="dashboard"><span class="u-sub-g">Visuais do painel</span><div class="u-abas" data-grp="vis">'+chipsHtml(VISUAIS, visDoPerfil(p), disabled)+'</div></div>' +
     '<div class="u-sub" data-sg="dashboard"><span class="u-sub-g">Visuais por loja e canal</span><div class="u-abas" data-grp="vloja">'+chipsHtml(vlojasItens(), p && p.role==='bi' ? ['todas'] : vlojasMarcadas(p), disabled)+'</div></div>' +
     // Planos de ações: liberação para abrir os itens confidenciais (gravada como "acoes.conf"; o BI sempre abre). Vale só com a guia Planejamento.
-    '<div class="u-sub" data-sg="planejamento"><span class="u-sub-g">Planos de ações</span><div class="u-abas" data-grp="acoesconf">'+chipsHtml([{k:'conf', t:'Abrir itens confidenciais'}], (p && (p.role==='bi' || (Array.isArray(p.abas) && p.abas.indexOf('acoes.conf')!==-1))) ? ['conf'] : [], disabled)+'</div></div>';
+    '<div class="u-sub" data-sg="planejamento"><span class="u-sub-g">Planos de ações</span><div class="u-abas" data-grp="acoesconf">'+chipsHtml([{k:'conf', t:'Abrir itens confidenciais'}], (p && (p.role==='bi' || (Array.isArray(p.abas) && p.abas.indexOf('acoes.conf')!==-1))) ? ['conf'] : [], disabled)+'</div></div>' +
+    // Agenda de visitas (Clientes): o que o usuário pode fazer, gravado como "visitas.incluir/alterar/excluir"; ver vale para quem tem a guia Clientes; o BI pode tudo
+    '<div class="u-sub" data-sg="clientes"><span class="u-sub-g">Agenda de visitas</span><div class="u-abas" data-grp="visitasperm">'+chipsHtml(AV_PERM, p && p.role==='bi' ? AV_PERM.map(function(x){ return x.k; }) : AV_PERM.filter(function(x){ return Array.isArray(p && p.abas) && p.abas.indexOf('visitas.'+x.k)!==-1; }).map(function(x){ return x.k; }), disabled)+'</div></div>';
 }
 function subBotaoOk(g, k){ if(g==='vendas' && k==='onepage' && CURRENT_PROFILE && CURRENT_PROFILE.role==='vendedor') return false; return subOk(g, k); }
 function subabasAplicar(){
@@ -21764,10 +21778,12 @@ function abasComSubs(role, ab, root){
   var vis = grpSel(root, 'vis'), leg = vis.length===VIS_LEGADO.length && VIS_LEGADO.every(function(k){ return vis.indexOf(k)!==-1; });
   var vl = grpSel(root, 'vloja'); if(vl.indexOf('todas')!==-1) vl = ['todas'];
   var extra = (leg ? [] : (vis.length ? vis.map(function(k){ return 'visual.'+k; }) : ['visual.nenhum'])).concat(vl.map(function(k){ return 'vloja.'+k; }))
-    .concat(grpSel(root, 'acoesconf').length && ab.indexOf('planejamento')!==-1 ? ['acoes.conf'] : []);
+    .concat(grpSel(root, 'acoesconf').length && ab.indexOf('planejamento')!==-1 ? ['acoes.conf'] : [])
+    .concat(ab.indexOf('clientes')!==-1 ? grpSel(root, 'visitasperm').map(function(k){ return 'visitas.'+k; }) : []);
   if(!extra.length) return base;
   return (base || ABAS_PADRAO.slice()).concat(extra);
 }
+var AV_PERM = [{k:'incluir', t:'Incluir visitas'}, {k:'alterar', t:'Alterar e registrar'}, {k:'excluir', t:'Excluir visitas'}];
 var ABAS_PADRAO = ABAS.filter(function(a){ return !a.restrita; }).map(function(a){ return a.k; });
 // nulo no banco = guias padrão (sem as restritas); qualquer outra combinação vai como lista
 function abasPayload(role, ab){
