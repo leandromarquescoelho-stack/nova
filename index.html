@@ -10842,7 +10842,7 @@ function renderCliCons(){
   if(CCL.chave===chave && CCL.d){ ccDesenhar(); return; }
   var meu = ++CCL.req, grid = box.querySelector('.fun-grid');
   if(grid) grid.classList.add('carregando'); else box.innerHTML = '<p class="note-muted status-txt">Carregando a consultoria do cliente…</p>';
-  var xf = {grao:g, fil:CCL.fil};
+  var xf = {grao:g, fil:CCL.fil, v:3};   // v: versão da resposta (3 = com montadora e comparação por mediana); muda a chave do cache do navegador
   var pedidos = [rpcMemo('bi_cliente_consultoria', {f:f, per:Object.assign({}, xf, perF), lim:20})];
   pedidos.push(CCL.pk ? rpcMemo('bi_cliente_consultoria', {f:f, per:Object.assign({}, xf, per), lim:20}) : Promise.resolve(null));
   // cadastro e termômetro do cliente (resumo dos últimos 12 meses, sem os filtros do painel)
