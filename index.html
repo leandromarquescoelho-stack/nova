@@ -2921,6 +2921,13 @@ table.data-table.pf-tab{ min-width:0; font-size:12px; }
 .av-busca-w .cc-sug{ top:100%; left:0; right:0; }
 .av-cnpj-info{ font-size:11.5px; flex:1 1 100%; }
 .av-med{ font-size:12px; flex:1 1 100%; } .av-med:empty{ display:none; }
+.av-top{ margin-top:6px; } .av-top summary{ cursor:pointer; color:var(--text-2); }
+.av-top-g{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px 18px; margin-top:6px; }
+.av-top-g ol{ margin:4px 0 0; padding-left:18px; } .av-top-g li{ display:flex; justify-content:space-between; gap:8px; font-size:12px; padding:1px 0; }
+.av-top-g li span:first-child{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.av-top-box{ margin:4px 0 10px 58px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:12px; }
+.av-top-t{ width:100%; border-collapse:collapse; margin-top:4px; } .av-top-t td, .av-top-t th{ padding:2px 4px; font-size:12px; text-align:left; } .av-top-t .num{ text-align:right; }
+.av-top-t td:first-child{ max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .av-top-n{ color:var(--text-2); padding-top:6px !important; font-weight:600; }
 @media (max-width:900px){ .av-it{ grid-template-columns:44px minmax(0,1fr); } .av-lt, .av-it .pf-acoes{ grid-column:2; } }
 table.data-table.pf-tab thead th{ padding:5px 10px; }
 table.data-table.pf-tab tbody td{ padding:3px 10px; line-height:1.25; height:auto; vertical-align:middle; }
@@ -14084,8 +14091,9 @@ function avDesenhar(){
           '<small>'+escapeHtml(g[1])+' · '+(v.org==='base' ? 'cód. '+escapeHtml(v.cod) : 'CNPJ '+avCnpjFmt(v.cnpj))+(v.cid ? ' · '+escapeHtml(v.cid) : '')+(v.obj ? ' · '+escapeHtml(v.obj) : '')+'</small>'+
           (v.res ? '<small class="av-res">Resultado: '+escapeHtml(v.res)+'</small>' : '')+'</span>'+
         '<span class="av-lt '+lt.c+'">'+escapeHtml(lt.t)+'</span>'+
-        '<span class="pf-acoes">'+(ed && v.st==='agendada' ? '<button type="button" class="tbtn" data-av-reg="'+v.id+'">Registrar</button>' : '')+
-          (ed ? '<button type="button" class="tbtn" data-av-ed="'+v.id+'">Editar</button>' : '')+(ex ? '<button type="button" class="tbtn" data-av-x="'+v.id+'">Excluir</button>' : '')+'</span></div>';
+        '<span class="pf-acoes">'+(v.bini ? '<button type="button" class="tbtn" data-av-top="'+v.id+'">Top 10</button>' : '')+(ed && v.st==='agendada' ? '<button type="button" class="tbtn" data-av-reg="'+v.id+'">Registrar</button>' : '')+
+          (ed ? '<button type="button" class="tbtn" data-av-ed="'+v.id+'">Editar</button>' : '')+(ex ? '<button type="button" class="tbtn" data-av-x="'+v.id+'">Excluir</button>' : '')+'</span></div>'+
+        (v.bini ? '<div class="av-top-box" id="avTop'+v.id+'" hidden></div>' : '');
     }).join('')+'</div>';
   }).join('') : '<p class="note-muted">Nenhuma visita '+(AV.gestor||AV.org||AV.st ? 'com estes filtros ' : '')+'neste período.</p>';
   document.getElementById('avLista').innerHTML = h;
@@ -14161,7 +14169,35 @@ function avMedTxt(m, gravada){
   var el = document.getElementById('avFMed'); if(!el) return;
   if(!m || !m.n && !gravada){ el.innerHTML = '<span class="note-muted">Sem histórico de compras: o crescimento vai aparecer como novo cliente.</span>'; return; }
   var g = m.n > 1 ? ' ('+m.n+' CNPJs da raiz '+avRaizFmt(m.raiz)+', matriz + filiais)' : '';
-  el.innerHTML = (gravada ? 'Base gravada' : m.n > 1 ? 'Média do grupo' : 'Média do cliente')+g+': <b>'+fmtMoney((+m.fat||0)/6)+'/mês</b> · '+Math.round((+m.qtd||0)/6)+' peças/mês <span class="note-muted">(6 meses fechados, '+avMesAno(m.ini)+' a '+avMesAno(m.fim)+(gravada ? '' : ' · fica gravada na visita como base do acompanhamento')+')</span>';
+  el.innerHTML = (gravada ? 'Base gravada' : m.n > 1 ? 'Média do grupo' : 'Média do cliente')+g+': <b>'+fmtMoney((+m.fat||0)/6)+'/mês</b> · '+Math.round((+m.qtd||0)/6)+' peças/mês <span class="note-muted">(6 meses fechados, '+avMesAno(m.ini)+' a '+avMesAno(m.fim)+(gravada ? '' : ' · fica gravada na visita como base do acompanhamento')+')</span>'+(m.top ? avTopPrev(m.top) : '');
+}
+// top 10 de marcas, categorias e produtos (6 meses fechados, CNPJ agrupado): [id, nome, R$ no período, peças]
+var AV_TOPK = [['marca','Marcas'],['categoria','Categorias'],['produto','Produtos']];
+function avTopPrev(t){
+  if(!AV_TOPK.some(function(k){ return t[k[0]] && t[k[0]].length; })) return '';
+  return '<details class="av-top"><summary>Top 10 de marcas, categorias e produtos (média por mês, fica gravado na visita)</summary><div class="av-top-g">'+
+    AV_TOPK.map(function(k){ var L = t[k[0]] || [];
+      return '<div><b>'+k[1]+'</b><ol>'+(L.length ? L.map(function(x){ return '<li><span>'+escapeHtml(x[1])+'</span><span class="mono">'+fmtMoney((+x[2]||0)/6)+' · '+Math.round((+x[3]||0)/6)+' pç</span></li>'; }).join('') : '<li class="note-muted">—</li>')+'</ol></div>'; }).join('')+'</div></details>';
+}
+// comparação do top 10 gravado com as compras depois da visita (bi_visita_top_comp)
+function avTopComp(id, box){
+  box.hidden = !box.hidden; if(box.hidden || box.getAttribute('data-ok')) return;
+  box.innerHTML = '<p class="note-muted">Carregando o top 10…</p>';
+  window.__NC_rpc('bi_visita_top_comp', {p_id:id}).then(function(c){
+    if(!c || !c.ok){ box.innerHTML = '<p class="note-muted">Sem base gravada para esta visita (cliente sem compras nos 6 meses fechados antes do cadastro).</p>'; return; }
+    box.setAttribute('data-ok', '1');
+    var dep = c.dias >= 30, nota = 'Antes = média/mês de '+avMesAno(c.ini)+' a '+avMesAno(c.fim)+(c.gravada ? ' (gravado no cadastro)' : ' (recalculado nas suas lojas e canais)')+
+      ' · depois = média/mês desde a visita ('+c.dias+' dia'+(c.dias!==1 ? 's' : '')+(dep ? ')' : ', comparação vale a partir de 30 dias)');
+    box.innerHTML = '<p class="note-muted">'+nota+'</p><div class="av-top-g">'+AV_TOPK.map(function(k){
+      var L = c[k[0]] || [], N = (c.novos && c.novos[k[0]]) || [];
+      return '<div><b>'+k[1]+'</b><table class="av-top-t"><thead><tr><th></th><th class="num">Antes</th><th class="num">Depois</th><th></th></tr></thead><tbody>'+
+        (L.length ? L.map(function(x){
+          var a = +x[1]||0, d = x[3]===null ? null : +x[3], p = d===null || !dep ? null : a ? (d/a - 1)*100 : null;
+          var tag = d===null || !dep ? '' : d===0 ? '<span class="av-neg">parou</span>' : p >= 10 ? '<span class="av-pos">cresceu '+avPct(p)+'</span>' : p <= -10 ? '<span class="av-neg">caiu '+avPct(p)+'</span>' : '<span class="note-muted">estável</span>';
+          return '<tr><td>'+escapeHtml(x[0])+'</td><td class="num mono">'+fmtMoney(a)+'</td><td class="num mono">'+(d===null ? '—' : fmtMoney(d))+'</td><td>'+tag+'</td></tr>'; }).join('') : '<tr><td colspan="4" class="note-muted">—</td></tr>')+
+        (N.length ? '<tr><td colspan="4" class="av-top-n">Entraram depois da visita</td></tr>'+N.map(function(x){ return '<tr><td>'+escapeHtml(x[0])+'</td><td class="num mono">—</td><td class="num mono">'+fmtMoney(+x[1]||0)+'</td><td><span class="av-pos">novo</span></td></tr>'; }).join('') : '')+
+        '</tbody></table></div>'; }).join('')+'</div>';
+  }).catch(function(e){ box.innerHTML = '<p class="note-muted">Não foi possível carregar o top 10: '+escapeHtml(String(e && (e.message||e)).slice(0, 120))+'</p>'; });
 }
 function avMedia(cli, cnpj){
   var el = document.getElementById('avFMed'); if(!el) return;
@@ -14274,6 +14310,7 @@ function avLigar(){
     if(c){ AV.cli = {id:c.getAttribute('data-av-cli'), cod:c.getAttribute('data-cod'), razao:c.getAttribute('data-nm'), cid:c.getAttribute('data-cid')};
       document.getElementById('avFC').value = AV.cli.razao+' · cód. '+AV.cli.cod; document.getElementById('avFCS').hidden = true; avMedia(AV.cli.id, null); return; }
     if(!t.closest('.av-busca-w')){ var sg = document.getElementById('avFCS'); if(sg) sg.hidden = true; }
+    var e0 = t.closest('[data-av-top]'); if(e0){ var bx = document.getElementById('avTop'+e0.getAttribute('data-av-top')); if(bx) avTopComp(+e0.getAttribute('data-av-top'), bx); return; }
     var e1 = t.closest('[data-av-ed]'); if(e1){ avForm(+e1.getAttribute('data-av-ed'), false); return; }
     var e2 = t.closest('[data-av-reg]'); if(e2){ avForm(+e2.getAttribute('data-av-reg'), true); return; }
     var e3 = t.closest('[data-av-x]');
