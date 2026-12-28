@@ -5,7 +5,7 @@ espera o banco calcular tudo. Aqui cada consulta roda uma vez por escopo (usuár
 do mesmo jeito que o site pede, e fica guardada.
 O log é público: mostra só contagens e tempos.
 
-Variáveis: SUPABASE_DB_URL. Uso: python etl/aquecer_cache.py [--minutos 6] [--paralelo 1]
+Variáveis: SUPABASE_DB_URL. Uso: python etl/aquecer_cache.py [--minutos 12] [--paralelo 1]
 """
 import json
 import os
@@ -27,6 +27,19 @@ def periodo(fim):
     d = lambda x: x.isoformat()
     ini = fim - timedelta(days=29)
     return {'ini': d(ini), 'fim': d(fim), 'pini': d(ini - timedelta(days=30)), 'pfim': d(ini - timedelta(days=1)),
+            's7i': d(fim - timedelta(days=6)), 's7f': d(fim), 'p7i': d(fim - timedelta(days=13)), 'p7f': d(fim - timedelta(days=7))}
+
+
+def periodo_n(fim, dias, primeiro):
+    """Períodos longos do seletor (3 e 6 meses), como o site calcula: os últimos N dias até o último dia com dados,
+    e o período anterior do mesmo tamanho, cortado no primeiro dia que a base tem."""
+    d = lambda x: x.isoformat()
+    ini = max(primeiro, fim - timedelta(days=dias - 1))
+    pfim = ini - timedelta(days=1)
+    pini = max(primeiro, pfim - timedelta(days=(fim - ini).days))
+    if pfim < primeiro:
+        pini = pfim = date(1900, 1, 1)
+    return {'ini': d(ini), 'fim': d(fim), 'pini': d(pini), 'pfim': d(pfim),
             's7i': d(fim - timedelta(days=6)), 's7f': d(fim), 'p7i': d(fim - timedelta(days=13)), 'p7f': d(fim - timedelta(days=7))}
 
 
@@ -72,12 +85,14 @@ def entrada_sql(hoje, canais, ae=None):
 
 def aquecer_escopo(url, uid, hoje, canais, limite, com_produtos, fase, ae=None):
     """Uma conexão por escopo. Fase 1: tela de entrada (Vendas de hoje, ticker, destaques, metas).
-    Fase 2: painel geral e aba Vendedores, enquanto houver tempo."""
+    Fase 2: painel geral e aba Vendedores, enquanto houver tempo.
+    Fase 3: aba Vendedores nos períodos de 6 e 3 meses (comparativo e clientes novos são as consultas mais pesadas:
+    sem isto, o 1º acesso depois da carga passava do tempo limite do banco e nada ficava guardado)."""
     conn, cur = conectar(url, uid)
     try:
         f = '{}'
-        cur.execute('select public.bi_meta_leve()::jsonb -> %s ->> 1', ('dias',))
-        fim = cur.fetchone()[0]
+        cur.execute('select d ->> 0, d ->> 1 from (select public.bi_meta_leve()::jsonb -> %s d) x', ('dias',))
+        primeiro, fim = cur.fetchone()
         if not fim:
             return False
         if fase == 1:
@@ -86,6 +101,21 @@ def aquecer_escopo(url, uid, hoje, canais, limite, com_produtos, fase, ae=None):
                     cur.execute(miudo(sql), par)
                 except psycopg.Error:   # função ausente ou sem permissão ainda: segue com as outras
                     pass
+            return True
+        if fase == 3:
+            for dias in (182, 90):   # 6 meses e 3 meses (mesma conta do seletor do site)
+                pl = periodo_n(date.fromisoformat(fim[:10]), dias, date.fromisoformat((primeiro or fim)[:10]))
+                curto = json.dumps({'ini': pl['ini'], 'fim': pl['fim']})
+                for sql, par in (('select public.bi_vendedores(%s::jsonb, %s::jsonb)', (f, curto)),
+                                 ('select public.bi_vend_clientes_novos(%s::jsonb, %s::jsonb)', (f, curto)),
+                                 ("select public.bi_painel(%s::jsonb, %s::jsonb, 'c')", (f, json.dumps(pl))),
+                                 ('select public.bi_kpis(%s::jsonb, %s::jsonb)', (f, json.dumps(pl)))):
+                    if time.time() > limite:
+                        return True
+                    try:
+                        cur.execute(miudo(sql), par)
+                    except psycopg.Error:   # função ausente ou tempo esgotado: segue com as outras
+                        pass
             return True
         per = periodo(date.fromisoformat(fim[:10]))
         curto = {'ini': per['ini'], 'fim': per['fim']}
@@ -106,7 +136,7 @@ def aquecer_escopo(url, uid, hoje, canais, limite, com_produtos, fase, ae=None):
 
 def main():
     args = sys.argv[1:]
-    minutos = float(args[args.index('--minutos') + 1]) if '--minutos' in args else 6.0
+    minutos = float(args[args.index('--minutos') + 1]) if '--minutos' in args else 12.0
     paralelo = int(args[args.index('--paralelo') + 1]) if '--paralelo' in args else 1
     limite = time.time() + minutos * 60
     url = os.environ.get('SUPABASE_DB_URL')
@@ -139,7 +169,7 @@ def main():
     ok = falhas = 0
     # uma consulta pesada por vez (o banco é pequeno e os usuários continuam usando o site durante o aquecimento);
     # primeiro a tela de entrada de todos os acessos, depois o resto enquanto houver tempo
-    for fase in (1, 2):
+    for fase in (1, 2, 3):
         with ThreadPoolExecutor(max_workers=max(1, paralelo)) as ex:
             tarefas = [ex.submit(aquecer_escopo, url, uid, hoje, canais, limite, i == 0, fase, ae) for i, uid in enumerate(escolhidos)]
             for t in tarefas:
@@ -148,7 +178,7 @@ def main():
                 except Exception as e:  # noqa: BLE001  (perfil sem acesso, tempo esgotado etc.: segue)
                     falhas += 1
                     log(f'um acesso não aqueceu na fase {fase} ({type(e).__name__})')
-        log(f'fase {fase} ({"tela de entrada" if fase == 1 else "painel geral"}): {time.time() - t0:.0f} s')
+        log(f'fase {fase} ({["tela de entrada", "painel geral", "Vendedores 6 e 3 meses"][fase - 1]}): {time.time() - t0:.0f} s')
     log(f'pronto: {ok} acessos aquecidos, {falhas} com falha, {time.time() - t0:.0f} s')
 
 

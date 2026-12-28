@@ -79,7 +79,7 @@ jobs:
       - name: Aquecer o painel
         if: steps.cfg.outputs.ok == 'true' && steps.carga.outputs.carregou == 'true'
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 14
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL_CARGA || secrets.SUPABASE_DB_URL }}
-        run: python etl/aquecer_cache.py --minutos 6
+        run: python etl/aquecer_cache.py --minutos 12
