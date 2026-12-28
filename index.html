@@ -1153,7 +1153,7 @@ table.vh-mat{width:100%; border-collapse:collapse; font-size:12px; min-width:880
 .vx-ct{font-family:'Sora',sans-serif; font-size:13.5px; font-weight:700; margin-bottom:2px;}
 .vx-cs{font-size:11px; color:var(--text-muted); margin-bottom:10px;}
 .vx-cw{position:relative; height:300px;}
-.vx-le-h{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;} #vxLEmodo button, #vxGPtop button{font-size:12px; padding:5px 12px;}
+.vx-le-h{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;} #vxLEmodo button, #vxGPtop button, #vxMPtop button{font-size:12px; padding:5px 12px;}
 .vx-cw .vx-vazio{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--text-muted);}
 .vx-leg{display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--text-muted);}
 .vx-leg span{display:inline-flex; align-items:center; gap:5px;}
@@ -3603,7 +3603,10 @@ body.cx-on{overflow:hidden;}
           <div class="vx-card"><div class="vx-ct">Top Marcas &mdash; Faturamento</div><div class="vx-cs">Concentração de receita &middot; 15 maiores</div><div class="vx-cw"><canvas id="vxMF"></canvas></div></div>
           <div class="vx-card"><div class="vx-ct">Margem % por Marca</div><div class="vx-cs">Rentabilidade das 15 maiores</div><div class="vx-cw"><canvas id="vxMM"></canvas></div></div>
         </div>
-        <div class="vx-card"><div class="vx-ct">Tabela &mdash; Marcas</div><div class="vx-cs" id="vxTMsub">Todas as marcas com venda</div><div class="vx-scroll"><table class="vx-tbl" id="vxTM"></table></div></div>
+        <div class="vx-card"><div class="vx-ct">Tabela &mdash; Marcas</div><div class="vx-cs" id="vxTMsub">Todas as marcas com venda &middot; clique em uma marca para ver os produtos dela logo abaixo</div><div class="vx-scroll"><table class="vx-tbl" id="vxTM"></table></div></div>
+        <div class="vx-card" id="vxMPcard" hidden><div class="vx-le-h"><div><div class="vx-ct" id="vxMPt">Produtos da marca</div><div class="vx-cs" id="vxMPsub">Maiores faturamentos com os filtros atuais &middot; clique no cabeçalho para ordenar</div></div>
+          <div class="seg" id="vxMPtop" role="group" aria-label="Quantos produtos mostrar"><button type="button" data-v="10" aria-pressed="true">Top 10</button><button type="button" data-v="50" aria-pressed="false">Top 50</button><button type="button" data-v="100" aria-pressed="false">Top 100</button><button type="button" data-v="0" aria-pressed="false">Tudo</button></div></div>
+          <div class="vx-scroll"><table class="vx-tbl" id="vxTMP"></table></div></div>
       </div>
 
       <div class="vx-tc" data-vxpainel="grupos" hidden>
@@ -4783,7 +4786,7 @@ var REF_DIA = DAYS[N_DAYS-1];
 // cadastro de produtos e estoque item a item: só quando uma aba precisa (o dashboard não precisa)
 var PROD_OK = false, PROD_PR = null;
 var VIEWS_COM_PRODUTOS = ['estoque']; // vendedores só precisa do cadastro (nomes, marca e categoria dos produtos)
-function precisaProdutos(){ return VIEWS_COM_PRODUTOS.indexOf(state.currentView)!==-1 || (state.currentView==='vendas' && (VX.aba==='produtos' || VX.aba==='insights' || (VX.aba==='grupos' && state.categoria.length>0))) || estoqueFiltrosAtivos() || state.produto.length>0; }
+function precisaProdutos(){ return VIEWS_COM_PRODUTOS.indexOf(state.currentView)!==-1 || (state.currentView==='vendas' && (VX.aba==='produtos' || VX.aba==='insights' || (VX.aba==='grupos' && state.categoria.length>0) || (VX.aba==='marcas' && state.marca.length>0))) || estoqueFiltrosAtivos() || state.produto.length>0; }
 // só o cadastro de produtos (sem o estoque item a item): basta para a aba Vendedores
 var CAT_PR = null;
 function carregarCatalogo(){
@@ -16129,8 +16132,8 @@ function renderVendasAbas(){
   vxRenderKpis();
   var a = VX.aba;
   if(a==='lojas') vxLojas();
-  else if(a==='marcas') vxDimensao('marca', 'Marca', 'vxMF', 'vxMM', 'vxTM', VX_PAL.go, VX_PAL.go);
-  else if(a==='grupos'){ vxDimensao('categoria', 'Grupo', 'vxGF', 'vxGM', 'vxTG', VX_PAL.go, VX_PAL.go); vxGrupoProdutos(); }
+  else if(a==='marcas'){ vxDimensao('marca', 'Marca', 'vxMF', 'vxMM', 'vxTM', VX_PAL.go, VX_PAL.go); vxDimProdutos('marca'); }
+  else if(a==='grupos'){ vxDimensao('categoria', 'Grupo', 'vxGF', 'vxGM', 'vxTG', VX_PAL.go, VX_PAL.go); vxDimProdutos('categoria'); }
   else if(a==='produtos') vxProdutos();
   else if(a==='insights'){ vxInsights(); if(PRODUTOS_NO_PAINEL) renderInsights(); }
   else if(a==='regioes') vxRegioes();
@@ -16145,7 +16148,8 @@ function vxTrocarAba(aba){
   Array.prototype.forEach.call(document.querySelectorAll('[data-vxpainel]'), function(p){ p.hidden = p.getAttribute('data-vxpainel')!==(aba==='mes' ? 'hoje' : aba); });
   document.getElementById('vxKpis').hidden = ['insights','regioes','lojames','mes','hoje','onepage'].indexOf(aba)!==-1;   // os 4 cards só em Lojas, Marcas, Grupos e Produtos
   if(aba==='insights' && !PRODUTOS_NO_PAINEL){ vxInsights(); document.getElementById('insSections').innerHTML = '<p class="note-muted status-txt">Carregando produtos…</p>'; renderAll(false); return; }
-  if(aba==='grupos' && state.categoria.length && !PRODUTOS_NO_PAINEL){ vxRenderKpis(); vxDimensao('categoria', 'Grupo', 'vxGF', 'vxGM', 'vxTG', VX_PAL.go, VX_PAL.go); vxGrupoProdutos(); renderAll(false); return; }
+  if(aba==='grupos' && state.categoria.length && !PRODUTOS_NO_PAINEL){ vxRenderKpis(); vxDimensao('categoria', 'Grupo', 'vxGF', 'vxGM', 'vxTG', VX_PAL.go, VX_PAL.go); vxDimProdutos('categoria'); renderAll(false); return; }
+  if(aba==='marcas' && state.marca.length && !PRODUTOS_NO_PAINEL){ vxRenderKpis(); vxDimensao('marca', 'Marca', 'vxMF', 'vxMM', 'vxTM', VX_PAL.go, VX_PAL.go); vxDimProdutos('marca'); renderAll(false); return; }
   if(aba==='produtos' && !PRODUTOS_NO_PAINEL){ document.getElementById('vxTP').innerHTML = '<tbody><tr><td class="status-txt" style="padding:20px;">Carregando produtos…</td></tr></tbody>'; renderAll(false); return; }
   renderVendasAbas();
 }
@@ -18583,14 +18587,16 @@ function vxDimensao(t, rot, idF, idM, idT, corF, corBarra){
   vxGrafico(idM, 'bar', keys, top.map(function(r){ return +r.mg.toFixed(2); }), vxCores(top.map(function(r){ return vxMc(r.mg); }), keys, fk), {pct:true, fk:fk, keys:keys});
   vxTabela(idT, [VX_COL.rk, vxColNome(rot), VX_COL.fat, VX_COL.lb, VX_COL.qtd, VX_COL.mg, VX_COL.sh, VX_COL.vr], rows, {fk:fk, barra:corBarra, limite:300});
 }
-// Grupos: produtos das categorias clicadas (filtro de categoria), Top 10 / 50 / 100 / Tudo pelo faturamento
-function vxGrupoProdutos(){
-  var card = document.getElementById('vxGPcard'), el = document.getElementById('vxTGP'); if(!card || !el) return;
-  var cats = state.categoria || [];
-  card.hidden = !cats.length; if(!cats.length) return;
-  var n = VX.gpTop===undefined ? 10 : VX.gpTop;
-  Array.prototype.forEach.call(document.querySelectorAll('#vxGPtop [data-v]'), function(b){ b.setAttribute('aria-pressed', String(+b.getAttribute('data-v')===n)); });
-  document.getElementById('vxGPt').textContent = cats.length===1 ? 'Produtos da categoria '+cats[0] : 'Produtos das '+cats.length+' categorias escolhidas';
+// Grupos e Marcas: produtos das categorias ou marcas clicadas (o filtro já vem aplicado no banco), Top 10 / 50 / 100 / Tudo pelo faturamento
+var VX_DP = {categoria:{pre:'vxGP', tab:'vxTGP', top:'gpTop', um:'Produtos da categoria ', var:' categorias escolhidas'},
+  marca:{pre:'vxMP', tab:'vxTMP', top:'mpTop', um:'Produtos da marca ', var:' marcas escolhidas'}};
+function vxDimProdutos(dim){
+  var C = VX_DP[dim], card = document.getElementById(C.pre+'card'), el = document.getElementById(C.tab); if(!card || !el) return;
+  var sel = state[dim] || [];
+  card.hidden = !sel.length; if(!sel.length) return;
+  var n = VX[C.top]===undefined ? 10 : VX[C.top];
+  Array.prototype.forEach.call(document.querySelectorAll('#'+C.pre+'top [data-v]'), function(b){ b.setAttribute('aria-pressed', String(+b.getAttribute('data-v')===n)); });
+  document.getElementById(C.pre+'t').textContent = sel.length===1 ? C.um+sel[0] : 'Produtos das '+sel.length+C.var;
   if(!PRODUTOS_NO_PAINEL){ el.innerHTML = '<tbody><tr><td class="status-txt" style="padding:20px;">Carregando produtos…</td></tr></tbody>'; return; }
   var tot = 0, rows = [];
   filteredProducts().forEach(function(p){
@@ -18601,12 +18607,15 @@ function vxGrupoProdutos(){
   rows.forEach(function(r){ r.sh = tot>0 ? r.fat/tot*100 : 0; });
   rows.sort(function(a,b){ return b.fat-a.fat; });
   var total = rows.length, top = n>0 ? rows.slice(0, n) : rows;
-  document.getElementById('vxGPsub').textContent = (n>0 && total>n ? 'Os '+n+' maiores de '+vxN(total)+' produtos com venda' : vxN(total)+' produtos com venda')+' · faturamento '+vxM(tot)+' · clique no cabeçalho para ordenar';
+  document.getElementById(C.pre+'sub').textContent = (n>0 && total>n ? 'Os '+n+' maiores de '+vxN(total)+' produtos com venda' : vxN(total)+' produtos com venda')+' · faturamento '+vxM(tot)+' · clique no cabeçalho para ordenar';
+  var cMarca = {k:'marca', t:'Marca', td:function(r){ return '<td>'+escapeHtml(r.marca||'')+'</td>'; }},
+    cCat = {k:'grupo', t:'Categoria', td:function(r){ return '<td>'+escapeHtml(r.grupo||'')+'</td>'; }};
   var cols = [VX_COL.rk, {k:'k', t:'Código', td:function(r){ return '<td class="mn">'+escapeHtml(r.k)+'</td>'; }},
-    {k:'nome', t:'Produto', td:function(r){ return '<td class="nm" style="font-weight:600;">'+escapeHtml(r.nome||'')+'</td>'; }},
-    {k:'marca', t:'Marca', td:function(r){ return '<td>'+escapeHtml(r.marca||'')+'</td>'; }}];
-  if(cats.length>1) cols.push({k:'grupo', t:'Categoria', td:function(r){ return '<td>'+escapeHtml(r.grupo||'')+'</td>'; }});
-  vxTabela('vxTGP', cols.concat([VX_COL.fat, VX_COL.lb, VX_COL.qtd, VX_COL.mg, VX_COL.sh, VX_COL.vr]), top, {barra:VX_PAL.go});
+    {k:'nome', t:'Produto', td:function(r){ return '<td class="nm" style="font-weight:600;">'+escapeHtml(r.nome||'')+'</td>'; }}];
+  // na categoria mostra a marca; na marca mostra a categoria; a própria dimensão só aparece com mais de uma escolhida
+  if(dim==='categoria'){ cols.push(cMarca); if(sel.length>1) cols.push(cCat); }
+  else { if(sel.length>1) cols.push(cMarca); cols.push(cCat); }
+  vxTabela(C.tab, cols.concat([VX_COL.fat, VX_COL.lb, VX_COL.qtd, VX_COL.mg, VX_COL.sh, VX_COL.vr]), top, {barra:VX_PAL.go});
 }
 function vxProdutos(){
   if(!PRODUTOS_NO_PAINEL) return;
@@ -19514,7 +19523,8 @@ function vxAoTrocarTela(){
   if(VX_TV) setTimeout(function(){ if(VX.tiles) VX.tiles.redraw(); }, 1200);   // a TV termina de mudar de tamanho depois
 }
 function vxLigar(){
-  document.getElementById('vxGPtop').addEventListener('click', function(ev){ var b = ev.target.closest('[data-v]'); if(!b) return; VX.gpTop = +b.getAttribute('data-v'); vxGrupoProdutos(); });
+  document.getElementById('vxGPtop').addEventListener('click', function(ev){ var b = ev.target.closest('[data-v]'); if(!b) return; VX.gpTop = +b.getAttribute('data-v'); vxDimProdutos('categoria'); });
+  document.getElementById('vxMPtop').addEventListener('click', function(ev){ var b = ev.target.closest('[data-v]'); if(!b) return; VX.mpTop = +b.getAttribute('data-v'); vxDimProdutos('marca'); });
   document.getElementById('vxLEmodo').addEventListener('click', function(ev){ var b = ev.target.closest('[data-v]'); if(!b) return; VX.le = VX.le || {}; VX.le.modo = b.getAttribute('data-v');
     Array.prototype.forEach.call(this.querySelectorAll('[data-v]'), function(x){ x.setAttribute('aria-pressed', String(x===b)); }); vxLojasEvo(); });
   document.getElementById('vxMapFull').addEventListener('click', vxTelaCheia);
