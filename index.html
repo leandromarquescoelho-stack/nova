@@ -4100,7 +4100,7 @@ body.cx-on{overflow:hidden;}
       <div id="ccCliente">
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-head">
-          <div><h2>Funil do cliente: vendedores, marcas, categorias e produtos</h2><div class="psub">Clique em um vendedor, marca, categoria ou produto para filtrar os outros funis, os indicadores e o gráfico &middot; "grupo" = participação nos clientes do mesmo tipo</div></div>
+          <div><h2>Funil do cliente: vendedores, montadoras, marcas, categorias e produtos</h2><div class="psub">Clique em um vendedor, montadora, marca, categoria ou produto para filtrar os outros funis, os indicadores e o gráfico &middot; "grupo" = participação nos clientes do mesmo tipo</div></div>
         </div>
         <div id="ccFunil"></div>
       </div>
@@ -10668,11 +10668,12 @@ function cliqueFunil(ev){
    ============================================================ */
 var CC_DIMS = [
   {k:'vendedor',  t:'1º Vendedores', nome:'Vendedor',  un:'vendedores', cor:'var(--accent)'},
-  {k:'marca',     t:'2º Marcas',     nome:'Marca',     un:'marcas',     cor:'var(--accent-2)'},
-  {k:'categoria', t:'3º Categorias', nome:'Categoria', un:'categorias', cor:'var(--warning)'},
-  {k:'produto',   t:'4º Produtos',   nome:'Produto',   un:'produtos',   cor:'var(--cat-c)'}
+  {k:'montadora', t:'2º Montadoras', nome:'Montadora', un:'montadoras', cor:'var(--cat-b)'},
+  {k:'marca',     t:'3º Marcas',     nome:'Marca',     un:'marcas',     cor:'var(--accent-2)'},
+  {k:'categoria', t:'4º Categorias', nome:'Categoria', un:'categorias', cor:'var(--warning)'},
+  {k:'produto',   t:'5º Produtos',   nome:'Produto',   un:'produtos',   cor:'var(--cat-c)'}
 ];
-function ccVazio(){ return {vendedor:[], marca:[], categoria:[], produto:[]}; }
+function ccVazio(){ return {vendedor:[], montadora:[], marca:[], categoria:[], produto:[]}; }
 var CCL = {dims:CC_DIMS, vazio:ccVazio, semFil:true, sel:ccVazio(), pk:null, nomes:{}, req:0, d:null, chave:null, base:null, med:'fat', grao:null,
           margem:FUN.margem, fds:FUN.fds, cli:null, fil:false, info:null, boxId:'ccFunil', render:function(){ renderCliCons(); }};
 try{ CCL.fil = localStorage.getItem('nc_cc_fil')==='1'; }catch(e){}
@@ -12767,7 +12768,7 @@ function visitaPdfMontar(w, m6){
           (gcol ? '<td class="mono '+(df>=2 ? 'pos' : (df<=-2 ? 'neg' : ''))+'">'+fmtPct1(pg)+'</td>' : '')+'</tr>'; }).join('') +
       '</tbody></table></div>';
   }
-  var mix = '<div class="mv-2">'+tabDim('marca', 'Por marca', 10)+tabDim('categoria', 'Por categoria', 10)+'</div>' + tabDim('produto', 'Produtos mais comprados', 15) + (cliV ? '' : tabDim('vendedor', 'Por vendedor', 8));
+  var mix = '<div class="mv-2">'+tabDim('montadora', 'Por montadora', 10)+tabDim('marca', 'Por marca', 10)+'</div>' + tabDim('categoria', 'Por categoria', 12) + tabDim('produto', 'Produtos mais comprados', 15) + (cliV ? '' : tabDim('vendedor', 'Por vendedor', 8));
   // ---- análises (só no interno)
   var gp = d.gap || {}, gi = gp.itens || [], nc = +gp.ncli || 0;
   var ins = cliV ? '' : ccInsights(d, Object.assign({ft:ft, mg:mg, nn:nn, nd:nd, np:np, tk:tk, gft:gft, gmed:gmed, gmg:gmg, gnn:gnn, gnd:gnd, gnp:gnp, gtk:gtk, ng:ng, pos:+gr[8]||1, nv:+cl[7]||0}, cmpN ? cmpN.m : {}), c, gi, nc);
