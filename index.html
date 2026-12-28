@@ -3656,6 +3656,10 @@ body.cx-on{overflow:hidden;}
                 <option value="chev">Participação Chevrolet na frota</option>
                 <option value="cli">Quantidade de clientes</option>
               </select></label>
+              <label title="Paleta das cores do mapa (vale para faturamento, por habitante, Chevrolet e clientes)">Paleta<select class="fsel" id="vxMapPaleta">
+                <option value="atual">Paleta atual</option>
+                <option value="vv">Verde-vermelho</option>
+              </select></label>
               <span class="vx-ml">UF<div class="msel vx-msel" id="vxMapUF"></div></span>
               <span class="vx-ml" id="vxMapRegL" hidden>Região<div class="msel vx-msel" id="vxMapReg"></div></span>
               <label class="vx-chk"><input type="checkbox" id="vxMapLojas" checked> Lojas</label>
@@ -3743,7 +3747,7 @@ body.cx-on{overflow:hidden;}
         <div class="panel-head">
           <div><h2>Loja &times; mês</h2><div class="psub" id="heatSub">Faturamento mensal de cada loja &middot; cor mais forte = mês mais alto daquela loja</div></div>
           <div class="heat-ctl">
-          <select class="fsel" id="heatCor" aria-label="Cores do quadro" title="Cores do quadro"><option value="neutra">Cores neutras</option><option value="calor">Cores de calor</option></select>
+          <select class="fsel" id="heatCor" aria-label="Cores do quadro" title="Cores do quadro"><option value="neutra">Cores neutras</option><option value="calor">Cores de calor</option><option value="vv">Verde-vermelho</option></select>
           <select class="fsel" id="heatCmp" aria-label="Meses comparados na coluna de crescimento" title="Meses comparados na coluna de crescimento"></select>
           <select class="fsel" id="heatMetrica" aria-label="Métrica do Loja × mês">
             <option value="fat">Faturamento</option>
@@ -15195,8 +15199,15 @@ var HEAT_MET = {
 };
 var heatMet = 'fat', HEAT_SEQ = 0, heatCmp = '', heatCor = 'neutra';
 try{ heatCor = localStorage.getItem('heatCor') || 'neutra'; }catch(e){}
-// cor da célula: a vai de 0.03 (sem valor) a 0.63 (mês mais alto); "calor" vai do amarelo (baixo) ao vermelho (alto)
-function heatBg(a){
+// cor da célula: a vai de 0.03 (sem valor) a 0.63 (mês mais alto); "calor" vai do amarelo (baixo) ao vermelho (alto);
+// "vv" vai do vermelho (menor mês da loja) ao verde (maior), passando pelo amarelo; mês em andamento fica cinza (fora da escala)
+function heatBg(a, fora){
+  if(heatCor==='vv'){
+    if(a<0.05) return 'rgba(148,163,184,0.06)';
+    if(fora) return 'rgba(148,163,184,0.22)';
+    var u = Math.max(0, Math.min(1, (a-0.08)/0.55));
+    return 'hsla('+Math.round(120*u)+',78%,'+Math.round(46+4*Math.sin(Math.PI*u))+'%,0.62)';
+  }
   if(heatCor!=='calor' || a<0.05) return 'rgba(34,211,238,'+a.toFixed(3)+')';
   var t = Math.max(0, Math.min(1, (a-0.08)/0.55));
   return 'hsla('+Math.round(58-58*t)+',92%,'+Math.round(52-8*t)+'%,'+(0.22+0.58*t).toFixed(3)+')';
@@ -15222,7 +15233,7 @@ function heatComparacao(nM, parcial, comProj){
 function renderHeatLoja(){
   var box = document.getElementById('heatLoja'); if(!box) return;
   var sub = document.getElementById('heatSub');
-  if(sub) sub.innerHTML = HEAT_MET[heatMet].sub + ' &middot; cor mais forte = mês mais alto daquela loja';
+  if(sub) sub.innerHTML = HEAT_MET[heatMet].sub + (heatCor==='vv' ? ' &middot; verde = maior mês da loja, vermelho = menor' : ' &middot; cor mais forte = mês mais alto daquela loja');
   HEAT_SEQ++;
   if(heatMet!=='fat' && heatMet!=='qtd') return renderHeatRazao(box);
   // faturamento e quantidade: valores absolutos; a projeção da quantidade usa o mesmo fator de fechamento do faturamento da loja
@@ -15243,11 +15254,12 @@ function renderHeatLoja(){
     '<th>Total</th><th title="crescimento: escolha os meses na caixa ao lado da métrica">'+(cp ? cp.rot : '')+'</th></tr>';
   var body = lojas.map(function(o){
     var cmp = o.v.slice(0, parcial ? nM-1 : nM), mx = Math.max.apply(null, cmp.concat([1]));
+    var pos = cmp.filter(function(v){ return v>0; }), mn = pos.length ? Math.min.apply(null, pos) : 0;
     var pj = parcial && projAtiva() ? projMes(function(r){ return r.loja===o.k; }) : null;
     var tds = o.v.map(function(v,i){
-      var a = v>0 ? 0.08 + 0.55*Math.min(1, v/mx) : 0.03;
+      var a = v>0 ? 0.08 + 0.55*Math.min(1, heatCor==='vv' ? (mx>mn ? Math.max(0, (v-mn)/(mx-mn)) : 1) : v/mx) : 0.03;
       var pv = pj && i===nM-1 && pj.real>0 ? v*pj.proj/pj.real : null;
-      return '<td style="background:'+heatBg(a)+'" title="'+o.k+' · '+REAL.monthLabels[i]+': '+cheio(v)+(pv?' · projeção de fechamento '+cheio(pv):'')+'">'+(v>0?curto(v):'—') +
+      return '<td style="background:'+heatBg(a, parcial && i===nM-1)+'" title="'+o.k+' · '+REAL.monthLabels[i]+': '+cheio(v)+(pv?' · projeção de fechamento '+cheio(pv):'')+'">'+(v>0?curto(v):'—') +
         (pv ? '<div class="proj-mini">proj. '+curto(pv)+'</div>' : '')+'</td>';
     }).join('');
     var va = cp ? o.v[cp.a] : 0, vb = cp ? o.v[cp.b] : 0;
@@ -15278,7 +15290,7 @@ function renderHeatRazao(box){
           mx = cmp.length ? Math.max.apply(null, cmp) : 0, mn = cmp.length ? Math.min.apply(null, cmp) : 0;
       var tds = o.v.map(function(v,i){
         var a = v===null ? 0.03 : (parcial && i===nM-1 ? 0.08 : 0.08 + 0.55*(mx>mn ? (v-mn)/(mx-mn) : 1));
-        return '<td style="background:'+heatBg(a)+'" title="'+o.k+' · '+REAL.monthLabels[i]+': '+fmt(v)+(o.d[i]?' · '+o.d[i]:'')+'">'+fmt(v)+'</td>';
+        return '<td style="background:'+heatBg(a, v!==null && parcial && i===nM-1)+'" title="'+o.k+' · '+REAL.monthLabels[i]+': '+fmt(v)+(o.d[i]?' · '+o.d[i]:'')+'">'+fmt(v)+'</td>';
       }).join('');
       var a0 = cp ? o.v[cp.b] : null, a1 = cp ? o.v[cp.a] : null, dlt = (a0===null || a1===null) ? null : (pct ? a1-a0 : (a0>0 ? (a1-a0)/a0*100 : null));
       var dTxt = dlt===null ? '—' : (pct ? (dlt>=0?'+':'')+dlt.toFixed(1).replace('.',',')+' p.p.' : fmtPct(dlt));
@@ -18743,8 +18755,12 @@ function vxQuantis(vals, n){
   for(var i=1; i<n; i++) q.push(v[Math.min(v.length-1, Math.floor(v.length*i/n))]);
   return q;
 }
-var VX_ESCALA = ['#4a3f12', '#7d6410', '#b8900c', '#eab308', '#fde68a'];   // escala dourada (escuro = pouco, claro = muito), sem as cores dos canais
+var VX_ESCALA_DOURADA = ['#4a3f12', '#7d6410', '#b8900c', '#eab308', '#fde68a'];   // escala dourada (escuro = pouco, claro = muito), sem as cores dos canais
+var VX_ESCALA_VV = ['#dc2626', '#f97316', '#facc15', '#84cc16', '#16a34a'];         // verde-vermelho: vermelho = menor, verde = maior
+var VX_ESCALA = VX_ESCALA_DOURADA, vxPaleta = 'atual';
+try{ vxPaleta = localStorage.getItem('vxMapPaleta') || 'atual'; }catch(e){}
 function vxEscala(met, cidades){
+  VX_ESCALA = vxPaleta==='vv' ? VX_ESCALA_VV : VX_ESCALA_DOURADA;
   if(met==='margem') return {cor:function(c){ return vxMc(c.mg); }, leg:[['#ef4444','abaixo de 10%'],['#cbd5e1','10% a 15%'],['#d9f99d','15% a 25%'],['#a3e635','25% ou mais']]};
   if(met==='var') return {cor:function(c){ if(c.vr===null) return '#e2e8f0'; return c.vr<=-30 ? '#dc2626' : c.vr<=-5 ? '#fca5a5' : c.vr<5 ? '#64748b' : c.vr<30 ? '#d9f99d' : '#a3e635'; },
     leg:[['#dc2626','caiu 30% ou mais'],['#fca5a5','caiu 5% a 30%'],['#64748b','estável'],['#d9f99d','cresceu 5% a 30%'],['#a3e635','cresceu 30% ou mais'],['#e2e8f0','sem compra no período anterior']]};
@@ -19485,6 +19501,13 @@ function vxMselMapa(id, chave, opcoes, vazio){
   MSEL[id].sig = sig;
   if(aberto) document.getElementById(id).querySelector('.msel-p').hidden = false;
 }
+// margem e variação já usam vermelho (ruim) e verde (bom): a paleta não se aplica a elas
+function vxPaletaEstado(){
+  var ms = document.getElementById('vxMapMetrica'), vp = document.getElementById('vxMapPaleta'); if(!ms || !vp) return;
+  var fixa = ms.value==='margem' || ms.value==='var';
+  vp.disabled = fixa;
+  vp.title = fixa ? 'Margem e variação já usam vermelho (ruim) e verde (bom)' : 'Paleta das cores do mapa: atual (dourada) ou verde-vermelho (verde = maior, vermelho = menor)';
+}
 function vxCidCliPronto(){
   var ms = document.getElementById('vxMapMetrica');
   if(VX.aba==='regioes' && ms && ms.value==='cli' && !VX.cliRedesenho){ VX.cliRedesenho = true; try{ vxRegioes(); } finally { VX.cliRedesenho = false; } return; }
@@ -19543,7 +19566,9 @@ function vxLigar(){
   document.getElementById('vxAbas').addEventListener('click', function(ev){
     var b = ev.target.closest('[data-vxaba]'); if(b) vxTrocarAba(b.getAttribute('data-vxaba'));
   });
-  document.getElementById('vxMapMetrica').addEventListener('change', function(){ if(VX.aba==='regioes') vxRegioes(); });
+  document.getElementById('vxMapMetrica').addEventListener('change', function(){ vxPaletaEstado(); if(VX.aba==='regioes') vxRegioes(); });
+  var vp = document.getElementById('vxMapPaleta'); vp.value = vxPaleta; vxPaletaEstado();
+  vp.addEventListener('change', function(){ vxPaleta = this.value; try{ localStorage.setItem('vxMapPaleta', vxPaleta); }catch(e){} if(VX.aba==='regioes') vxRegioes(); });
   document.getElementById('vxMapLojas').addEventListener('change', function(){ if(VX.aba==='regioes') vxRegioes(); });
   document.getElementById('vxMapConc').addEventListener('change', function(){ if(VX.aba==='regioes') vxRegioes(); });
 
