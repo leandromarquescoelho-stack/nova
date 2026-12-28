@@ -2919,6 +2919,7 @@ table.data-table.pf-tab{ min-width:0; font-size:12px; }
 .av-busca-w{ position:relative; min-width:280px; flex:1; }
 .av-busca-w .cc-sug{ top:100%; left:0; right:0; }
 .av-cnpj-info{ font-size:11.5px; flex:1 1 100%; }
+.av-med{ font-size:12px; flex:1 1 100%; } .av-med:empty{ display:none; }
 @media (max-width:900px){ .av-it{ grid-template-columns:44px minmax(0,1fr); } .av-lt, .av-it .pf-acoes{ grid-column:2; } }
 table.data-table.pf-tab thead th{ padding:5px 10px; }
 table.data-table.pf-tab tbody td{ padding:3px 10px; line-height:1.25; height:auto; vertical-align:middle; }
@@ -4184,7 +4185,7 @@ body.cx-on{overflow:hidden;}
             <div id="avLista"><p class="note-muted status-txt">Carregando…</p></div>
           </div>
           <div class="panel" style="margin-bottom:14px;">
-            <div class="panel-head"><div><h2>Acompanhamento por gestor</h2><div class="psub">Cumprimento = realizadas ÷ visitas com data vencida (realizadas, atrasadas e canceladas) &middot; crescimento = média mensal de vendas do cliente depois da visita (até 6 meses) vs. média mensal dos 6 meses antes, em R$ e em peças, só com 30 dias ou mais depois da visita; cliente visitado mais de uma vez conta a primeira visita do período &middot; novos clientes = prospecções que passaram a comprar, em R$ por mês</div></div></div>
+            <div class="panel-head"><div><h2>Acompanhamento por gestor</h2><div class="psub">Cumprimento = realizadas ÷ visitas com data vencida (realizadas, atrasadas e canceladas) &middot; crescimento = média mensal de vendas do cliente depois da visita (até 6 meses) vs. a média gravada no cadastro da visita (6 meses até a última carga; visitas sem base gravada usam os 6 meses antes da visita), em R$ e em peças, só com 30 dias ou mais depois da visita; cliente visitado mais de uma vez conta a primeira visita do período &middot; novos clientes = prospecções que passaram a comprar, em R$ por mês</div></div></div>
             <div class="table-scroll" id="avGestores"></div>
           </div>
         </div>
@@ -13889,14 +13890,16 @@ function avObj(r){
   return {id:r[0], g:r[1], data:String(r[2]).slice(0,10), hora:r[3]||'', st:r[4], org:r[5], cli:r[6], cod:r[7]||'', cnpj:r[8]||'', razao:r[9]||'', cid:r[10]||'',
     obj:r[11]||'', res:r[12]||'', rem:r[13], por:r[14]||'', meu:!!r[15], fa:r[16]===null ? null : +r[16], fd:r[17]===null ? null : +r[17],
     prox:r[18] ? String(r[18]).slice(0,10) : null, desde:r[19] ? String(r[19]).slice(0,10) : null, raiz:r[20] ? String(r[20]).slice(0,10) : null, ult:r[21] ? String(r[21]).slice(0,10) : null,
-    qa:+r[22]||0, qd:+r[23]||0, dd:+r[24]||0};
+    qa:+r[22]||0, qd:+r[23]||0, dd:+r[24]||0,
+    bf:r[25]===null||r[25]===undefined ? null : +r[25], bq:+r[26]||0, bini:r[27] ? String(r[27]).slice(0,10) : null, bfim:r[28] ? String(r[28]).slice(0,10) : null};
 }
 // crescimento: média mensal dos 6 meses antes da visita x média mensal depois (até 6 meses, só o que já foi apurado)
 var AV_MES = 30.4375, AV_MIN_DIAS = 30;
+// base = média gravada no cadastro da visita (6 meses até a última carga daquele dia); visita sem base gravada usa os 6 meses antes da visita
 function avCresc(v){
-  var mA = (v.fa||0)/6, qA = v.qa/6, md = v.dd/AV_MES;
+  var gr = v.bini && v.bf!==null, mA = gr ? v.bf/6 : (v.fa||0)/6, qA = gr ? v.bq/6 : v.qa/6, md = v.dd/AV_MES;
   var mD = md > 0 ? (v.fd||0)/md : null, qD = md > 0 ? v.qd/md : null;
-  return {mA:mA, mD:mD, qA:qA, qD:qD, ok:v.dd >= AV_MIN_DIAS,
+  return {mA:mA, mD:mD, qA:qA, qD:qD, ok:v.dd >= AV_MIN_DIAS, gravada:gr, base: gr ? 'base gravada no cadastro, 6 meses até '+avBr(v.bfim) : 'base: 6 meses antes da visita',
     pct: mA > 0 && mD!==null ? (mD/mA - 1)*100 : null, qpct: qA > 0 && qD!==null ? (qD/qA - 1)*100 : null};
 }
 function avGrowth(vis){
@@ -13947,8 +13950,8 @@ function avLeitura(v){
   var ref = (AV.d && AV.d.ref) || isoDia(new Date());
   var cr = avCresc(v), prev = cr.ok ? '' : ' (prévia: '+v.dd+' dia'+(v.dd!==1?'s':'')+' depois)';
   if(v.org==='base'){
-    if(v.data > ref) return {t:'Média dos últimos 6 meses: '+fmtMoney(cr.mA)+'/mês · '+Math.round(cr.qA)+' peças/mês · última compra '+(v.ult ? avBr(v.ult) : '—'), c:''};
-    var cmp = 'Média/mês: '+fmtMoney(cr.mA)+' nos 6 meses antes → '+fmtMoney(cr.mD||0)+' depois ('+avPct(cr.pct)+' em R$, '+avPct(cr.qpct)+' em peças)'+prev;
+    if(v.data > ref) return {t:'Base: '+fmtMoney(cr.mA)+'/mês · '+Math.round(cr.qA)+' peças/mês ('+cr.base+') · última compra '+(v.ult ? avBr(v.ult) : '—'), c:''};
+    var cmp = 'Média/mês: '+fmtMoney(cr.mA)+' ('+cr.base+') → '+fmtMoney(cr.mD||0)+' depois da visita ('+avPct(cr.pct)+' em R$, '+avPct(cr.qpct)+' em peças)'+prev;
     if(v.prox) return {t:cmp+' · 1ª compra após a visita em '+avBr(v.prox), c: !cr.ok ? 'wait' : cr.pct===null || cr.pct >= 0 ? 'ok' : 'bad'};
     var ab = avDias(v.data, ref) < 60;
     return {t:cmp+' · sem compra depois da visita', c: ab ? 'wait' : 'bad'};
@@ -14067,10 +14070,12 @@ function avForm(id, registrar){
     '<div class="av-quem" id="avFQ"></div>'+
     '<label style="flex:1; min-width:200px">Objetivo<input type="text" id="avFJ" maxlength="500" value="'+escapeHtml(v && v.obj || '')+'" placeholder="Ex.: apresentar linha de baterias"></label>'+
     '<label style="flex:1 1 100%">Resultado da visita<input type="text" id="avFR" maxlength="1000" value="'+escapeHtml(v && v.res || '')+'" placeholder="O que foi tratado, próximos passos"></label>'+
-    '<span class="note-muted" id="avFAviso"></span>'+
+    '<span class="av-med" id="avFMed"></span><span class="note-muted" id="avFAviso"></span>'+
     '<button type="button" class="tbtn primary" data-av="salvar">Salvar</button><button type="button" class="tbtn" data-av="cancelar">Cancelar</button></div>';
   avFormQuem(org, v);
   avFormAviso();
+  AV.formV = v;
+  if(v && v.bini && v.bf!==null) avMedTxt({fat:v.bf, qtd:v.bq, ini:v.bini, fim:v.bfim}, true); else if(v && v.org==='base') avMedia(v.cli, null);
   box.scrollIntoView({behavior:'smooth', block:'nearest'});
   if(registrar){ var r = document.getElementById('avFR'); if(r) r.focus(); }
 }
@@ -14090,6 +14095,21 @@ function avFormAviso(){
   var el = document.getElementById('avFAviso'); if(!el) return;
   var g = +document.getElementById('avFG').value, d = document.getElementById('avFD').value, fe = d ? avFerias(g, d) : null;
   el.innerHTML = fe ? '<span class="av-neg">Atenção: o gestor está de '+escapeHtml((PF_TIPO[fe[3]]||fe[3]).toLowerCase())+' de '+avBr(fe[1])+' a '+avBr(fe[2])+'.</span>' : '';
+}
+// média do cliente (6 meses até a última carga), mostrada ao escolher o cliente; o banco grava a mesma conta ao salvar
+function avMedTxt(m, gravada){
+  var el = document.getElementById('avFMed'); if(!el) return;
+  if(!m || m.cid===null && !gravada){ el.innerHTML = '<span class="note-muted">Sem histórico de compras: o crescimento vai aparecer como novo cliente.</span>'; return; }
+  el.innerHTML = (gravada ? 'Base gravada' : 'Média do cliente')+': <b>'+fmtMoney((+m.fat||0)/6)+'/mês</b> · '+Math.round((+m.qtd||0)/6)+' peças/mês <span class="note-muted">(6 meses de '+avBr(m.ini)+' a '+avBr(m.fim)+(gravada ? '' : ' · fica gravada na visita como base do acompanhamento')+')</span>';
+}
+function avMedia(cli, cnpj){
+  var el = document.getElementById('avFMed'); if(!el) return;
+  var seq = AV.mseq = (AV.mseq||0) + 1;
+  // editando uma visita com base gravada e o mesmo cliente: mostra a gravada (o banco não refaz)
+  var fv = AV.formV; if(fv && fv.bini && fv.bf!==null && ((cli && +cli===fv.cli) || (cnpj && cnpj===fv.cnpj))){ avMedTxt({fat:fv.bf, qtd:fv.bq, ini:fv.bini, fim:fv.bfim}, true); return; }
+  el.innerHTML = '<span class="note-muted">Calculando a média do cliente…</span>';
+  window.__NC_rpc('bi_visita_media', {p_cliente: cli ? +cli : null, p_cnpj: cnpj || null}).then(function(m){ if(seq===AV.mseq) avMedTxt(m, false); })
+    .catch(function(){ if(seq===AV.mseq) el.innerHTML = ''; });
 }
 function avBuscaCli(){
   var inp = document.getElementById('avFC'), sug = document.getElementById('avFCS'); if(!inp) return;
@@ -14111,6 +14131,7 @@ function avBuscaCli(){
 function avCnpjChecar(){
   var inp = document.getElementById('avFN'), info = document.getElementById('avFNI'); if(!inp || !info) return;
   var c = inp.value.replace(/\D/g, ''); AV.cnpjInfo = null;
+  var med = document.getElementById('avFMed'); if(med) med.innerHTML = '';
   if(c.length < 14){ info.innerHTML = ''; return; }
   inp.value = avCnpjFmt(c);
   if(!avCnpjOk(c)){ info.innerHTML = '<span class="av-neg">CNPJ inválido (dígito verificador não confere).</span>'; return; }
@@ -14122,6 +14143,7 @@ function avCnpjChecar(){
     if(x){
       info.innerHTML = '<span class="av-warn">Já está no cadastro: cód. '+escapeHtml(x[1]||'')+' · '+escapeHtml(x[2]||'')+(x[4] ? ' · última compra '+avBr(x[4]) : ' · sem compra')+'. Se já compra, agende como Cliente da base.</span>';
       var z = document.getElementById('avFZ'); if(z && !z.value) z.value = x[2]||'';
+      avMedia(null, c);
     } else if(rz){
       info.innerHTML = '<span class="av-warn">Não cadastrado, mas a empresa já tem '+rz[1]+' filia'+(rz[1]>1?'is':'l')+' no cadastro ('+escapeHtml(rz[2]||'')+(rz[3] ? ', última compra '+avBr(rz[3]) : '')+').</span>';
     } else info.innerHTML = '<span class="av-pos">CNPJ novo: não está no cadastro.</span>';
@@ -14153,12 +14175,12 @@ function avSalvar(b){
 function avExportar(){
   var L = avFiltradas(); if(!L.length){ toast('Nada para exportar.'); return; }
   var dados = L.map(function(v){ var g = avGestor(v.g); return [avBr(v.data), v.hora, g[1], g[3]||'', AV_ST[avStatus(v)], v.org==='base' ? 'Base' : 'Prospecção', v.cod, avCnpjFmt(v.cnpj), v.razao, v.cid, v.obj, v.res,
-    v.fa===null ? '' : v.fa, (function(c){ return [Math.round(c.mA*100)/100, v.fd===null ? '' : v.fd, v.dd, c.mD===null ? '' : Math.round(c.mD*100)/100, c.pct===null ? '' : Math.round(c.pct*10)/10,
-      v.qa, v.qd, c.qpct===null ? '' : Math.round(c.qpct*10)/10]; })(avCresc(v)), v.prox ? avBr(v.prox) : '', avLeitura(v).t, v.por].flat(); });
+    (function(c){ return c.gravada ? v.bf : (v.fa===null ? '' : v.fa); })(avCresc(v)), (function(c){ return [Math.round(c.mA*100)/100, v.fd===null ? '' : v.fd, v.dd, c.mD===null ? '' : Math.round(c.mD*100)/100, c.pct===null ? '' : Math.round(c.pct*10)/10,
+      c.gravada ? v.bq : v.qa, v.qd, c.qpct===null ? '' : Math.round(c.qpct*10)/10, c.base]; })(avCresc(v)), v.prox ? avBr(v.prox) : '', avLeitura(v).t, v.por].flat(); });
   carregarXlsx().catch(function(){ return null; }).then(function(X){
     baixarPlanilha(X, 'agenda_visitas_'+avPeriodo().ini, 'Visitas', ['Data', 'Hora', 'Gestor', 'Loja', 'Situação', 'Origem', 'Código', 'CNPJ', 'Razão social', 'Cidade', 'Objetivo', 'Resultado',
-      'Fat. 6 meses antes', 'Média/mês antes', 'Fat. depois', 'Dias depois', 'Média/mês depois', 'Cresc. R$ %', 'Peças 6 meses antes', 'Peças depois', 'Cresc. peças %', '1ª compra após', 'Leitura', 'Registrado por'],
-      dados, [11, 7, 24, 12, 11, 11, 10, 19, 36, 18, 36, 40, 14, 13, 13, 9, 13, 10, 13, 11, 12, 13, 60, 22]);
+      'Fat. base (6 meses)', 'Média/mês base', 'Fat. depois', 'Dias depois', 'Média/mês depois', 'Cresc. R$ %', 'Peças base (6 meses)', 'Peças depois', 'Cresc. peças %', 'Origem da base', '1ª compra após', 'Leitura', 'Registrado por'],
+      dados, [11, 7, 24, 12, 11, 11, 10, 19, 36, 18, 36, 40, 14, 13, 13, 9, 13, 10, 13, 11, 12, 40, 13, 60, 22]);
   });
 }
 function avLigar(){
@@ -14170,7 +14192,7 @@ function avLigar(){
   document.getElementById('avSt').addEventListener('change', function(){ AV.st = this.value; avDesenhar(); });
   root.addEventListener('change', function(ev){
     var t = ev.target;
-    if(t.id==='avFO'){ avFormQuem(t.value, null); }
+    if(t.id==='avFO'){ avFormQuem(t.value, null); var md = document.getElementById('avFMed'); if(md) md.innerHTML = ''; }
     if(t.id==='avFG' || t.id==='avFD') avFormAviso();
   });
   root.addEventListener('input', function(ev){
@@ -14189,7 +14211,7 @@ function avLigar(){
     if(k==='salvar'){ avSalvar(b); return; }
     var c = t.closest('[data-av-cli]');
     if(c){ AV.cli = {id:c.getAttribute('data-av-cli'), cod:c.getAttribute('data-cod'), razao:c.getAttribute('data-nm'), cid:c.getAttribute('data-cid')};
-      document.getElementById('avFC').value = AV.cli.razao+' · cód. '+AV.cli.cod; document.getElementById('avFCS').hidden = true; return; }
+      document.getElementById('avFC').value = AV.cli.razao+' · cód. '+AV.cli.cod; document.getElementById('avFCS').hidden = true; avMedia(AV.cli.id, null); return; }
     if(!t.closest('.av-busca-w')){ var sg = document.getElementById('avFCS'); if(sg) sg.hidden = true; }
     var e1 = t.closest('[data-av-ed]'); if(e1){ avForm(+e1.getAttribute('data-av-ed'), false); return; }
     var e2 = t.closest('[data-av-reg]'); if(e2){ avForm(+e2.getAttribute('data-av-reg'), true); return; }
