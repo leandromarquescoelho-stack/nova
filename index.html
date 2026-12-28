@@ -12639,9 +12639,15 @@ try{ if(localStorage.getItem('nc_cc_pdf_modo')==='cli') CC_PDF_MODO = 'cli'; }ca
 function salvarVisitaPdf(){
   var d = CCL.d, c = CCL.info;
   if(!CCL.cli || !d || !d.kpi){ toast('O material da visita ainda está carregando.'); return; }
-  var cliV = CC_PDF_MODO==='cli';
   var w = window.open('', '_blank');
   if(!w){ toast('O navegador bloqueou a janela do PDF. Libere pop-ups para este site e tente de novo.'); return; }
+  try{ w.document.write('<p style="font-family:Arial,sans-serif;padding:20px;color:#666">Montando o material da visita…</p>'); }catch(e){}
+  // média dos 6 meses fechados por CNPJ agrupado: a mesma conta da Agenda de visitas (bi_visita_media); sem acesso à agenda, o bloco sai
+  var rpc = window.__NC_rpc ? window.__NC_rpc('bi_visita_media', {p_cliente: +CCL.cli.id, p_cnpj: null}) : Promise.reject();
+  Promise.race([rpc, new Promise(function(_, r){ setTimeout(r, 8000); })]).then(function(m){ visitaPdfMontar(w, m); }, function(){ visitaPdfMontar(w, null); });
+}
+function visitaPdfMontar(w, m6){
+  var d = CCL.d, c = CCL.info, cliV = CC_PDF_MODO==='cli';
   var k = d.kpi || {}, cl = k.cli || [], gr = k.grp || [];
   var nome = c ? c.razao : CCL.cli.razao, cod = c ? c.cod : CCL.cli.cod, nids = (d.ids||[]).length;
   var pp = painelPeriodo(), br = function(x){ var a = String(x).split('-'); return a[2]+'/'+a[1]+'/'+a[0]; };
@@ -12678,6 +12684,11 @@ function salvarVisitaPdf(){
   if(!cliV){ ks += kc('Margem no período', mg==null ? '—' : fmtPct1(mg), gmg!=null ? 'grupo '+fmtPct1(gmg)+(c && c.mg!=null ? ' · 12m '+fmtPct1(c.mg) : '') : '');
              if(ng) ks += kc('Posição no grupo', fmtUn(+gr[8]||1)+'º de '+fmtUn(ng+1), 'em faturamento'+(tipoNm ? ' · '+escapeHtml(tipoNm) : '')); }
   var resumo = '<div class="mv-kpis">'+ks+'</div>';
+  if(m6 && (+m6.n || +m6.fat)){
+    var nc6 = +m6.n || 1;
+    resumo += '<div class="mv-m6"><div><span>Média mensal dos últimos 6 meses fechados'+(nc6>1 ? ' · CNPJ agrupado' : '')+'</span><b>'+fmtMoney((+m6.fat||0)/6)+'/mês</b> · <b>'+fmtUn((+m6.qtd||0)/6)+' peças/mês</b></div>' +
+      '<small>'+avMesAno(m6.ini)+' a '+avMesAno(m6.fim)+' · '+(nc6>1 ? nc6+' CNPJs da raiz '+avRaizFmt(m6.raiz)+' (matriz + filiais)' : '1 CNPJ')+' · mesma base da Agenda de visitas, sem os filtros da tela</small></div>';
+  }
   // ---- comparação com clientes do mesmo tipo
   function lin(t, v, gv, fmt, ppt){
     var dif = ppt ? (v!=null && gv!=null ? v-gv : null) : (gv>0 ? (v/gv-1)*100 : null);
@@ -12741,6 +12752,7 @@ function salvarVisitaPdf(){
     '.pdf-cel{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:6px 9px;} .pdf-cel span{display:block;font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:2px;} .pdf-cel b{font-size:11px;font-weight:600;color:var(--text);}' +
     '.pdf-filtros{border:1px solid var(--border);border-radius:8px;padding:6px 9px;margin-bottom:10px;font-size:10.5px;} .pdf-filtros>span{display:block;font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:2px;}' +
     '.mv-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 6px;} .mv-k{border:1px solid var(--border);border-radius:8px;padding:7px 9px;break-inside:avoid;} .mv-k span{display:block;font-size:8.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);} .mv-k b{display:block;font-size:15px;font-family:Sora,sans-serif;margin:2px 0 1px;color:var(--text);} .mv-k small{display:block;font-size:9.5px;color:var(--text-2);line-height:1.3;}' +
+    '.mv-m6{border:1px solid var(--accent);border-left-width:4px;border-radius:8px;padding:7px 10px;margin:4px 0 6px;break-inside:avoid;} .mv-m6 span{display:block;font-size:8.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:2px;} .mv-m6 b{font-size:14px;font-family:Sora,sans-serif;color:var(--text);} .mv-m6 small{display:block;font-size:9.5px;color:var(--text-2);margin-top:2px;}' +
     '.mv-sec{margin:14px 0 0;} .mv-sec h2{font-family:Sora,sans-serif;font-size:14px;margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid var(--border);color:var(--text);break-after:avoid;} .mv-sub2{font-size:10.5px;color:var(--text-2);margin:0 0 6px;}' +
     '.mv-sec h3{font-size:11.5px;margin:8px 0 4px;color:var(--text);break-after:avoid;} .mv-sec h3 small{font-weight:400;color:var(--text-muted);}' +
     'table.data-table{min-width:0!important;width:100%;font-size:10.5px;border-collapse:collapse;} .data-table th{font-size:9px;padding:4px 6px!important;text-align:left;} .data-table td{padding:3px 6px!important;} .data-table tr{break-inside:avoid;}' +
