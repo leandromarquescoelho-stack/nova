@@ -4184,7 +4184,7 @@ body.cx-on{overflow:hidden;}
             <div id="avLista"><p class="note-muted status-txt">Carregando…</p></div>
           </div>
           <div class="panel" style="margin-bottom:14px;">
-            <div class="panel-head"><div><h2>Acompanhamento por gestor</h2><div class="psub">Cumprimento = realizadas ÷ visitas com data vencida (realizadas, atrasadas e canceladas) &middot; efeito = faturamento do cliente nos 60 dias depois da visita vs. 60 dias antes, só nas visitas com a janela de 60 dias completa</div></div></div>
+            <div class="panel-head"><div><h2>Acompanhamento por gestor</h2><div class="psub">Cumprimento = realizadas ÷ visitas com data vencida (realizadas, atrasadas e canceladas) &middot; crescimento = média mensal de vendas do cliente depois da visita (até 6 meses) vs. média mensal dos 6 meses antes, em R$ e em peças, só com 30 dias ou mais depois da visita; cliente visitado mais de uma vez conta a primeira visita do período &middot; novos clientes = prospecções que passaram a comprar, em R$ por mês</div></div></div>
             <div class="table-scroll" id="avGestores"></div>
           </div>
         </div>
@@ -13888,8 +13888,30 @@ function avPeriodo(){
 function avObj(r){
   return {id:r[0], g:r[1], data:String(r[2]).slice(0,10), hora:r[3]||'', st:r[4], org:r[5], cli:r[6], cod:r[7]||'', cnpj:r[8]||'', razao:r[9]||'', cid:r[10]||'',
     obj:r[11]||'', res:r[12]||'', rem:r[13], por:r[14]||'', meu:!!r[15], fa:r[16]===null ? null : +r[16], fd:r[17]===null ? null : +r[17],
-    prox:r[18] ? String(r[18]).slice(0,10) : null, desde:r[19] ? String(r[19]).slice(0,10) : null, raiz:r[20] ? String(r[20]).slice(0,10) : null, ult:r[21] ? String(r[21]).slice(0,10) : null};
+    prox:r[18] ? String(r[18]).slice(0,10) : null, desde:r[19] ? String(r[19]).slice(0,10) : null, raiz:r[20] ? String(r[20]).slice(0,10) : null, ult:r[21] ? String(r[21]).slice(0,10) : null,
+    qa:+r[22]||0, qd:+r[23]||0, dd:+r[24]||0};
 }
+// crescimento: média mensal dos 6 meses antes da visita x média mensal depois (até 6 meses, só o que já foi apurado)
+var AV_MES = 30.4375, AV_MIN_DIAS = 30;
+function avCresc(v){
+  var mA = (v.fa||0)/6, qA = v.qa/6, md = v.dd/AV_MES;
+  var mD = md > 0 ? (v.fd||0)/md : null, qD = md > 0 ? v.qd/md : null;
+  return {mA:mA, mD:mD, qA:qA, qD:qD, ok:v.dd >= AV_MIN_DIAS,
+    pct: mA > 0 && mD!==null ? (mD/mA - 1)*100 : null, qpct: qA > 0 && qD!==null ? (qD/qA - 1)*100 : null};
+}
+function avGrowth(vis){
+  var vis1 = {}, o = {a:0, d:0, qa:0, qd:0, n:0, novos:0, nn:0};
+  vis.slice().sort(function(x, y){ return x.data < y.data ? -1 : 1; }).forEach(function(v){
+    if(v.st!=='realizada') return;
+    var kk = v.org==='base' ? 'c'+v.cli : 'p'+v.cnpj; if(vis1[kk]) return; vis1[kk] = 1;
+    var c = avCresc(v); if(!c.ok) return;
+    if(v.org==='base'){ if(c.mA > 0){ o.a += c.mA; o.d += c.mD||0; o.qa += c.qA; o.qd += c.qD||0; o.n++; } }
+    else if(v.cod && v.prox && !(v.ult && v.ult < v.data)){ o.novos += c.mD||0; o.nn++; }
+  });
+  o.pct = o.a > 0 ? (o.d/o.a - 1)*100 : null; o.qpct = o.qa > 0 ? (o.qd/o.qa - 1)*100 : null;
+  return o;
+}
+function avPct(x){ return x===null ? '—' : (x >= 0 ? '+' : '')+x.toFixed(0)+'%'; }
 function avStatus(v){ return v.st==='agendada' && v.data < isoDia(new Date()) ? 'atrasada' : v.st; }
 // permissões marcadas no cadastro de usuários (visitas.incluir / alterar / excluir); o BI pode tudo
 function avPode(k){ return !!(AV.d && AV.d[k]); }
@@ -13923,13 +13945,15 @@ function avFiltradas(){
 // leitura de cada visita: o que aconteceu com o cliente depois dela
 function avLeitura(v){
   var ref = (AV.d && AV.d.ref) || isoDia(new Date());
+  var cr = avCresc(v), prev = cr.ok ? '' : ' (prévia: '+v.dd+' dia'+(v.dd!==1?'s':'')+' depois)';
   if(v.org==='base'){
-    if(v.data > ref) return {t:'Última compra '+(v.ult ? avBr(v.ult) : '—'), c:''};
-    if(v.prox) return {t:'Comprou em '+avBr(v.prox)+(v.prox===v.data ? ' (no dia)' : ' (+'+avDias(v.data, v.prox)+' dias)'), c:'ok'};
+    if(v.data > ref) return {t:'Média dos últimos 6 meses: '+fmtMoney(cr.mA)+'/mês · '+Math.round(cr.qA)+' peças/mês · última compra '+(v.ult ? avBr(v.ult) : '—'), c:''};
+    var cmp = 'Média/mês: '+fmtMoney(cr.mA)+' nos 6 meses antes → '+fmtMoney(cr.mD||0)+' depois ('+avPct(cr.pct)+' em R$, '+avPct(cr.qpct)+' em peças)'+prev;
+    if(v.prox) return {t:cmp+' · 1ª compra após a visita em '+avBr(v.prox), c: !cr.ok ? 'wait' : cr.pct===null || cr.pct >= 0 ? 'ok' : 'bad'};
     var ab = avDias(v.data, ref) < 60;
-    return {t:'Sem compra depois da visita'+(ab ? ' (há '+avDias(v.data, ref)+' dias)' : ' em 60 dias'), c: ab ? 'wait' : 'bad'};
+    return {t:cmp+' · sem compra depois da visita', c: ab ? 'wait' : 'bad'};
   }
-  if(v.cod && v.prox) return {t:'Virou cliente: comprou em '+avBr(v.prox)+' (+'+avDias(v.data, v.prox)+' dias)', c:'ok'};
+  if(v.cod && v.prox) return {t:'Virou cliente: comprou em '+avBr(v.prox)+' (+'+avDias(v.data, v.prox)+' dias) · '+fmtMoney(cr.mD||0)+'/mês e '+Math.round(cr.qD||0)+' peças/mês desde a visita'+prev, c:'ok'};
   if(v.cod && v.ult && v.ult < v.data) return {t:'Já era cliente (cód. '+v.cod+', última compra '+avBr(v.ult)+')', c:'warn'};
   if(v.cod) return {t:'Cadastrado'+(v.desde ? ' em '+avBr(v.desde) : '')+' (cód. '+v.cod+'), ainda sem compra', c:'wait'};
   if(v.raiz) return {t:'Não cadastrado, mas outra filial do mesmo CNPJ compra (última '+avBr(v.raiz)+')', c:'warn'};
@@ -13961,14 +13985,15 @@ function avDesenhar(){
   });
   var nB = Object.keys(cliB).length, nP = Object.keys(cnpjP).length, nC = Object.keys(conv).length, nF = Object.keys(baseFech).length, nCp = Object.keys(compr).length;
   var venc = st.realizada + st.atrasada + st.cancelada, cump = venc ? st.realizada/venc*100 : null;
+  var gr = avGrowth(real);
   function k(lb, val, sub, cls){ return '<div class="kpi-card'+(cls ? ' '+cls : '')+'"><div class="klabel">'+lb+'</div><div class="kvalue">'+val+'</div><div class="av-ksub">'+sub+'</div></div>'; }
   document.getElementById('avKpis').innerHTML = '<div class="kpi-grid av-kpis">'+
     k('Realizadas', st.realizada, cump===null ? 'nenhuma visita vencida' : 'cumprimento '+cump.toFixed(0)+'%')+
     k('Agendadas', st.agendada, 'a partir de hoje')+
     k('Atrasadas', st.atrasada, 'data passou sem registro', st.atrasada ? 'warn-card' : '')+
     k('Clientes da base', nB, nF ? Math.round(nCp/nF*100)+'% compraram depois' : 'visitados (realizadas)')+
-    k('Prospecções', nP, 'CNPJs visitados')+
-    k('Viraram clientes', nC, nP ? Math.round(nC/nP*100)+'% das prospecções' : 'compraram após a visita')+'</div>';
+    k('Crescimento (base)', avPct(gr.pct), gr.n ? fmtMoney(gr.a)+' → '+fmtMoney(gr.d)+' por mês · '+gr.n+' cliente'+(gr.n>1?'s':'')+' · peças '+avPct(gr.qpct) : 'visitas com '+AV_MIN_DIAS+'+ dias depois', gr.pct!==null && gr.pct < 0 ? 'warn-card' : '')+
+    k('Viraram clientes', nC, nP ? 'de '+nP+' prospecç'+(nP>1?'ões':'ão')+' ('+Math.round(nC/nP*100)+'%)' : 'nenhuma prospecção visitada')+'</div>';
   // alertas não óbvios
   var al = [];
   var fer = L.filter(function(v){ return v.st==='agendada' && v.data >= hoje && avFerias(v.g, v.data); });
@@ -14005,21 +14030,23 @@ function avDesenhar(){
   // por gestor
   var G = {};
   L.forEach(function(v){
-    var x = G[v.g] = G[v.g] || {ag:0, at:0, re:0, ca:0, cb:{}, cp:{}, cv:{}, fa:0, fd:0, nf:0};
+    var x = G[v.g] = G[v.g] || {ag:0, at:0, re:0, ca:0, cb:{}, cp:{}, cv:{}, vis:[]};
     var s = avStatus(v); x[{agendada:'ag', atrasada:'at', realizada:'re', cancelada:'ca'}[s]]++;
     if(v.st==='realizada'){
-      if(v.org==='base'){ x.cb[v.cli] = 1; if(avDias(v.data, ref) >= 60){ x.fa += v.fa||0; x.fd += v.fd||0; x.nf++; } }
+      x.vis.push(v);
+      if(v.org==='base') x.cb[v.cli] = 1;
       else { x.cp[v.cnpj] = 1; if(v.cod && v.prox) x.cv[v.cnpj] = 1; }
     }
   });
   var ids = Object.keys(G).sort(function(a, b){ return G[b].re - G[a].re; });
-  document.getElementById('avGestores').innerHTML = ids.length ? '<table class="data-table pf-tab"><thead><tr><th>Gestor</th><th>Loja</th><th class="num">Agendadas</th><th class="num">Realizadas</th><th class="num">Atrasadas</th><th class="num">Canceladas</th><th class="num">Cumprimento</th><th class="num">Clientes base</th><th class="num">Prospecções</th><th class="num">Viraram clientes</th><th class="num">Fat. 60d antes</th><th class="num">Fat. 60d depois</th><th class="num">Efeito</th></tr></thead><tbody>'+
+  document.getElementById('avGestores').innerHTML = ids.length ? '<table class="data-table pf-tab"><thead><tr><th>Gestor</th><th>Loja</th><th class="num">Agendadas</th><th class="num">Realizadas</th><th class="num">Atrasadas</th><th class="num">Canceladas</th><th class="num">Cumprimento</th><th class="num">Clientes base</th><th class="num">Prospecções</th><th class="num">Viraram clientes</th><th class="num">Média/mês 6m antes</th><th class="num">Média/mês depois</th><th class="num">Cresc. R$</th><th class="num">Cresc. peças</th><th class="num">Novos clientes R$/mês</th></tr></thead><tbody>'+
     ids.map(function(id){ var x = G[id], g = avGestor(+id), vc = x.re + x.at + x.ca, nb = Object.keys(x.cb).length, np = Object.keys(x.cp).length, nc = Object.keys(x.cv).length;
-      var ef = x.nf && x.fa > 0 ? (x.fd/x.fa - 1)*100 : null;
+      var gw = avGrowth(x.vis);
       return '<tr><td>'+escapeHtml(g[1])+'</td><td>'+escapeHtml(g[3]||'')+'</td><td class="num mono">'+x.ag+'</td><td class="num mono">'+x.re+'</td><td class="num mono'+(x.at ? ' av-neg' : '')+'">'+x.at+'</td><td class="num mono">'+x.ca+'</td>'+
         '<td class="num mono">'+(vc ? Math.round(x.re/vc*100)+'%' : '—')+'</td><td class="num mono">'+nb+'</td><td class="num mono">'+np+'</td><td class="num mono">'+nc+(np ? ' ('+Math.round(nc/np*100)+'%)' : '')+'</td>'+
-        '<td class="num mono">'+(x.nf ? fmtMoney(x.fa) : '—')+'</td><td class="num mono">'+(x.nf ? fmtMoney(x.fd) : '—')+'</td>'+
-        '<td class="num mono '+(ef===null ? '' : ef >= 0 ? 'av-pos' : 'av-neg')+'">'+(ef===null ? (x.nf ? 'sem compra antes' : '—') : (ef >= 0 ? '+' : '')+ef.toFixed(0)+'%')+'</td></tr>'; }).join('')+'</tbody></table>'
+        '<td class="num mono">'+(gw.n ? fmtMoney(gw.a) : '—')+'</td><td class="num mono">'+(gw.n ? fmtMoney(gw.d) : '—')+'</td>'+
+        '<td class="num mono '+(gw.pct===null ? '' : gw.pct >= 0 ? 'av-pos' : 'av-neg')+'">'+avPct(gw.pct)+'</td><td class="num mono '+(gw.qpct===null ? '' : gw.qpct >= 0 ? 'av-pos' : 'av-neg')+'">'+avPct(gw.qpct)+'</td>'+
+        '<td class="num mono">'+(gw.nn ? fmtMoney(gw.novos)+' ('+gw.nn+')' : '—')+'</td></tr>'; }).join('')+'</tbody></table>'
     : '<p class="note-muted">Sem visitas no período.</p>';
 }
 function avForm(id, registrar){
@@ -14126,10 +14153,12 @@ function avSalvar(b){
 function avExportar(){
   var L = avFiltradas(); if(!L.length){ toast('Nada para exportar.'); return; }
   var dados = L.map(function(v){ var g = avGestor(v.g); return [avBr(v.data), v.hora, g[1], g[3]||'', AV_ST[avStatus(v)], v.org==='base' ? 'Base' : 'Prospecção', v.cod, avCnpjFmt(v.cnpj), v.razao, v.cid, v.obj, v.res,
-    v.fa===null ? '' : v.fa, v.fd===null ? '' : v.fd, v.prox ? avBr(v.prox) : '', avLeitura(v).t, v.por]; });
+    v.fa===null ? '' : v.fa, (function(c){ return [Math.round(c.mA*100)/100, v.fd===null ? '' : v.fd, v.dd, c.mD===null ? '' : Math.round(c.mD*100)/100, c.pct===null ? '' : Math.round(c.pct*10)/10,
+      v.qa, v.qd, c.qpct===null ? '' : Math.round(c.qpct*10)/10]; })(avCresc(v)), v.prox ? avBr(v.prox) : '', avLeitura(v).t, v.por].flat(); });
   carregarXlsx().catch(function(){ return null; }).then(function(X){
     baixarPlanilha(X, 'agenda_visitas_'+avPeriodo().ini, 'Visitas', ['Data', 'Hora', 'Gestor', 'Loja', 'Situação', 'Origem', 'Código', 'CNPJ', 'Razão social', 'Cidade', 'Objetivo', 'Resultado',
-      'Fat. 60d antes', 'Fat. 60d depois', '1ª compra após', 'Leitura', 'Registrado por'], dados, [11, 7, 24, 12, 11, 11, 10, 19, 36, 18, 36, 40, 14, 14, 13, 44, 22]);
+      'Fat. 6 meses antes', 'Média/mês antes', 'Fat. depois', 'Dias depois', 'Média/mês depois', 'Cresc. R$ %', 'Peças 6 meses antes', 'Peças depois', 'Cresc. peças %', '1ª compra após', 'Leitura', 'Registrado por'],
+      dados, [11, 7, 24, 12, 11, 11, 10, 19, 36, 18, 36, 40, 14, 13, 13, 9, 13, 10, 13, 11, 12, 13, 60, 22]);
   });
 }
 function avLigar(){
