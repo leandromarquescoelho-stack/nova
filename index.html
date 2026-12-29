@@ -4365,6 +4365,7 @@ body.cx-on{overflow:hidden;}
                   <label>Formato<select class="fsel" data-pp="fmt"><option value="a4">A4 em pé</option><option value="quad">Quadrado (post)</option><option value="story">Story (9:16)</option></select></label>
                   <label>Colunas<select class="fsel" data-pp="cols"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
                   <label title="Quantas linhas de peças a página comporta. Os quadros dividem a altura da página. Faixas e blocos de largura toda não contam.">Linhas<select class="fsel" data-pp="lins"><option value="0">Auto</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+                  <label title="Quantos caracteres da aplicação aparecem na arte (0 = tudo). O texto completo fica guardado no campo Aplicação de cada item.">Aplicação: caracteres<input type="text" inputmode="numeric" data-pp="aplMax" style="width:70px"></label>
                   <span class="pp-linav" id="ppLinAv" hidden></span>
                   <label>Cor principal<input type="color" data-pp="cor"></label>
                   <label>Cor de destaque<input type="color" data-pp="cor2"></label>
@@ -6487,9 +6488,9 @@ function poRender(){
 /* ===== Preços: promoções (folder montado em blocos) ===== */
 var PP_FMT = {a4:{t:'A4 em pé', w:210, h:297}, quad:{t:'Quadrado (post)', w:210, h:210}, story:{t:'Story (9:16)', w:108, h:192}};
 var PP_LOJAS = 'SP IPIRANGA | 11 3619-0800\nTATUAPÉ | 11 2090-9000\nSANTO AMARO | 11 5646-2000\nS.B.CAMPO | 11 4334-8577\nCAMPINAS | 19 3737-2000\nRIBEIRÃO PRETO | 16 3968-6060\nS.J. RIO PRETO | 17 3215-5020';
-var PP = {titulo:'Ofertas da semana', sub:'Válido enquanto durar o estoque', rod:'', cor:'#0b2a4a', cor2:'#f5b800', cols:3, fmt:'a4', desc:10, cab:0, rodT:0, lins:0, wpp:'11 3619-0800', val:'', lojas:PP_LOJAS, fundo:'padrao', fundoCor:'#0b2a4a', fundoImg:'', cabImg:'', auto:false, blocos:[], fx:{}, lig:false, ini:false, sel:null};
+var PP = {titulo:'Ofertas da semana', sub:'Válido enquanto durar o estoque', rod:'', cor:'#0b2a4a', cor2:'#f5b800', cols:3, fmt:'a4', desc:10, cab:0, rodT:0, lins:0, aplMax:160, wpp:'11 3619-0800', val:'', lojas:PP_LOJAS, fundo:'padrao', fundoCor:'#0b2a4a', fundoImg:'', cabImg:'', auto:false, blocos:[], fx:{}, lig:false, ini:false, sel:null};
 function ppGuardar(){
-  var s = {titulo:PP.titulo, sub:PP.sub, rod:PP.rod, cor:PP.cor, cor2:PP.cor2, cols:PP.cols, fmt:PP.fmt, desc:PP.desc, cab:PP.cab, rodT:PP.rodT, lins:PP.lins, wpp:PP.wpp, val:PP.val, lojas:PP.lojas, fundo:PP.fundo, fundoCor:PP.fundoCor, fundoImg:PP.fundoImg, cabImg:PP.cabImg, auto:PP.auto, fx:PP.fx, blocos:PP.blocos.map(function(b){ var o = {}; Object.keys(b).forEach(function(k){ if(k!=='L' && k!=='tx' && k!=='carregando' && k!=='aplQ') o[k] = b[k]; }); return o; })};
+  var s = {titulo:PP.titulo, sub:PP.sub, rod:PP.rod, cor:PP.cor, cor2:PP.cor2, cols:PP.cols, fmt:PP.fmt, desc:PP.desc, cab:PP.cab, rodT:PP.rodT, lins:PP.lins, aplMax:PP.aplMax, wpp:PP.wpp, val:PP.val, lojas:PP.lojas, fundo:PP.fundo, fundoCor:PP.fundoCor, fundoImg:PP.fundoImg, cabImg:PP.cabImg, auto:PP.auto, fx:PP.fx, blocos:PP.blocos.map(function(b){ var o = {}; Object.keys(b).forEach(function(k){ if(k!=='L' && k!=='tx' && k!=='carregando' && k!=='aplQ') o[k] = b[k]; }); return o; })};
   try{ localStorage.setItem('nc_pr_promo', JSON.stringify(s)); }catch(e){ toast('O navegador não tem espaço para guardar tudo (imagens grandes). O folder segue na tela até fechar a página.'); }
 }
 function ppLer(){ if(PP.ini) return; PP.ini = true; try{ var s = JSON.parse(localStorage.getItem('nc_pr_promo')||'null'); if(s) Object.keys(s).forEach(function(k){ PP[k] = s[k]; }); }catch(e){} }
@@ -6507,7 +6508,12 @@ function prFotoInfo(pn){
 }
 function prFotoUrl(pn){ return prFotoInfo(pn).then(function(r){ return r && r.status==='ok' ? r.foto : null; }); }
 // aplicação da peça no site: limpa e encurta para caber no quadro
-function ppAplTexto(r){ var a = r && r.status==='ok' && r.aplicacao ? String(r.aplicacao).replace(/\s+/g, ' ').trim() : ''; return a.length > 160 ? a.slice(0, 157).replace(/[ ,;]+[^ ,;]*$/, '')+'…' : a; }
+function ppAplTexto(r){ return r && r.status==='ok' && r.aplicacao ? String(r.aplicacao).replace(/\s+/g, ' ').trim() : ''; }
+// corte da aplicação na arte: até PP.aplMax caracteres (0 = tudo), no fim de um veículo ou de uma palavra, com "…"
+function ppAplCorte(a){ var mx = +PP.aplMax; a = String(a||''); if(!(mx > 0) || a.length <= mx) return a;
+  var c = a.slice(0, mx), v = Math.max(c.lastIndexOf(' · '), c.lastIndexOf(', '));
+  if(v >= mx*0.5) c = c.slice(0, v); else { var sp = c.lastIndexOf(' '); if(sp >= mx*0.5) c = c.slice(0, sp); }
+  return c.replace(/[\s·,;:-]+$/, '')+'…'; }
 function ppMargem(b){
   if(!b.L || !(b.por > 0)) return null;
   var c = poCustoBase(b, 'maior'); if(!c) return null;
@@ -6621,7 +6627,7 @@ function ppFolhaHtml(){
       var off = b.de > 0 && b.por > 0 && b.por < b.de ? Math.round((1 - b.por/b.de)*100) : 0;
       return '<div class="pp-b pp-prod">'+(off >= 1 ? '<span class="pp-selo">-'+off+'%</span>' : (b.selo ? '<span class="pp-selo">'+escapeHtml(b.selo)+'</span>' : ''))+
         '<div class="pp-img">'+(b.foto ? '<img alt="" src="'+escapeHtml(b.foto)+'"'+(b.esc && b.esc!==100 ? ' style="transform:scale('+(b.esc/100)+')"' : '')+'>' : '<span>'+escapeHtml(b.pn)+'</span>')+'</div>'+
-        '<div class="pp-nm">'+escapeHtml(b.nome||'')+'</div>'+(b.apl && b.aplOn!==false ? '<div class="pp-apl">'+escapeHtml(b.apl)+'</div>' : '')+'<div class="pp-pn">Cód. '+escapeHtml(b.pn)+'</div>'+
+        '<div class="pp-nm">'+escapeHtml(b.nome||'')+'</div>'+(b.apl && b.aplOn!==false ? '<div class="pp-apl">'+escapeHtml(ppAplCorte(b.apl))+'</div>' : '')+'<div class="pp-pn">Cód. '+escapeHtml(b.pn)+'</div>'+
         (off >= 1 ? '<div class="pp-de">de <s>'+ccMoney(b.de)+'</s> por</div>' : '')+'<div class="pp-por">'+ppMoeda(b.por)+'</div></div>';
     }
     if(b.t==='texto') return '<div class="pp-b pp-txt'+(b.larg ? ' pp-full' : '')+'"'+ppBlocoFonte(b)+'>'+escapeHtml(b.txt||'').replace(/\n/g, '<br>')+'</div>';
@@ -6657,7 +6663,7 @@ var PP_CSS = '.pp-folha{position:relative;background:#fff;display:flex;flex-dire
   '.pp-selo{position:absolute;top:2mm;right:2mm;z-index:1;background:var(--pp-c2);font-family:var(--pp-selo-f,inherit);color:var(--pp-selo-c,#111);font-weight:var(--pp-selo-w,900);font-size:calc(3.6mm*var(--pp-selo-k,1));line-height:1.1;padding:1mm 2mm;border-radius:2mm}'+
   '.pp-txt{padding:4mm;font-family:var(--pp-txt-f,inherit);color:var(--pp-txt-c,inherit);font-weight:var(--pp-txt-w,400);font-size:calc(3.8mm*var(--pp-txt-k,1)*var(--pp-bk,1));line-height:1.35;display:flex;align-items:center} .pp-faixa{background:var(--pp-c2);font-family:var(--pp-fai-f,inherit);color:var(--pp-fai-c,#111);font-weight:var(--pp-fai-w,900);font-size:calc(6mm*var(--pp-fai-k,1)*var(--pp-bk,1));text-align:center;padding:3mm;text-transform:uppercase}'+
   '.pp-im{text-align:center} .pp-im img{width:100%;display:inline-block;vertical-align:top} .pp-rod{background:var(--pp-c);font-family:var(--pp-rod-f,inherit);color:var(--pp-rod-c,#fff);font-weight:var(--pp-rod-w,400);font-size:calc(3.2mm*var(--pp-rod-k,1));padding:3.5mm 7mm;text-align:center;line-height:1.35}'+
-  '.pp-apl{font-family:var(--pp-apl-f,inherit);color:var(--pp-apl-c,#333);font-weight:var(--pp-apl-w,400);font-size:calc(2.7mm*var(--pp-apl-k,1));line-height:1.25;margin-top:.8mm;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'+
+  '.pp-apl{font-family:var(--pp-apl-f,inherit);color:var(--pp-apl-c,#333);font-weight:var(--pp-apl-w,400);font-size:calc(2.7mm*var(--pp-apl-k,1));line-height:1.25;margin-top:.8mm}'+
   '.pp-auto .pp-grade{align-content:stretch} .pp-auto .pp-prod{min-height:0} .pp-auto .pp-img{aspect-ratio:auto;flex:1 1 0;min-height:6mm} .pp-auto .pp-img img{height:100%;width:100%}'+
   '.pp-fundo .pp-grade{background:transparent} .pp-grade{min-height:0;overflow:hidden} .pp-cab>img{max-width:45%;object-fit:contain;object-position:left center}'+
   '.pp-logo{display:block;height:11mm;aspect-ratio:480/58;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;flex:0 0 auto}'+
@@ -6692,7 +6698,7 @@ function ppEditorHtml(){
     var corpo = '';
     if(b.t==='prod'){ var mg = ppMargem(b);
       corpo = '<label>Nome no folder<input type="text" data-pp-k="nome" data-ix="'+i+'" value="'+escapeHtml(b.nome||'')+'" maxlength="60"></label>'+
-        '<label class="pp-aplE">Aplicação<input type="text" data-pp-k="apl" data-ix="'+i+'" value="'+escapeHtml(b.apl||'')+'" maxlength="200" placeholder="'+(b.aplQ ? 'sem aplicação no site: digite' : 'buscando no site…')+'"></label>'+
+        '<label class="pp-aplE">Aplicação<input type="text" data-pp-k="apl" data-ix="'+i+'" value="'+escapeHtml(b.apl||'')+'" maxlength="400" placeholder="'+(b.aplQ ? 'sem aplicação no site: digite' : 'buscando no site…')+'"></label>'+
         '<label class="pp-chk" title="Mostrar a aplicação na arte"><input type="checkbox" data-pp-k="aplOn" data-ix="'+i+'"'+(b.aplOn!==false ? ' checked' : '')+'> Mostrar</label>'+
         '<label>De (R$)<input type="text" inputmode="decimal" data-pp-k="de" data-ix="'+i+'" value="'+(b.de ? prFmt(b.de, 2) : '')+'"></label>'+
         '<label>Desconto %<input type="text" inputmode="decimal" data-pp-k="dsc" data-ix="'+i+'" value="'+(b.de > 0 && b.por > 0 ? prFmt((1 - b.por/b.de)*100, 1) : '')+'"></label>'+
@@ -6808,7 +6814,7 @@ function ppRender(){
       else if((t = b.getAttribute('data-ppf-r'))){ delete PP.fx[t]; }
       else return;
       document.getElementById('ppFontes').innerHTML = ppFontesHtml(); ppGuardar(); ppPrevia(); });
-    cfg.addEventListener('input', function(e){ var k = e.target.getAttribute('data-pp'); if(!k) return; PP[k] = k==='cols' || k==='desc' || k==='cab' || k==='rodT' || k==='lins' ? (prNumBR(e.target.value)||0) : e.target.value; ppCfgVis(); ppGuardar(); ppPrevia(); });
+    cfg.addEventListener('input', function(e){ var k = e.target.getAttribute('data-pp'); if(!k) return; PP[k] = k==='cols' || k==='desc' || k==='cab' || k==='rodT' || k==='lins' || k==='aplMax' ? (prNumBR(e.target.value)||0) : e.target.value; ppCfgVis(); ppGuardar(); ppPrevia(); });
     document.getElementById('ppAddForm').addEventListener('submit', function(e){ e.preventDefault(); var i = document.getElementById('ppAddPn'); ppAddProduto(i.value); i.value = ''; i.focus(); });
     document.getElementById('ppAddPn').addEventListener('input', function(e){ var t = e.target.value.trim(); if(t.length < 3) return; clearTimeout(PP.sugT);
       PP.sugT = setTimeout(function(){ window.__NC_rpc('bi_preco_busca', {termo:t}).then(function(r){ document.getElementById('ppAddL').innerHTML = (r||[]).slice(0, 30).map(function(x){ return '<option value="'+escapeHtml(String(x[1]))+'">'+escapeHtml(String(x[2]||'').slice(0, 70))+'</option>'; }).join(''); }).catch(function(){}); }, 450); });
@@ -6889,7 +6895,8 @@ function ppRender(){
   }
   ppFontesCarregar();
   // produtos guardados: recarrega custo e impostos para mostrar a margem no editor
-  PP.blocos.forEach(function(b){ if(b.t==='prod' && !b.aplQ && !b.apl){ b.aplQ = true; prFotoInfo(b.pn).then(function(r){ var a = ppAplTexto(r); if(a && !b.apl){ b.apl = a; ppGuardar(); ppDesenhar(); } }); } });
+  // sem aplicação, ou cortada pela versão antiga (termina em "…"): busca o texto completo
+  PP.blocos.forEach(function(b){ var cortada = /…$/.test(b.apl||''); if(b.t==='prod' && !b.aplQ && (!b.apl || cortada)){ b.aplQ = true; prFotoInfo(b.pn).then(function(r){ var a = ppAplTexto(r); if(a && (!b.apl || cortada)){ b.apl = a; ppGuardar(); ppDesenhar(); } }); } });
   PP.blocos.forEach(function(b){ if(b.t==='prod' && !b.L && !b.carregando){ b.carregando = true; prDados(b.pid).then(function(d){ b.carregando = false; if(d){ b.L = d.L; b.tx = d.tx; b.est = d.est; ppDesenhar(); } }).catch(function(){ b.carregando = false; }); } });
   ppDesenhar();
 }
