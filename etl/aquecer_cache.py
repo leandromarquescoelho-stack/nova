@@ -87,7 +87,8 @@ def aquecer_escopo(url, uid, hoje, canais, limite, com_produtos, fase, ae=None):
     """Uma conexão por escopo. Fase 1: tela de entrada (Vendas de hoje, ticker, destaques, metas).
     Fase 2: painel geral e aba Vendedores, enquanto houver tempo.
     Fase 3: aba Vendedores nos períodos de 6 e 3 meses (comparativo e clientes novos são as consultas mais pesadas:
-    sem isto, o 1º acesso depois da carga passava do tempo limite do banco e nada ficava guardado)."""
+    sem isto, o 1º acesso depois da carga passava do tempo limite do banco e nada ficava guardado), e o quadro
+    "Maiores clientes" da Consultoria nos mesmos períodos."""
     conn, cur = conectar(url, uid)
     try:
         f = '{}'
@@ -103,13 +104,18 @@ def aquecer_escopo(url, uid, hoje, canais, limite, com_produtos, fase, ae=None):
                     pass
             return True
         if fase == 3:
+            cur.execute("select id from public.bi_dim where tipo = 'tipo_cliente' and valor = 'CLIENTES'")
+            fcli = [json.dumps({'tipo_cliente': [r[0]]}) for r in cur.fetchall()]
             for dias in (182, 90):   # 6 meses e 3 meses (mesma conta do seletor do site)
                 pl = periodo_n(date.fromisoformat(fim[:10]), dias, date.fromisoformat((primeiro or fim)[:10]))
                 curto = json.dumps({'ini': pl['ini'], 'fim': pl['fim']})
+                # Clientes > Consultoria, "Maiores clientes" (10 maiores, gráfico por mês): sem filtro rápido e com Tipo de cliente = CLIENTES
+                pf = json.dumps({'ini': pl['ini'], 'fim': pl['fim'], 'grao': 'mes', 'v': 4})
+                funil = tuple(('select public.bi_clientes_funil(%s::jsonb, %s::jsonb, 10)', (fc, pf)) for fc in [f] + fcli)
                 for sql, par in (('select public.bi_vendedores(%s::jsonb, %s::jsonb)', (f, curto)),
                                  ('select public.bi_vend_clientes_novos(%s::jsonb, %s::jsonb)', (f, curto)),
                                  ("select public.bi_painel(%s::jsonb, %s::jsonb, 'c')", (f, json.dumps(pl))),
-                                 ('select public.bi_kpis(%s::jsonb, %s::jsonb)', (f, json.dumps(pl)))):
+                                 ('select public.bi_kpis(%s::jsonb, %s::jsonb)', (f, json.dumps(pl)))) + funil:
                     if time.time() > limite:
                         return True
                     try:
