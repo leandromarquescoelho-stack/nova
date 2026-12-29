@@ -2880,7 +2880,7 @@ table.data-table.vp-tbl{min-width:720px;}
 .pf-tl .hj{ position:absolute; top:-3px; bottom:-3px; border-left:2px solid var(--critical); }
 .pf-tl .bar{ position:absolute; top:3px; bottom:3px; border-radius:4px; cursor:pointer; color:#fff; font-size:10px; line-height:16px; padding:0 4px; overflow:hidden; white-space:nowrap; }
 .pf-tl .cf{ position:absolute; top:0; bottom:0; background:color-mix(in srgb, var(--critical) 22%, transparent); }
-.t-ferias, .pf-tl .bar.t-ferias{ --c:#2563eb; } .t-folga, .pf-tl .bar.t-folga{ --c:#d97706; } .t-licenca, .pf-tl .bar.t-licenca{ --c:#7c3aed; }
+.t-ferias, .pf-tl .bar.t-ferias{ --c:#2563eb; } .t-folga, .pf-tl .bar.t-folga{ --c:#d97706; } .t-licenca, .pf-tl .bar.t-licenca{ --c:#7c3aed; } .t-visita, .pf-tl .bar.t-visita{ --c:#0d9488; }
 .pf-tl .bar{ background:var(--c); }
 .pf-meses{ font-weight:700; color:var(--text-muted); font-size:10.5px; } .pf-meses .pf-tl{ background:none; height:16px; } .pf-meses .pf-tl span{ position:absolute; top:0; transform:translateX(4px); }
 .pf-leg{ display:flex; gap:14px; flex-wrap:wrap; font-size:11.5px; color:var(--text-muted); margin-top:10px; }
@@ -4453,14 +4453,14 @@ body.cx-on{overflow:hidden;}
       <section class="view-panel" data-view-panel="pessoas" style="display:none;">
         <div class="panel" style="margin-bottom:14px;">
           <div class="panel-head">
-            <div><h2>Escala de férias dos gestores</h2><div class="psub" id="pfSub">Calendário do ano com férias, folgas e licenças</div></div>
+            <div><h2>Escala de férias dos gestores</h2><div class="psub" id="pfSub">Calendário do ano com férias, folgas, licenças e visitas externas</div></div>
             <div class="pf-ctl"><button type="button" class="tbtn" data-pf="ano-">&#8249;</button><b id="pfAno"></b><button type="button" class="tbtn" data-pf="ano+">&#8250;</button>
               <button type="button" class="tbtn primary" data-pf="novo" hidden>+ Período</button><button type="button" class="tbtn" data-pf="xls">Exportar Excel</button></div>
           </div>
           <div id="pfForm" hidden></div>
           <div id="pfAlertas"></div>
           <div class="pf-scroll"><div id="pfCal"></div></div>
-          <div class="pf-leg"><span class="t-ferias">Férias</span><span class="t-folga">Folga</span><span class="t-licenca">Licença</span><span class="pf-leg-c">Dias com 2 ou mais ausentes</span></div>
+          <div class="pf-leg"><span class="t-ferias">Férias</span><span class="t-folga">Folga</span><span class="t-licenca">Licença</span><span class="t-visita">Visita externa</span><span class="pf-leg-c">Dias com 2 ou mais ausentes</span></div>
         </div>
         <div class="pf-lado">
         <div class="panel">
@@ -14015,7 +14015,7 @@ function avCarregar(forcar){
   });
 }
 function avGestor(id){ return ((AV.d && AV.d.gestores) || []).filter(function(g){ return g[0]===id; })[0] || [id, '?', '', '', true]; }
-function avFerias(gid, dia){ return ((AV.d && AV.d.ferias) || []).filter(function(f){ return f[0]===gid && String(f[1]).slice(0,10) <= dia && String(f[2]).slice(0,10) >= dia; })[0] || null; }
+function avFerias(gid, dia){ return ((AV.d && AV.d.ferias) || []).filter(function(f){ return f[0]===gid && f[3]!=='visita' && String(f[1]).slice(0,10) <= dia && String(f[2]).slice(0,10) >= dia; })[0] || null; }
 function avFiltradas(){
   return (AV.d ? AV.d.vis : []).filter(function(v){
     if(AV.gestor && String(v.g)!==AV.gestor) return false;
@@ -14337,7 +14337,7 @@ function avLigar(){
 }
 /* ---------- Pessoas: escala de férias dos gestores (bi_pessoas_ferias / bi_pessoas_ferias_gravar) ---------- */
 var PF = {d:null, ano:new Date().getFullYear(), edit:null, gedit:null, carregando:false};
-var PF_TIPO = {ferias:'Férias', folga:'Folga', licenca:'Licença'};
+var PF_TIPO = {ferias:'Férias', folga:'Folga', licenca:'Licença', visita:'Visita externa'};
 function pfDt(s){ return new Date(String(s).slice(0,10)+'T12:00:00'); }
 function pfBr(s){ var p = String(s).slice(0,10).split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
 function pfCarregar(forcar){
