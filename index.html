@@ -3210,6 +3210,11 @@ body.cx-on{overflow:hidden;}
 .pl-mminfo-bt{font-size:max(11px,2cqh);} .pl-xls{font-size:max(12px,2.25cqh);}
 .pl-pontos.cp{gap:.8cqh;} .pl-pontos.cp .pl-ponto{padding:.9cqh 1.4cqw;} .pl-pontos.cp .pl-ponto p{line-height:1.3;}
 .pl-kpis{margin-bottom:1cqh;} .pl-kpi{padding:.9cqh 1.4cqw;}
+.pl-kpis2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.pl-dq{background:rgba(242,200,17,.06); border-color:rgba(242,200,17,.35);}
+.pl-dq b{color:#F2C811;}
+.pl-kpi b span, .pl-kpi small span{font-size:inherit; color:inherit; font-weight:inherit;}
+.pl-dq small{display:block; font-size:max(10.5px,2cqh); font-weight:500; color:var(--text-muted); margin-top:.3cqh;}
 /* lista de tópicos editável: adicionar e excluir no modo Editar */
 .pl-ponto{position:relative;}
 .pl-itdel{position:absolute; top:.8cqh; right:.8cqw; font:inherit; font-size:max(11px,1.9cqh); line-height:1; padding:.5cqh .6cqw; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--critical); cursor:pointer;}
@@ -7570,7 +7575,9 @@ function plSlide(sl, i, n, D){
   }
   if(sl.tipo==='pontos'){
     // no modo Editar, cada tópico tem ✕ para excluir e a lista tem "+ Adicionar" (ex.: página de ações)
-    c = (sl.cresc26 ? plCresc26(D) : '') + '<div class="pl-pontos'+(sl.cresc26 || sl.itens.length>5 ? ' cp' : '')+'">'+sl.itens.map(function(x, k){ return '<div class="pl-ponto"><i>'+(k+1)+'</i><div><b>'+E(x.t,P+'itens.'+k+'.t')+'</b><p>'+E(x.d,P+'itens.'+k+'.d')+'</p></div>'+(PL.edit ? '<button type="button" class="pl-itdel" data-pl-itdel="'+i+'.'+k+'" title="Excluir este tópico" aria-label="Excluir este tópico">&#10005;</button>' : '')+'</div>'; }).join('') +
+    // destaques em card (ex.: aumento médio de preços GM e NOVA), editáveis no modo Editar
+    var dq = (sl.destaques||[]).map(function(x, k){ var q = P+'destaques.'+k+'.'; return '<div class="pl-kpi pl-dq"><span>'+E(x.t,q+'t')+(x.d!=null && x.d!=='' ? '<small>'+E(x.d,q+'d')+'</small>' : '')+'</span><b>'+E(x.n,q+'n')+'</b></div>'; }).join('');
+    c = (sl.cresc26 ? plCresc26(D) : '') + (dq ? '<div class="pl-kpis pl-kpis2">'+dq+'</div>' : '') + '<div class="pl-pontos'+(sl.cresc26 || sl.itens.length>5 ? ' cp' : '')+'">'+sl.itens.map(function(x, k){ return '<div class="pl-ponto"><i>'+(k+1)+'</i><div><b>'+E(x.t,P+'itens.'+k+'.t')+'</b><p>'+E(x.d,P+'itens.'+k+'.d')+'</p></div>'+(PL.edit ? '<button type="button" class="pl-itdel" data-pl-itdel="'+i+'.'+k+'" title="Excluir este tópico" aria-label="Excluir este tópico">&#10005;</button>' : '')+'</div>'; }).join('') +
       (PL.edit ? '<button type="button" class="pl-itadd" data-pl-itadd="'+i+'">+ Adicionar</button>' : '')+'</div>' +
       (sl.fonte!=null ? '<div class="pl-rod">'+E(sl.fonte,P+'fonte')+'</div>' : '');
   }
