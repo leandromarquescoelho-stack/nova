@@ -4495,6 +4495,8 @@ body.cx-on{overflow:hidden;}
 
       <!-- ============ RELATÓRIOS ============ -->
       <section class="view-panel" data-view-panel="pessoas" style="display:none;">
+        <div class="pl-guias ec-guias" id="pfGuias" role="tablist"><button type="button" class="on" data-pfaba="agenda" role="tab" aria-selected="true">Agenda</button><button type="button" data-pfaba="colab" role="tab" aria-selected="false">Colaboradores</button></div>
+        <div data-pfabap="agenda">
         <div class="panel" id="pfPainel" style="margin-bottom:14px;">
           <div class="panel-head">
             <div><h2>Escala de férias dos gestores</h2><div class="psub" id="pfSub">Calendário do ano com férias, folgas, licenças e visitas externas</div></div>
@@ -4508,16 +4510,17 @@ body.cx-on{overflow:hidden;}
           <div class="pf-scroll"><div id="pfCal"></div></div>
           <div class="pf-leg" title="Clique para esconder ou mostrar no calendário"><span class="t-ferias" data-pfl="ferias">Férias</span><span class="t-folga" data-pfl="folga">Folga</span><span class="t-licenca" data-pfl="licenca">Licença</span><span class="t-visita" data-pfl="visita">Visita externa</span><span class="pf-leg-c" data-pfl="cfl">Dias com 2 ou mais ausentes</span></div>
         </div>
-        <div class="pf-lado">
-        <div class="panel">
-          <div class="panel-head"><div><h2>Gestores</h2><div class="psub" id="pfGSub">Quem aparece na escala (até 20)</div></div>
-            <div class="pf-ctl"><button type="button" class="tbtn" data-pf="gnovo" hidden>+ Gestor</button></div></div>
-          <div id="pfGForm" hidden></div>
-          <div class="table-scroll" id="pfGest"></div>
-        </div>
         <div class="panel">
           <div class="panel-head"><div><h2>Períodos</h2><div class="psub">Dias corridos e dias úteis (seg a sex, sem feriados) de cada período no ano</div></div></div>
           <div class="table-scroll" id="pfLista"></div>
+        </div>
+        </div>
+        <div data-pfabap="colab" hidden>
+        <div class="panel">
+          <div class="panel-head"><div><h2>Colaboradores</h2><div class="psub" id="pfGSub">Gestores que aparecem na agenda (até 20)</div></div>
+            <div class="pf-ctl"><button type="button" class="tbtn" data-pf="gnovo" hidden>+ Gestor</button></div></div>
+          <div id="pfGForm" hidden></div>
+          <div class="table-scroll" id="pfGest"></div>
         </div>
         </div>
       </section>
@@ -14538,6 +14541,14 @@ function pfMesHtml(y, m, TODOS, nomeDe, ed, aus){
   else h += '</div>';
   return h;
 }
+function pfAba(k){
+  if(k!=='colab') k = 'agenda';
+  document.querySelectorAll('#pfGuias [data-pfaba]').forEach(function(b){ var on = b.getAttribute('data-pfaba')===k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  document.querySelectorAll('[data-pfabap]').forEach(function(d){ d.hidden = d.getAttribute('data-pfabap')!==k; });
+  if(k!=='agenda') pfCheia(false);
+  try{ localStorage.setItem('nc_pf_aba', k); }catch(e){}
+}
+(function(){ var k = null; try{ k = localStorage.getItem('nc_pf_aba'); }catch(e){} if(k && document.getElementById('pfGuias')) pfAba(k); })();
 function pfCheia(on){
   var el = document.getElementById('pfPainel'); if(!el) return;
   if(on===undefined) on = !el.classList.contains('pf-full');
@@ -14604,6 +14615,7 @@ document.addEventListener('click', function(e){
   if(k==='vano'){ PF.mes = null; pfDesenhar(); return; }
   if(k==='vmes'){ if(PF.mes===null){ var n0 = new Date(); PF.mes = n0.getFullYear()===PF.ano ? n0.getMonth() : 0; } pfDesenhar(); return; }
   if(k==='cheia'){ pfCheia(); return; }
+  var ba = t.closest('[data-pfaba]'); if(ba){ pfAba(ba.getAttribute('data-pfaba')); return; }
   var bl = t.closest('[data-pfl]'); if(bl){ var kl = bl.getAttribute('data-pfl'); if(PF.oc[kl]) delete PF.oc[kl]; else PF.oc[kl] = 1; try{ localStorage.setItem('nc_pf_oculto', JSON.stringify(PF.oc)); }catch(e){} pfDesenhar(); return; }
   var bm = t.closest('[data-pfm]'); if(bm){ PF.mes = +bm.getAttribute('data-pfm'); pfDesenhar(); return; }
   if(k==='novo'){ pfForm(null); return; }
