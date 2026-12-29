@@ -2131,7 +2131,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pp-ftab{display:flex; flex-direction:column; gap:4px; margin-top:8px;} .pp-frow{display:flex; align-items:center; gap:6px; flex-wrap:wrap;} .pp-fnm{width:130px; color:var(--text-2);}
 .pp-fsel{height:28px; font-size:12px; max-width:150px;} .pp-frow input[type=color], .pp-ec input[type=color]{width:34px; height:26px; padding:0; border:1px solid var(--border-strong); border-radius:6px; background:none;}
 .pp-neg, .pp-freset{height:26px; min-width:26px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); color:var(--text-2); font-weight:900; cursor:pointer;} .pp-neg.on{background:var(--text); color:var(--surface);} .pp-frow .pp-zoom{margin-right:0;}
-.pp-mod{display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-top:8px;} .pp-mod input[type=date]{height:32px; padding:0 8px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit;} .pp-mod .tbtn{height:32px;} .pp-mod [hidden]{display:none !important;}
+.pp-linav{flex:1 1 100%; font-size:11.5px; color:var(--warning,#d97706);} .pp-mod{display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-top:8px;} .pp-mod input[type=date]{height:32px; padding:0 8px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit;} .pp-mod .tbtn{height:32px;} .pp-mod [hidden]{display:none !important;}
 .pp-cfg input[type=color]{width:54px; height:32px; padding:0; border:1px solid var(--border-strong); border-radius:7px; background:none;}
 .pp-add{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:6px 0;} .pp-add input[type=text]{padding:7px 9px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; width:170px;}
 .pp-eb{border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:8px;}
@@ -4364,6 +4364,8 @@ body.cx-on{overflow:hidden;}
                   <label class="pp-w">Subtítulo<input type="text" data-pp="sub" maxlength="100"></label>
                   <label>Formato<select class="fsel" data-pp="fmt"><option value="a4">A4 em pé</option><option value="quad">Quadrado (post)</option><option value="story">Story (9:16)</option></select></label>
                   <label>Colunas<select class="fsel" data-pp="cols"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+                  <label title="Quantas linhas de peças a página comporta. Os quadros dividem a altura da página. Faixas e blocos de largura toda não contam.">Linhas<select class="fsel" data-pp="lins"><option value="0">Auto</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+                  <span class="pp-linav" id="ppLinAv" hidden></span>
                   <label>Cor principal<input type="color" data-pp="cor"></label>
                   <label>Cor de destaque<input type="color" data-pp="cor2"></label>
                   <label>Desconto padrão %<input type="text" inputmode="decimal" data-pp="desc" style="width:70px"></label>
@@ -6483,9 +6485,9 @@ function poRender(){
 /* ===== Preços: promoções (folder montado em blocos) ===== */
 var PP_FMT = {a4:{t:'A4 em pé', w:210, h:297}, quad:{t:'Quadrado (post)', w:210, h:210}, story:{t:'Story (9:16)', w:108, h:192}};
 var PP_LOJAS = 'SP IPIRANGA | 11 3619-0800\nTATUAPÉ | 11 2090-9000\nSANTO AMARO | 11 5646-2000\nS.B.CAMPO | 11 4334-8577\nCAMPINAS | 19 3737-2000\nRIBEIRÃO PRETO | 16 3968-6060\nS.J. RIO PRETO | 17 3215-5020';
-var PP = {titulo:'Ofertas da semana', sub:'Válido enquanto durar o estoque', rod:'', cor:'#0b2a4a', cor2:'#f5b800', cols:3, fmt:'a4', desc:10, cab:0, rodT:0, wpp:'11 3619-0800', val:'', lojas:PP_LOJAS, fundo:'padrao', fundoCor:'#0b2a4a', fundoImg:'', cabImg:'', auto:false, blocos:[], fx:{}, lig:false, ini:false, sel:null};
+var PP = {titulo:'Ofertas da semana', sub:'Válido enquanto durar o estoque', rod:'', cor:'#0b2a4a', cor2:'#f5b800', cols:3, fmt:'a4', desc:10, cab:0, rodT:0, lins:0, wpp:'11 3619-0800', val:'', lojas:PP_LOJAS, fundo:'padrao', fundoCor:'#0b2a4a', fundoImg:'', cabImg:'', auto:false, blocos:[], fx:{}, lig:false, ini:false, sel:null};
 function ppGuardar(){
-  var s = {titulo:PP.titulo, sub:PP.sub, rod:PP.rod, cor:PP.cor, cor2:PP.cor2, cols:PP.cols, fmt:PP.fmt, desc:PP.desc, cab:PP.cab, rodT:PP.rodT, wpp:PP.wpp, val:PP.val, lojas:PP.lojas, fundo:PP.fundo, fundoCor:PP.fundoCor, fundoImg:PP.fundoImg, cabImg:PP.cabImg, auto:PP.auto, fx:PP.fx, blocos:PP.blocos.map(function(b){ var o = {}; Object.keys(b).forEach(function(k){ if(k!=='L' && k!=='tx' && k!=='carregando' && k!=='aplQ') o[k] = b[k]; }); return o; })};
+  var s = {titulo:PP.titulo, sub:PP.sub, rod:PP.rod, cor:PP.cor, cor2:PP.cor2, cols:PP.cols, fmt:PP.fmt, desc:PP.desc, cab:PP.cab, rodT:PP.rodT, lins:PP.lins, wpp:PP.wpp, val:PP.val, lojas:PP.lojas, fundo:PP.fundo, fundoCor:PP.fundoCor, fundoImg:PP.fundoImg, cabImg:PP.cabImg, auto:PP.auto, fx:PP.fx, blocos:PP.blocos.map(function(b){ var o = {}; Object.keys(b).forEach(function(k){ if(k!=='L' && k!=='tx' && k!=='carregando' && k!=='aplQ') o[k] = b[k]; }); return o; })};
   try{ localStorage.setItem('nc_pr_promo', JSON.stringify(s)); }catch(e){ toast('O navegador não tem espaço para guardar tudo (imagens grandes). O folder segue na tela até fechar a página.'); }
 }
 function ppLer(){ if(PP.ini) return; PP.ini = true; try{ var s = JSON.parse(localStorage.getItem('nc_pr_promo')||'null'); if(s) Object.keys(s).forEach(function(k){ PP[k] = s[k]; }); }catch(e){} }
@@ -6627,13 +6629,18 @@ function ppFolhaHtml(){
   }).join('');
   var fundo = ppFundoCss(), linhas = '';
   // autoajuste: linhas com peças dividem a altura livre da página; faixas e blocos de largura toda ficam no tamanho natural
-  if(PP.auto){ var L = [], col = 0, temP = false;
+  var lins = Math.max(0, Math.min(8, +PP.lins||0)), auto = PP.auto || lins > 0; PP.linsExc = 0;
+  // linhas fixas: a página é dividida em N linhas de peças (linhas vazias completam a grade);
+  // com mais peças que colunas x linhas, as linhas extras entram e todos os quadros encolhem (nenhuma peça some)
+  if(auto){ var L = [], col = 0, temP = false;
     var fecha = function(){ if(col > 0){ L.push(temP ? 'minmax(0,1fr)' : 'auto'); col = 0; temP = false; } };
     PP.blocos.forEach(function(b){ var cheia = b.t==='faixa' || ((b.t==='texto' || b.t==='img') && b.larg);
       if(cheia){ fecha(); L.push('auto'); return; }
       if(b.t==='prod') temP = true; if(++col >= cols) fecha(); });
-    fecha(); if(L.length) linhas = 'grid-template-rows:'+L.join(' ')+';'; }
-  return '<div class="pp-folha pp-f-'+escapeHtml(PP.fmt||'a4')+(fundo ? ' pp-fundo' : '')+(PP.auto ? ' pp-auto' : '')+'" style="--pp-c:'+escapeHtml(PP.cor)+';--pp-c2:'+escapeHtml(PP.cor2)+';--pp-cols:'+cols+';'+escapeHtml(ppFontesVars())+escapeHtml(fundo)+'width:'+F.w+'mm;height:'+F.h+'mm">'+
+    fecha();
+    if(lins){ var np = L.filter(function(x){ return x!=='auto'; }).length; if(np > lins) PP.linsExc = np - lins; for(var q = np; q < lins; q++) L.push('minmax(0,1fr)'); }
+    if(L.length) linhas = 'grid-template-rows:'+L.join(' ')+';'; }
+  return '<div class="pp-folha pp-f-'+escapeHtml(PP.fmt||'a4')+(fundo ? ' pp-fundo' : '')+(auto ? ' pp-auto' : '')+'" style="--pp-c:'+escapeHtml(PP.cor)+';--pp-c2:'+escapeHtml(PP.cor2)+';--pp-cols:'+cols+';'+escapeHtml(ppFontesVars())+escapeHtml(fundo)+'width:'+F.w+'mm;height:'+F.h+'mm">'+
     ppCabHtml()+'<div class="pp-grade"'+(linhas ? ' style="'+linhas+'"' : '')+'>'+blocos+'</div>'+ppRodHtml()+'</div>';
 }
 var PP_CSS = '.pp-folha{position:relative;background:#fff;display:flex;flex-direction:column;overflow:hidden;font-family:var(--pp-geral-f,Arial,Helvetica,sans-serif);color:var(--pp-geral-c,#111);font-weight:var(--pp-geral-w,400);-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
@@ -6714,6 +6721,7 @@ function ppPrevia(){
   esc.style.width = Math.floor(fo.offsetWidth*k)+'px';
   var zb = document.getElementById('ppZbar'); if(zb){ zb.querySelectorAll('[data-ppz]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-ppz')===z); }); var zv = document.getElementById('ppZv'); if(zv) zv.textContent = Math.round(k*100)+'%'; }
   PP.zoomK = k;
+  var la = document.getElementById('ppLinAv'); if(la){ la.hidden = !PP.linsExc; la.textContent = PP.linsExc ? 'Passou '+PP.linsExc+' linha'+(PP.linsExc > 1 ? 's' : '')+' do limite: os quadros foram reduzidos para caber todas as peças.' : ''; }
   fo.style.transform = 'scale('+k+')'; fo.style.transformOrigin = '0 0'; esc.style.height = (fo.offsetHeight*k)+'px';
   pv.scrollTop = sT; pv.scrollLeft = sL;
 }
@@ -6797,7 +6805,7 @@ function ppRender(){
       else if((t = b.getAttribute('data-ppf-r'))){ delete PP.fx[t]; }
       else return;
       document.getElementById('ppFontes').innerHTML = ppFontesHtml(); ppGuardar(); ppPrevia(); });
-    cfg.addEventListener('input', function(e){ var k = e.target.getAttribute('data-pp'); if(!k) return; PP[k] = k==='cols' || k==='desc' || k==='cab' || k==='rodT' ? (prNumBR(e.target.value)||0) : e.target.value; ppCfgVis(); ppGuardar(); ppPrevia(); });
+    cfg.addEventListener('input', function(e){ var k = e.target.getAttribute('data-pp'); if(!k) return; PP[k] = k==='cols' || k==='desc' || k==='cab' || k==='rodT' || k==='lins' ? (prNumBR(e.target.value)||0) : e.target.value; ppCfgVis(); ppGuardar(); ppPrevia(); });
     document.getElementById('ppAddForm').addEventListener('submit', function(e){ e.preventDefault(); var i = document.getElementById('ppAddPn'); ppAddProduto(i.value); i.value = ''; i.focus(); });
     document.getElementById('ppAddPn').addEventListener('input', function(e){ var t = e.target.value.trim(); if(t.length < 3) return; clearTimeout(PP.sugT);
       PP.sugT = setTimeout(function(){ window.__NC_rpc('bi_preco_busca', {termo:t}).then(function(r){ document.getElementById('ppAddL').innerHTML = (r||[]).slice(0, 30).map(function(x){ return '<option value="'+escapeHtml(String(x[1]))+'">'+escapeHtml(String(x[2]||'').slice(0, 70))+'</option>'; }).join(''); }).catch(function(){}); }, 450); });
