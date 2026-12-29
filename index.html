@@ -2142,6 +2142,12 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pp-site{flex:1 1 100%; display:flex; flex-direction:column; gap:5px; font-size:12px; padding:8px; border:1px dashed var(--border-strong); border-radius:8px;}
 .pp-site a{color:var(--accent); font-weight:600;} .pp-site-l{display:flex; gap:6px; flex-wrap:wrap;} .pp-site-l input{flex:1; min-width:180px; padding:6px 8px; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit;} .pp-mg{font-size:11.5px; color:var(--text-muted); padding-bottom:7px;}
 .pp-prev-w{position:sticky; top:12px;}
+.pp-cbar{display:none;} body.pp-cheia-on{overflow:hidden;}
+.pp-wrap.pp-cheia{position:fixed; inset:0; z-index:9000; background:var(--bg); padding:0 14px 14px; grid-template-columns:minmax(320px,440px) minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:0 18px; align-items:stretch;}
+.pp-cheia .pp-cbar{display:flex; grid-column:1/-1; align-items:center; gap:10px; padding:10px 0; font-size:14px; color:var(--text);} .pp-cbts{margin-left:auto; display:flex; gap:6px; align-items:center;}
+.pp-cx{width:36px; height:36px; border-radius:50%; border:none; background:#d93636; color:#fff; font-size:22px; line-height:1; cursor:pointer;} .pp-cx:hover{background:#b82626;}
+.pp-cheia .pp-ed{overflow:auto; min-height:0; padding-right:6px;} .pp-cheia .pp-prev-w{position:static; min-height:0; display:flex; flex-direction:column;} .pp-cheia .pp-prev{max-height:none; flex:1; min-height:0;}
+@media (max-width:900px){ .pp-wrap.pp-cheia{grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto; overflow:auto; display:grid;} .pp-cheia .pp-prev-w{order:1;} .pp-cheia .pp-ed{order:2; overflow:visible; margin-top:12px;} .pp-cheia .pp-cbar{order:0; position:sticky; top:0; background:var(--bg); z-index:2;} .pp-cheia .pp-prev{max-height:75vh;} }
 .pp-prev{border:1px solid var(--border); border-radius:10px; padding:2px; background:var(--surface-2); overflow:auto; max-height:calc(100vh - 70px);} .pp-escala{overflow:hidden; margin:0 auto;}
 .pp-zbar{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px; font-size:12px; color:var(--text-2);} .pp-zbar button{height:26px; min-width:26px; padding:0 8px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface-2); color:var(--text-2); font:inherit; cursor:pointer;} .pp-zbar button.on{background:var(--text); color:var(--surface);} .pp-zbar .pp-zv{min-width:40px; text-align:center;}
 @media (max-width:900px){ .pp-wrap{grid-template-columns:minmax(0,1fr);} .pp-prev-w{position:static;} }
@@ -4330,8 +4336,9 @@ body.cx-on{overflow:hidden;}
         <div id="ppView" hidden>
           <div class="panel">
             <div class="panel-head"><div><h2>Promoções: monte o folder</h2><div class="psub">Cada produto vira um bloco com foto da loja virtual, preço de e por. Some faixas, textos e imagens, mude a ordem e gere o PDF. A margem de cada oferta aparece só aqui no editor (tributação atual, maior custo).</div></div>
-              <div class="po-bts"><button type="button" class="tbtn primary" id="ppPdf">Gerar PDF</button><button type="button" class="tbtn" id="ppCopiar">Copiar imagem</button><button type="button" class="tbtn" id="ppLimpar">Começar de novo</button></div></div>
-            <div class="pp-wrap">
+              <div class="po-bts"><button type="button" class="tbtn primary" id="ppPdf">Gerar PDF</button><button type="button" class="tbtn" id="ppCopiar">Copiar imagem</button><button type="button" class="tbtn" id="ppCheia" title="Abrir a arte em tela cheia com os ajustes ao lado">Tela cheia</button><button type="button" class="tbtn" id="ppLimpar">Começar de novo</button></div></div>
+            <div class="pp-wrap" id="ppWrap">
+              <div class="pp-cbar"><b>Promoções: tela cheia</b><span class="pp-cbts"><button type="button" class="tbtn primary" data-pp-dup="ppPdf">Gerar PDF</button><button type="button" class="tbtn" data-pp-dup="ppCopiar">Copiar imagem</button><button type="button" class="pp-cx" id="ppCheiaX" title="Fechar a tela cheia (Esc)" aria-label="Fechar a tela cheia">&times;</button></span></div>
               <div class="pp-ed">
                 <div class="pp-cfg" id="ppCfg">
                   <label class="pp-w">Título<input type="text" data-pp="titulo" maxlength="60"></label>
@@ -6679,7 +6686,7 @@ function ppPrevia(){
   pv.innerHTML = '<div class="pp-escala">'+ppFolhaHtml()+'</div>';
   var esc = pv.querySelector('.pp-escala'), fo = esc.firstChild, kL = Math.min(1, (pv.clientWidth - 4) / fo.offsetWidth);
   // zoom só da prévia (PDF e imagem não mudam): largura do quadro, arte inteira na tela ou um % escolhido
-  var z = PP.zoom || 'larg', alt = (parseFloat(getComputedStyle(pv).maxHeight) || window.innerHeight) - 6;
+  var z = PP.zoom || 'larg', alt = (parseFloat(getComputedStyle(pv).maxHeight) || pv.clientHeight || window.innerHeight) - 6;
   var k = z==='tela' ? Math.min(kL, alt / fo.offsetHeight) : (typeof z==='number' ? z/100 : kL);
   esc.style.width = Math.floor(fo.offsetWidth*k)+'px';
   var zb = document.getElementById('ppZbar'); if(zb){ zb.querySelectorAll('[data-ppz]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-ppz')===z); }); var zv = document.getElementById('ppZv'); if(zv) zv.textContent = Math.round(k*100)+'%'; }
@@ -6777,6 +6784,16 @@ function ppRender(){
     document.getElementById('ppArq').addEventListener('change', function(e){ var f = e.target.files && e.target.files[0]; e.target.value = ''; if(!f) return;
       var alvo = PP.trocar; if(alvo==='fundo' || alvo==='cab'){ ppImagem(f, function(url){ if(alvo==='fundo'){ PP.fundoImg = url; PP.fundo = 'img'; var sf = document.querySelector('#ppCfg [data-pp="fundo"]'); if(sf) sf.value = 'img'; } else PP.cabImg = url; ppCfgVis(); ppGuardar(); ppPrevia(); }, 1400); return; }
       ppImagem(f, function(url){ var i = PP.trocar; if(i >= 0 && PP.blocos[i]){ if(PP.blocos[i].t==='prod') PP.blocos[i].foto = url; else PP.blocos[i].src = url; } else PP.blocos.push({t:'img', src:url, larg:false}); ppGuardar(); ppDesenhar(); }); });
+    // tela cheia: o mesmo editor e a mesma prévia ocupam a tela; x ou Esc fecham
+    // vai para o body enquanto aberta (fica acima do cabeçalho e menus) e volta ao lugar ao fechar
+    var ppCheia = function(on){ var w = document.getElementById('ppWrap'); if(!!PP.cheia===on) return;
+      if(on){ PP.cheiaMarca = document.createComment('pp-wrap'); w.parentNode.insertBefore(PP.cheiaMarca, w); document.body.appendChild(w); }
+      else if(PP.cheiaMarca){ PP.cheiaMarca.parentNode.insertBefore(w, PP.cheiaMarca); PP.cheiaMarca.remove(); PP.cheiaMarca = null; }
+      w.classList.toggle('pp-cheia', on); document.body.classList.toggle('pp-cheia-on', on); PP.cheia = on; setTimeout(ppPrevia, 30); };
+    document.getElementById('ppCheia').addEventListener('click', function(){ ppCheia(true); });
+    document.getElementById('ppCheiaX').addEventListener('click', function(){ ppCheia(false); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape' && PP.cheia) ppCheia(false); });
+    document.querySelectorAll('[data-pp-dup]').forEach(function(b){ b.addEventListener('click', function(){ document.getElementById(b.getAttribute('data-pp-dup')).click(); }); });
     document.getElementById('ppPdf').addEventListener('click', ppPdf); document.getElementById('ppCopiar').addEventListener('click', function(e){ ppCopiar(e.currentTarget); });
     document.getElementById('ppLimpar').addEventListener('click', function(e){ var b = e.currentTarget;
       if(!b.dataset.conf){ b.dataset.conf = '1'; b.textContent = 'Limpar o folder?'; setTimeout(function(){ delete b.dataset.conf; b.textContent = 'Começar de novo'; }, 3000); return; }
