@@ -4359,6 +4359,7 @@ body.cx-on{overflow:hidden;}
               <div class="pp-cbar"><b>Promoções: tela cheia</b><span class="pp-cbts"><button type="button" class="tbtn primary" data-pp-dup="ppPdf">Gerar PDF</button><button type="button" class="tbtn" data-pp-dup="ppCopiar">Copiar imagem</button><button type="button" class="pp-cx" id="ppCheiaX" title="Fechar a tela cheia (Esc)" aria-label="Fechar a tela cheia">&times;</button></span></div>
               <div class="pp-ed">
                 <div class="pp-cfg" id="ppCfg">
+                  <details class="pp-w pp-fontes" id="ppGeralD" open><summary>Título, formato, cores e rodapé (texto)</summary><div class="pp-mod">
                   <label class="pp-w">Título<input type="text" data-pp="titulo" maxlength="60"></label>
                   <label class="pp-w">Subtítulo<input type="text" data-pp="sub" maxlength="100"></label>
                   <label>Formato<select class="fsel" data-pp="fmt"><option value="a4">A4 em pé</option><option value="quad">Quadrado (post)</option><option value="story">Story (9:16)</option></select></label>
@@ -4368,6 +4369,7 @@ body.cx-on{overflow:hidden;}
                   <label>Desconto padrão %<input type="text" inputmode="decimal" data-pp="desc" style="width:70px"></label>
                   <label class="pp-chk" title="Os quadros das peças crescem ou encolhem para ocupar a página inteira, conforme a quantidade de itens"><input type="checkbox" data-pp-auto> Autoajuste dos quadros</label>
                   <label class="pp-w">Rodapé (texto)<textarea rows="2" data-pp="rod" maxlength="300" placeholder="Endereços, telefone, WhatsApp, condições"></textarea></label>
+                  </div></details>
                   <details class="pp-w pp-fontes" id="ppModD" open><summary>Cabeçalho, rodapé e fundo</summary><div class="pp-mod">
                     <label>Cabeçalho<select class="fsel" data-pp="cab"><option value="0">Atual (padrão)</option><option value="1">1 · Centralizado</option><option value="2">2 · Faixa diagonal</option><option value="3">3 · Claro com etiqueta</option><option value="4">4 · Ondas</option><option value="5">5 · Banner (imagem própria)</option></select></label>
                     <button type="button" class="tbtn" data-pp-arq="cab" data-ppv="ban">Imagem do banner</button>
@@ -6780,6 +6782,10 @@ function ppRender(){
     PP.lig = true;
     var cfg = document.getElementById('ppCfg');
     cfg.querySelectorAll('[data-pp]').forEach(function(i){ var k = i.getAttribute('data-pp'); i.value = PP[k]; }); ppCfgVis();
+    // grupos de opções: aberto/fechado lembrado no navegador
+    var det = {}; try{ det = JSON.parse(localStorage.getItem('nc_pp_det')||'{}') || {}; }catch(x){}
+    cfg.querySelectorAll('details[id]').forEach(function(d){ if(det[d.id]!=null) d.open = !!det[d.id];
+      d.addEventListener('toggle', function(){ det[d.id] = d.open ? 1 : 0; try{ localStorage.setItem('nc_pp_det', JSON.stringify(det)); }catch(x){} }); });
     cfg.addEventListener('click', function(e){ var b = e.target.closest('[data-pp-arq]'); if(!b) return; PP.trocar = b.getAttribute('data-pp-arq'); document.getElementById('ppArq').click(); });
     document.getElementById('ppFontes').innerHTML = ppFontesHtml();
     // fontes: tipo e cor mudam na hora; tamanho, negrito e voltar ao padrão pelos botões
