@@ -7921,9 +7921,11 @@ function plTok(t, D){
 function plCresc26(D){
   var s = D.slides.filter(function(x){ return x.tipo==='metasmes'; })[0]; if(!s || !s.hist || !s.hist.length) return '';
   var h = s.hist[s.hist.length-1], sm = function(a){ return a.reduce(function(x,y){ return x+y; }, 0); };
-  var a = sm(s.lojas.map(function(l){ return sm(l.r26); })), e = sm(s.ecom.r26), fM = function(v){ return 'R$ '+(v/1e6).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1})+' mi'; };
+  // c26 (opcional, na página "Como foi 2026"): vendas reais de 2026 de Atacado e E-commerce, no lugar do 2026 com dezembro estimado das metas
+  var r = D.slides.filter(function(x){ return x.cresc26 && x.c26; })[0], c26 = r && r.c26;
+  var a = c26 ? +c26.a : sm(s.lojas.map(function(l){ return sm(l.r26); })), e = c26 ? +c26.e : sm(s.ecom.r26), fM = function(v){ return 'R$ '+(v/1e6).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1})+' mi'; };
   var k = function(n, v26, v25, cl){ var g = (v26/v25-1)*100; return '<div class="pl-kpi'+(cl||'')+'"><span class="pl-dica" data-dica="'+plEsc(n+': '+fM(v26)+' em 2026 contra '+fM(v25)+' em '+h.ano+'.')+'">'+n+'</span><b'+(g<0 ? ' class="neg"' : '')+'>'+plPct(g)+'</b></div>'; };
-  return '<div class="pl-kpis">'+k('Atacado', a, h.a)+k('E-commerce', e, h.e)+k('Total', a+e, h.a+h.e, ' tot')+'<div class="pl-kpis-n">2026 contra '+h.ano+', em reais · dezembro/2026 estimado</div></div>';
+  return '<div class="pl-kpis">'+k('Atacado', a, h.a)+k('E-commerce', e, h.e)+k('Total', a+e, h.a+h.e, ' tot')+'<div class="pl-kpis-n">2026 contra '+h.ano+', em reais · '+(c26 ? plEsc(c26.nota || 'vendas reais') : 'dezembro/2026 estimado')+'</div></div>';
 }
 // versão e data, discretas no canto inferior direito de cada página
 function plVersao(D){ return D && D.versao ? '<div class="pl-ver">versão '+plEsc(D.versao)+(D.data ? ' - '+plEsc(D.data) : '')+'</div>' : ''; }
