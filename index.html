@@ -13937,6 +13937,8 @@ function rmMotivo(r){
   var mp = (+r[12]||0)/ja, cp = mp > 0 ? Math.round((+r[11]||0)/mp) : 0;
   return a+' · '+para+' vendeu '+fmtUn(+r[12]||0)+' em '+ja+' dias ('+fmtUn(+r[13]||0)+' dias com venda) e tem '+fmtUn(+r[11]||0)+' un'+(+r[16]>0 ? ' + '+fmtUn(+r[16])+' pendentes' : '')+(cp>=1 ? ' (≈'+fmtUn(cp)+' dias)' : '');
 }
+// marca do produto: vem do cadastro já carregado na aba Estoque (r[0] = id do produto)
+function rmMarca(r){ var p = PRODINFO[r[0]]; return (p && dimNome('marca', p.marca)) || ''; }
 function rmDesenhar(){
   var box = document.getElementById('rmRes'), sub = document.getElementById('rmSub'), bx = document.getElementById('rmXls'); if(!box) return;
   var T = RM.res; if(bx) bx.disabled = !(T && T.itens && T.itens.length);
@@ -13954,18 +13956,18 @@ function rmDesenhar(){
     '<div><b>'+fmtMoney(+sd[1]||0)+'</b><span>'+fmtUn(+sd[0]||0)+' itens em excesso sem destino: nenhuma loja da lista vende</span></div></div>';
   if(rk.length) h += '<div class="u-abas-label">Rotas (agrupe a carga por caminho)</div><div class="rm-rotas">' + rk.slice(0, 20).map(function(k){ var o = rot[k]; return '<span><b>'+escapeHtml(k)+'</b> · '+fmtUn(o.n)+' itens · '+fmtMoney(o.v)+(o.km!=null ? ' · '+fmtUn(o.km)+' km' : '')+'</span>'; }).join('') + '</div>';
   if(!L.length){ box.innerHTML = h + estMsg('Nenhum remanejamento atende aos critérios: nenhuma loja da lista tem sobra de um item que outra esteja precisando.'); return; }
-  h += '<div class="table-scroll scroll-limit"><table class="data-table"><thead><tr><th>Part Number</th><th>Descrição</th><th class="num">Qtd</th><th>Da loja</th><th>Para loja</th><th class="num">Km</th><th class="num">Valor (custo)</th><th>Motivo</th></tr></thead><tbody>' +
+  h += '<div class="table-scroll scroll-limit"><table class="data-table"><thead><tr><th>Part Number</th><th>Descrição</th><th>Marca</th><th class="num">Qtd</th><th>Da loja</th><th>Para loja</th><th class="num">Km</th><th class="num">Valor (custo)</th><th>Motivo</th></tr></thead><tbody>' +
     L.slice(0, 500).map(function(r){
-      return '<tr><td class="mono">'+escapeHtml(r[1]||'')+'</td><td>'+escapeHtml(r[2]||'')+'</td><td class="num mono"><b>'+fmtUn(+r[5]||0)+'</b></td><td>'+escapeHtml(dimNome('loja', r[3])||'')+'</td><td>'+escapeHtml(dimNome('loja', r[4])||'')+'</td>' +
+      return '<tr><td class="mono">'+escapeHtml(r[1]||'')+'</td><td>'+escapeHtml(r[2]||'')+'</td><td>'+escapeHtml(rmMarca(r))+'</td><td class="num mono"><b>'+fmtUn(+r[5]||0)+'</b></td><td>'+escapeHtml(dimNome('loja', r[3])||'')+'</td><td>'+escapeHtml(dimNome('loja', r[4])||'')+'</td>' +
         '<td class="num mono">'+(r[14]==null ? '—' : fmtUn(+r[14]))+'</td><td class="num mono">'+fmtMoney((+r[5]||0)*(+r[6]||0))+'</td><td class="rm-mot">'+escapeHtml(rmMotivo(r))+'</td></tr>';
     }).join('') + '</tbody></table></div>' + (L.length > 500 ? estMsg('Na tela aparecem as 500 maiores; o Excel traz todas as '+fmtUn(L.length)+'.') : '');
   box.innerHTML = h;
 }
 function rmExportar(){
   var T = RM.res, L = T && T.itens; if(!L || !L.length) return;
-  var cab = ['Part Number', 'Descrição', 'Quantidade', 'Da loja', 'Para loja', 'Distância (km)', 'Custo unitário', 'Valor (custo)', 'Motivo'];
-  var dados = L.map(function(r){ var q = +r[5]||0, cu = +r[6]||0; return [r[1]||'', r[2]||'', q, dimNome('loja', r[3])||'', dimNome('loja', r[4])||'', r[14]==null ? null : +r[14], cu, Math.round(q*cu*100)/100, rmMotivo(r)]; });
-  carregarXlsx().catch(function(){ return null; }).then(function(X){ baixarPlanilha(X, 'remanejamentos_'+isoDia(new Date()), 'Remanejamentos', cab, dados, [16, 44, 10, 14, 14, 12, 13, 14, 90]); toast(dados.length+' sugestões exportadas.'); });
+  var cab = ['Part Number', 'Descrição', 'Marca', 'Quantidade', 'Da loja', 'Para loja', 'Distância (km)', 'Custo unitário', 'Valor (custo)', 'Motivo'];
+  var dados = L.map(function(r){ var q = +r[5]||0, cu = +r[6]||0; return [r[1]||'', r[2]||'', rmMarca(r), q, dimNome('loja', r[3])||'', dimNome('loja', r[4])||'', r[14]==null ? null : +r[14], cu, Math.round(q*cu*100)/100, rmMotivo(r)]; });
+  carregarXlsx().catch(function(){ return null; }).then(function(X){ baixarPlanilha(X, 'remanejamentos_'+isoDia(new Date()), 'Remanejamentos', cab, dados, [16, 44, 18, 10, 14, 14, 12, 13, 14, 90]); toast(dados.length+' sugestões exportadas.'); });
 }
 document.addEventListener('click', function(e){
   var t = e.target; if(!t || !t.closest) return;
