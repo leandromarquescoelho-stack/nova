@@ -3184,6 +3184,38 @@ body.cx-on{overflow:hidden;}
   .filterbar{ position:relative; }
 }
 
+/* fonte maior para projetar (pedido de 29/12/2026): os slides ainda se reduzem sozinhos se o conteúdo não couber */
+.pl-h{font-size:max(20px,6.6cqh);}
+.pl-tag{font-size:max(11.5px,2.2cqh);}
+.pl-rod{font-size:max(11.5px,2.35cqh);}
+.pl-capa .pl-sub{font-size:max(15px,4cqh);}
+.pl-meta span{font-size:max(11.5px,2.5cqh);} .pl-meta em{font-size:max(13px,3.1cqh);}
+.pl-pontos{gap:1.4cqh;}
+.pl-ponto{padding:1.4cqh 1.6cqw;}
+.pl-ponto i{font-size:max(15px,3.4cqh); width:max(30px,5.4cqh); height:max(30px,5.4cqh);}
+.pl-ponto b{font-size:max(16px,3.9cqh);}
+.pl-ponto p{font-size:max(14px,3.25cqh); line-height:1.38;}
+.pl-kpi span{font-size:max(14px,3.1cqh);} .pl-kpi b{font-size:max(24px,6.4cqh);}
+.pl-kpis-n{font-size:max(11.5px,2.35cqh);}
+.pl-card b{font-size:max(15px,3.4cqh);} .pl-card p{font-size:max(13px,2.85cqh);}
+.pl-cards.ind .n{font-size:max(24px,6.4cqh);}
+.pl-gm b{font-size:max(16px,3.8cqh);} .pl-gm p{font-size:max(14px,3cqh);}
+.pl-gm-v{font-size:max(34px,10.5cqh);} .pl-gm-v small{font-size:max(11.5px,2.3cqh);}
+.pl-tab{font-size:max(13.5px,3cqh);}
+.pl-tab th{font-size:max(11.5px,2.3cqh);}
+.pl-metas td.num, .pl-metas th.num{font-size:max(13px,2.85cqh);}
+.pl-mm .mm-todas{font-size:max(11.5px,2.25cqh);}
+.pl-mm .mm-du, .mm-mes .mm-du{font-size:max(9px,1.5cqh);}
+.pl-mm .mm-crv{font-size:max(9.5px,1.6cqh);}
+.pl-mminfo-bt{font-size:max(11px,2cqh);} .pl-xls{font-size:max(12px,2.25cqh);}
+.pl-pontos.cp{gap:.8cqh;} .pl-pontos.cp .pl-ponto{padding:.9cqh 1.4cqw;} .pl-pontos.cp .pl-ponto p{line-height:1.3;}
+.pl-kpis{margin-bottom:1cqh;} .pl-kpi{padding:.9cqh 1.4cqw;}
+/* lista de tópicos editável: adicionar e excluir no modo Editar */
+.pl-ponto{position:relative;}
+.pl-itdel{position:absolute; top:.8cqh; right:.8cqw; font:inherit; font-size:max(11px,1.9cqh); line-height:1; padding:.5cqh .6cqw; border-radius:7px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--critical); cursor:pointer;}
+.pl-itdel:hover{border-color:var(--critical);}
+.pl-itadd{align-self:flex-start; font:inherit; font-size:max(12px,2.2cqh); font-weight:700; padding:.9cqh 1.4cqw; border-radius:10px; border:1px dashed rgba(242,200,17,.7); background:rgba(242,200,17,.08); color:#F2C811; cursor:pointer;}
+
 </style>
 <div class="login-screen" id="loginScreen">
   <form class="login-card" id="loginForm" autocomplete="off">
@@ -7537,7 +7569,9 @@ function plSlide(sl, i, n, D){
       '<div class="pl-rod">'+E(sl.rodape,P+'rodape')+(D.data!=null ? ' · Atualizado em '+E(D.data,'data') : '')+'</div>'+plVersao(D)+'</div>';
   }
   if(sl.tipo==='pontos'){
-    c = (sl.cresc26 ? plCresc26(D) : '') + '<div class="pl-pontos">'+sl.itens.map(function(x, k){ return '<div class="pl-ponto"><i>'+(k+1)+'</i><div><b>'+E(x.t,P+'itens.'+k+'.t')+'</b><p>'+E(x.d,P+'itens.'+k+'.d')+'</p></div></div>'; }).join('')+'</div>' +
+    // no modo Editar, cada tópico tem ✕ para excluir e a lista tem "+ Adicionar" (ex.: página de ações)
+    c = (sl.cresc26 ? plCresc26(D) : '') + '<div class="pl-pontos'+(sl.cresc26 || sl.itens.length>5 ? ' cp' : '')+'">'+sl.itens.map(function(x, k){ return '<div class="pl-ponto"><i>'+(k+1)+'</i><div><b>'+E(x.t,P+'itens.'+k+'.t')+'</b><p>'+E(x.d,P+'itens.'+k+'.d')+'</p></div>'+(PL.edit ? '<button type="button" class="pl-itdel" data-pl-itdel="'+i+'.'+k+'" title="Excluir este tópico" aria-label="Excluir este tópico">&#10005;</button>' : '')+'</div>'; }).join('') +
+      (PL.edit ? '<button type="button" class="pl-itadd" data-pl-itadd="'+i+'">+ Adicionar</button>' : '')+'</div>' +
       (sl.fonte!=null ? '<div class="pl-rod">'+E(sl.fonte,P+'fonte')+'</div>' : '');
   }
   if(sl.tipo==='cards'){
@@ -8018,6 +8052,12 @@ function plLigar(){
   stg.addEventListener('click', function(e){
     if(!e.target.closest) return;
     var b = e.target.closest('[data-pl-xls]'); if(b){ e.stopPropagation(); plMetasExcel(+b.getAttribute('data-pl-xls')); return; }
+    // tópicos (página de ações e outras listas): adicionar e excluir no modo Editar; só some de vez ao salvar
+    var ia = e.target.closest('[data-pl-itadd]'), idl = e.target.closest('[data-pl-itdel]');
+    if(PL.edit && (ia || idl)){ e.stopPropagation(); plColetar();
+      if(ia){ var sa = PL.rasc.slides[+ia.getAttribute('data-pl-itadd')]; sa.itens.push({t:'Nova ação', d:'Descreva o que será feito, quem faz e até quando.'}); }
+      else { var pr = idl.getAttribute('data-pl-itdel').split('.'), sd = PL.rasc.slides[+pr[0]]; if(sd.itens.length>1) sd.itens.splice(+pr[1], 1); else toast('Deixe pelo menos um tópico na página.'); }
+      plMontar(); return; }
     if(PL.edit && e.target.isContentEditable) return;
     var ab = PL.mmAb || (PL.mmAb = {}), tg = e.target.closest('[data-pl-abtodas]'), ln = e.target.closest('[data-pl-ab]');
     var inf = e.target.closest('[data-pl-info]'); if(inf){ e.stopPropagation(); inf.parentNode.classList.toggle('on'); return; }
