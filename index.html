@@ -2135,7 +2135,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pp-cfg input[type=color]{width:54px; height:32px; padding:0; border:1px solid var(--border-strong); border-radius:7px; background:none;}
 .pp-add{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:6px 0;} .pp-add input[type=text]{padding:7px 9px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; width:170px;}
 .pp-eb{border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:8px;}
-.pp-eh{display:flex; align-items:center; gap:6px; font-size:12.5px;} .pp-eb.pp-min{padding:5px 10px;} .pp-ebts button.pp-rm{color:#fff; background:#d93636; border-color:#d93636; font-weight:700;} .pp-ebts button.pp-rm:hover{background:#b82626;} .pp-cfg .pp-chk{flex-direction:row; align-items:center; align-self:flex-end; height:32px;} .pp-eh b{color:var(--text-muted);}
+.pp-eh{display:flex; align-items:center; gap:6px; font-size:12.5px;} .pp-eb.pp-min{padding:5px 10px;} .pp-ec .pp-aplE{flex:1 1 220px;} .pp-ec .pp-aplE input{width:100%;} .pp-ebts button.pp-rm{color:#fff; background:#d93636; border-color:#d93636; font-weight:700;} .pp-ebts button.pp-rm:hover{background:#b82626;} .pp-cfg .pp-chk{flex-direction:row; align-items:center; align-self:flex-end; height:32px;} .pp-eh b{color:var(--text-muted);}
 .pp-ebts{margin-left:auto; display:flex; gap:2px;} .pp-ebts button{border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); border-radius:6px; width:26px; height:24px; cursor:pointer;} .pp-frow .pp-zoom button, .pp-ec .pp-zoom button{border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); border-radius:6px; width:26px; height:24px; cursor:pointer;}
 .pp-ec{display:flex; flex-wrap:wrap; gap:6px; align-items:flex-end; margin-top:6px;} .pp-ec input[data-pp-k="de"], .pp-ec input[data-pp-k="por"]{width:78px;} .pp-ec input[data-pp-k="dsc"], .pp-ec input[data-pp-k="mg"]{width:64px;} .pp-ec input[data-pp-k="nome"]{width:150px;}
 .pp-ec .tbtn{height:30px; font-size:11.5px;} .pp-ec .pp-ico{width:30px; padding:0; justify-content:center; font-size:15px;} .pp-zoom{display:inline-flex; align-items:center; gap:2px; margin-right:8px; font-size:11px; color:var(--text-muted);} .pp-zoom span{min-width:34px; text-align:center;} .pp-ec .pp-mg{min-width:0;}
@@ -6434,21 +6434,25 @@ var PP_FMT = {a4:{t:'A4 em pé', w:210, h:297}, quad:{t:'Quadrado (post)', w:210
 var PP_LOJAS = 'SP IPIRANGA | 11 3619-0800\nTATUAPÉ | 11 2090-9000\nSANTO AMARO | 11 5646-2000\nS.B.CAMPO | 11 4334-8577\nCAMPINAS | 19 3737-2000\nRIBEIRÃO PRETO | 16 3968-6060\nS.J. RIO PRETO | 17 3215-5020';
 var PP = {titulo:'Ofertas da semana', sub:'Válido enquanto durar o estoque', rod:'', cor:'#0b2a4a', cor2:'#f5b800', cols:3, fmt:'a4', desc:10, cab:0, rodT:0, wpp:'11 3619-0800', val:'', lojas:PP_LOJAS, fundo:'padrao', fundoCor:'#0b2a4a', fundoImg:'', cabImg:'', auto:false, blocos:[], fx:{}, lig:false, ini:false, sel:null};
 function ppGuardar(){
-  var s = {titulo:PP.titulo, sub:PP.sub, rod:PP.rod, cor:PP.cor, cor2:PP.cor2, cols:PP.cols, fmt:PP.fmt, desc:PP.desc, cab:PP.cab, rodT:PP.rodT, wpp:PP.wpp, val:PP.val, lojas:PP.lojas, fundo:PP.fundo, fundoCor:PP.fundoCor, fundoImg:PP.fundoImg, cabImg:PP.cabImg, auto:PP.auto, fx:PP.fx, blocos:PP.blocos.map(function(b){ var o = {}; Object.keys(b).forEach(function(k){ if(k!=='L' && k!=='tx' && k!=='carregando') o[k] = b[k]; }); return o; })};
+  var s = {titulo:PP.titulo, sub:PP.sub, rod:PP.rod, cor:PP.cor, cor2:PP.cor2, cols:PP.cols, fmt:PP.fmt, desc:PP.desc, cab:PP.cab, rodT:PP.rodT, wpp:PP.wpp, val:PP.val, lojas:PP.lojas, fundo:PP.fundo, fundoCor:PP.fundoCor, fundoImg:PP.fundoImg, cabImg:PP.cabImg, auto:PP.auto, fx:PP.fx, blocos:PP.blocos.map(function(b){ var o = {}; Object.keys(b).forEach(function(k){ if(k!=='L' && k!=='tx' && k!=='carregando' && k!=='aplQ') o[k] = b[k]; }); return o; })};
   try{ localStorage.setItem('nc_pr_promo', JSON.stringify(s)); }catch(e){ toast('O navegador não tem espaço para guardar tudo (imagens grandes). O folder segue na tela até fechar a página.'); }
 }
 function ppLer(){ if(PP.ini) return; PP.ini = true; try{ var s = JSON.parse(localStorage.getItem('nc_pr_promo')||'null'); if(s) Object.keys(s).forEach(function(k){ PP[k] = s[k]; }); }catch(e){} }
 // foto do produto na loja virtual (a mesma consulta do simulador)
-function prFotoUrl(pn){
+// prFotoInfo devolve {status, foto, link, titulo, aplicacao}; aplicacao só existe depois do SQL foto_loja_aplicacao
+function prFotoInfo(pn){
   return new Promise(function(ok){
-    if(PR_FOTO.memo[pn]){ var m = PR_FOTO.memo[pn]; ok(m.status==='ok' ? m.foto : null); return; }
+    if(PR_FOTO.memo[pn]){ ok(PR_FOTO.memo[pn]); return; }
     var tent = 0;
     (function perguntar(){ window.__NC_rpc('bi_foto_loja', {p_pn:pn}).then(function(r){ r = r || {};
       if(r.status==='pendente' && ++tent < 6){ setTimeout(perguntar, 1500); return; }
-      if(r.status==='ok' || r.status==='sem') PR_FOTO.memo[pn] = r; ok(r.status==='ok' ? r.foto : null);
-    }).catch(function(){ ok(null); }); })();
+      if(r.status==='ok' || r.status==='sem') PR_FOTO.memo[pn] = r; ok(r);
+    }).catch(function(){ ok({}); }); })();
   });
 }
+function prFotoUrl(pn){ return prFotoInfo(pn).then(function(r){ return r && r.status==='ok' ? r.foto : null; }); }
+// aplicação da peça no site: limpa e encurta para caber no quadro
+function ppAplTexto(r){ var a = r && r.status==='ok' && r.aplicacao ? String(r.aplicacao).replace(/\s+/g, ' ').trim() : ''; return a.length > 160 ? a.slice(0, 157).replace(/[ ,;]+[^ ,;]*$/, '')+'…' : a; }
 function ppMargem(b){
   if(!b.L || !(b.por > 0)) return null;
   var c = poCustoBase(b, 'maior'); if(!c) return null;
@@ -6466,7 +6470,7 @@ function ppAddProduto(t){
       var b = {t:'prod', pid:d.pid, pn:d.pn, nome:d.nome, de:d.tab, por:por, foto:null, L:d.L, tx:d.tx, est:d.est};
       PP.blocos.push(b); PP.sel = PP.blocos.length-1; ppGuardar(); ppDesenhar();
       msg.textContent = d.pn+' entrou no folder. Buscando a foto…';
-      prFotoUrl(d.pn).then(function(f){ b.foto = f; ppGuardar(); ppDesenhar(); msg.textContent = f ? '' : d.pn+': sem foto na loja virtual (use "Trocar foto" ou "Utilizar do site" no bloco).'; });
+      prFotoInfo(d.pn).then(function(r){ var f = r && r.status==='ok' ? r.foto : null; b.foto = f; b.aplQ = true; if(!b.apl) b.apl = ppAplTexto(r); ppGuardar(); ppDesenhar(); msg.textContent = f ? '' : d.pn+': sem foto na loja virtual (use "Trocar foto" ou "Utilizar do site" no bloco).'; });
     });
   }).catch(function(er){ msg.textContent = 'Não foi possível buscar: '+String(er && (er.message||er)).slice(0, 100); });
 }
@@ -6484,7 +6488,7 @@ function ppMoeda(v){ if(!(v > 0)) return ''; var s = v.toFixed(2).split('.'); re
 var PP_FONTES = [['', 'Padrão'], ['Arial', 'Arial, Helvetica, sans-serif'], ['Arial Black', '"Arial Black", Arial, sans-serif'], ['Verdana', 'Verdana, Geneva, sans-serif'], ['Tahoma', 'Tahoma, Verdana, sans-serif'], ['Trebuchet', '"Trebuchet MS", Arial, sans-serif'], ['Georgia', 'Georgia, serif'], ['Times', '"Times New Roman", Times, serif'], ['Courier', '"Courier New", monospace'], ['Impact', 'Impact, "Arial Narrow", sans-serif'],
   ['Montserrat', 'Montserrat, Arial, sans-serif', 'Montserrat:wght@400;700;900'], ['Poppins', 'Poppins, Arial, sans-serif', 'Poppins:wght@400;700;900'], ['Roboto Condensed', '"Roboto Condensed", Arial, sans-serif', 'Roboto+Condensed:wght@400;700;900'], ['Oswald', 'Oswald, Impact, sans-serif', 'Oswald:wght@400;700'], ['Anton', 'Anton, Impact, sans-serif', 'Anton'], ['Bebas Neue', '"Bebas Neue", Impact, sans-serif', 'Bebas+Neue'], ['Lobster', 'Lobster, cursive', 'Lobster']];
 // textos do folder que têm fonte própria: chave, nome, cor padrão, negrito padrão
-var PP_TXT = [['geral', 'Todos (padrão)', '#111111', 0], ['tit', 'Título', '#ffffff', 1], ['sub', 'Subtítulo', '#ffffff', 0], ['nm', 'Nome do produto', '#111111', 1], ['por', 'Preço "por"', '', 1], ['selo', 'Selo de desconto', '#111111', 1], ['de', 'Preço "de" e código', '#666666', 0], ['txt', 'Textos', '#111111', 0], ['fai', 'Faixas', '#111111', 1], ['rod', 'Rodapé', '#ffffff', 0]];
+var PP_TXT = [['geral', 'Todos (padrão)', '#111111', 0], ['tit', 'Título', '#ffffff', 1], ['sub', 'Subtítulo', '#ffffff', 0], ['nm', 'Nome do produto', '#111111', 1], ['por', 'Preço "por"', '', 1], ['selo', 'Selo de desconto', '#111111', 1], ['de', 'Preço "de" e código', '#666666', 0], ['apl', 'Aplicação', '#333333', 0], ['txt', 'Textos', '#111111', 0], ['fai', 'Faixas', '#111111', 1], ['rod', 'Rodapé', '#ffffff', 0]];
 function ppFonte(nome){ for(var i = 0; i < PP_FONTES.length; i++) if(PP_FONTES[i][0]===nome) return PP_FONTES[i]; return null; }
 function ppFontesUsadas(){ var u = {}; Object.keys(PP.fx||{}).forEach(function(k){ if(PP.fx[k] && PP.fx[k].f) u[PP.fx[k].f] = 1; }); PP.blocos.forEach(function(b){ if(b.ff) u[b.ff] = 1; }); return Object.keys(u).map(ppFonte).filter(function(f){ return f && f[2]; }); }
 function ppFontesLink(){ var g = ppFontesUsadas(); return g.length ? 'https://fonts.googleapis.com/css2?'+g.map(function(f){ return 'family='+f[2]; }).join('&')+'&display=swap' : ''; }
@@ -6562,7 +6566,7 @@ function ppFolhaHtml(){
       var off = b.de > 0 && b.por > 0 && b.por < b.de ? Math.round((1 - b.por/b.de)*100) : 0;
       return '<div class="pp-b pp-prod">'+(off >= 1 ? '<span class="pp-selo">-'+off+'%</span>' : (b.selo ? '<span class="pp-selo">'+escapeHtml(b.selo)+'</span>' : ''))+
         '<div class="pp-img">'+(b.foto ? '<img alt="" src="'+escapeHtml(b.foto)+'"'+(b.esc && b.esc!==100 ? ' style="transform:scale('+(b.esc/100)+')"' : '')+'>' : '<span>'+escapeHtml(b.pn)+'</span>')+'</div>'+
-        '<div class="pp-nm">'+escapeHtml(b.nome||'')+'</div><div class="pp-pn">Cód. '+escapeHtml(b.pn)+'</div>'+
+        '<div class="pp-nm">'+escapeHtml(b.nome||'')+'</div>'+(b.apl && b.aplOn!==false ? '<div class="pp-apl">'+escapeHtml(b.apl)+'</div>' : '')+'<div class="pp-pn">Cód. '+escapeHtml(b.pn)+'</div>'+
         (off >= 1 ? '<div class="pp-de">de <s>'+ccMoney(b.de)+'</s> por</div>' : '')+'<div class="pp-por">'+ppMoeda(b.por)+'</div></div>';
     }
     if(b.t==='texto') return '<div class="pp-b pp-txt'+(b.larg ? ' pp-full' : '')+'"'+ppBlocoFonte(b)+'>'+escapeHtml(b.txt||'').replace(/\n/g, '<br>')+'</div>';
@@ -6593,6 +6597,7 @@ var PP_CSS = '.pp-folha{position:relative;background:#fff;display:flex;flex-dire
   '.pp-selo{position:absolute;top:2mm;right:2mm;z-index:1;background:var(--pp-c2);font-family:var(--pp-selo-f,inherit);color:var(--pp-selo-c,#111);font-weight:var(--pp-selo-w,900);font-size:calc(3.6mm*var(--pp-selo-k,1));line-height:1.1;padding:1mm 2mm;border-radius:2mm}'+
   '.pp-txt{padding:4mm;font-family:var(--pp-txt-f,inherit);color:var(--pp-txt-c,inherit);font-weight:var(--pp-txt-w,400);font-size:calc(3.8mm*var(--pp-txt-k,1)*var(--pp-bk,1));line-height:1.35;display:flex;align-items:center} .pp-faixa{background:var(--pp-c2);font-family:var(--pp-fai-f,inherit);color:var(--pp-fai-c,#111);font-weight:var(--pp-fai-w,900);font-size:calc(6mm*var(--pp-fai-k,1)*var(--pp-bk,1));text-align:center;padding:3mm;text-transform:uppercase}'+
   '.pp-im{text-align:center} .pp-im img{width:100%;display:inline-block;vertical-align:top} .pp-rod{background:var(--pp-c);font-family:var(--pp-rod-f,inherit);color:var(--pp-rod-c,#fff);font-weight:var(--pp-rod-w,400);font-size:calc(3.2mm*var(--pp-rod-k,1));padding:3.5mm 7mm;text-align:center;line-height:1.35}'+
+  '.pp-apl{font-family:var(--pp-apl-f,inherit);color:var(--pp-apl-c,#333);font-weight:var(--pp-apl-w,400);font-size:calc(2.7mm*var(--pp-apl-k,1));line-height:1.25;margin-top:.8mm;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'+
   '.pp-auto .pp-grade{align-content:stretch} .pp-auto .pp-prod{min-height:0} .pp-auto .pp-img{aspect-ratio:auto;flex:1 1 0;min-height:6mm} .pp-auto .pp-img img{height:100%;width:100%}'+
   '.pp-fundo .pp-grade{background:transparent} .pp-grade{min-height:0;overflow:hidden} .pp-cab>img{max-width:45%;object-fit:contain;object-position:left center}'+
   '.pp-logo{display:block;height:11mm;aspect-ratio:480/58;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;flex:0 0 auto}'+
@@ -6627,6 +6632,8 @@ function ppEditorHtml(){
     var corpo = '';
     if(b.t==='prod'){ var mg = ppMargem(b);
       corpo = '<label>Nome no folder<input type="text" data-pp-k="nome" data-ix="'+i+'" value="'+escapeHtml(b.nome||'')+'" maxlength="60"></label>'+
+        '<label class="pp-aplE">Aplicação<input type="text" data-pp-k="apl" data-ix="'+i+'" value="'+escapeHtml(b.apl||'')+'" maxlength="200" placeholder="'+(b.aplQ ? 'sem aplicação no site: digite' : 'buscando no site…')+'"></label>'+
+        '<label class="pp-chk" title="Mostrar a aplicação na arte"><input type="checkbox" data-pp-k="aplOn" data-ix="'+i+'"'+(b.aplOn!==false ? ' checked' : '')+'> Mostrar</label>'+
         '<label>De (R$)<input type="text" inputmode="decimal" data-pp-k="de" data-ix="'+i+'" value="'+(b.de ? prFmt(b.de, 2) : '')+'"></label>'+
         '<label>Desconto %<input type="text" inputmode="decimal" data-pp-k="dsc" data-ix="'+i+'" value="'+(b.de > 0 && b.por > 0 ? prFmt((1 - b.por/b.de)*100, 1) : '')+'"></label>'+
         '<label>Por (R$)<input type="text" inputmode="decimal" data-pp-k="por" data-ix="'+i+'" value="'+(b.por ? prFmt(b.por, 2) : '')+'"></label>'+
@@ -6767,7 +6774,8 @@ function ppRender(){
         PP.site = si; var blS = B[si], nm = String(blS.nome||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9 .\/_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
         // 1º o código (de novo) e depois o nome do produto na busca do nosso site
         PP.siteBusca = true; ppDesenhar();
-        prFotoUrl(blS.pn).then(function(f){ return f || (nm.length >= 4 && /^[A-Z0-9]/.test(nm) ? prFotoUrl(nm) : null); }).then(function(f){
+        prFotoInfo(blS.pn).then(function(r){ return r && r.status==='ok' && r.foto ? r : (nm.length >= 4 && /^[A-Z0-9]/.test(nm) ? prFotoInfo(nm) : null); }).then(function(r){
+          var f = r && r.status==='ok' ? r.foto : null; if(f && !blS.apl) blS.apl = ppAplTexto(r); blS.aplQ = true;
           PP.siteBusca = false; if(PP.site!==si) return;
           if(f){ blS.foto = f; PP.site = null; ppGuardar(); document.getElementById('ppMsg').textContent = blS.pn+': foto do nosso site aplicada.'; }
           ppDesenhar(); var ui = ed.querySelector('input[data-pp-url]'); if(ui) ui.focus(); });
@@ -6783,6 +6791,8 @@ function ppRender(){
       var k = e.target.getAttribute('data-pp-k'); if(!k) return; var b = PP.blocos[+e.target.getAttribute('data-ix')]; if(!b) return;
       var v = prNumBR(e.target.value);
       if(k==='larg') b.larg = e.target.checked;
+      else if(k==='aplOn') b.aplOn = e.target.checked;
+      else if(k==='apl') b.apl = String(e.target.value||'').trim();
       // De: mantém o desconto e recalcula o Por (e a margem); Por: recalcula desconto e margem
       else if(k==='de'){ var dAnt = b.de > 0 && b.por > 0 ? 1 - b.por/b.de : (PP.desc||0)/100; b.de = v > 0 ? Math.round(v*100)/100 : null; if(b.de > 0) b.por = Math.round(b.de*(1 - dAnt)*100)/100; }
       else if(k==='por'){ b.por = v > 0 ? Math.round(v*100)/100 : null; }
@@ -6801,6 +6811,7 @@ function ppRender(){
   }
   ppFontesCarregar();
   // produtos guardados: recarrega custo e impostos para mostrar a margem no editor
+  PP.blocos.forEach(function(b){ if(b.t==='prod' && !b.aplQ && !b.apl){ b.aplQ = true; prFotoInfo(b.pn).then(function(r){ var a = ppAplTexto(r); if(a && !b.apl){ b.apl = a; ppGuardar(); ppDesenhar(); } }); } });
   PP.blocos.forEach(function(b){ if(b.t==='prod' && !b.L && !b.carregando){ b.carregando = true; prDados(b.pid).then(function(d){ b.carregando = false; if(d){ b.L = d.L; b.tx = d.tx; b.est = d.est; ppDesenhar(); } }).catch(function(){ b.carregando = false; }); } });
   ppDesenhar();
 }
