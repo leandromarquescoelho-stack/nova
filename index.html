@@ -14005,7 +14005,7 @@ function avCarregar(forcar){
   else if(AV.d){ avDesenhar(); return Promise.resolve(); }
   return window.__NC_rpc('bi_visitas', {p_ini:per.ini, p_fim:per.fim}).then(function(d){
     if(seq!==AV.seq) return;
-    AV.d = d || {gestores:[], ferias:[], visitas:[]}; AV.d.per = per.ini+per.fim;
+    AV.d = d || {gestores:[], ferias:[], visitas:[]}; if(typeof PF !== "undefined") PF.d = null; AV.d.per = per.ini+per.fim;
     AV.d.vis = (AV.d.visitas||[]).map(avObj);
     avDesenhar();
   }).catch(function(e){
@@ -14355,15 +14355,26 @@ function pfDias(f, y){
   if(a < i0) a = i0; if(b > i1) b = i1;
   var c = contarDias(a, b, null); return {c:c.corridos, u:c.uteis};
 }
+// visitas da agenda (Clientes › Agenda de visitas) entram sozinhas como Visita externa, uma por gestor e dia;
+// não editáveis aqui (f[6] = true) e sem repetir o dia já coberto por uma Visita externa lançada à mão
+function pfTodos(){
+  var D = PF.d, man = D.ferias, dia = {};
+  (D.visitas || []).forEach(function(v){
+    var d = String(v[1]).slice(0,10), k = v[0]+'|'+d;
+    if(man.some(function(f){ return f[1]===v[0] && f[4]==='visita' && String(f[2]).slice(0,10) <= d && String(f[3]).slice(0,10) >= d; })) return;
+    (dia[k] = dia[k] || {g:v[0], d:d, l:[]}).l.push((v[4] ? String(v[4]).slice(0,5)+' ' : '')+(v[3]||'cliente')+(v[2]==='realizada' ? ' (realizada)' : ''));
+  });
+  return man.concat(Object.keys(dia).map(function(k){ var x = dia[k]; return ['ag'+k, x.g, x.d, x.d, 'visita', 'Agenda: '+x.l.join('; '), true]; }));
+}
 function pfDesenhar(){
-  var D = PF.d; if(!D) return;
+  var D = PF.d; if(!D) return; var TODOS = pfTodos();
   var y = PF.ano, ed = !!D.editar, pes = D.pessoas.filter(function(p){ return p[4]; }), nomeDe = {};
   D.pessoas.forEach(function(p){ nomeDe[p[0]] = p; });
   document.getElementById('pfAno').textContent = y;
   document.querySelectorAll('[data-pf="novo"], [data-pf="gnovo"]').forEach(function(b){ b.hidden = !ed; });
   var ini = new Date(y, 0, 1, 12), nd = (new Date(y, 11, 31, 12) - ini)/864e5 + 1;
   function pos(d){ return Math.max(0, Math.min(nd, (d - ini)/864e5))/nd*100; }
-  var doAno = D.ferias.filter(function(f){ return pfDias(f, y).c > 0; });
+  var doAno = TODOS.filter(function(f){ return pfDias(f, y).c > 0; });
   // ausentes por dia: conflitos (2 ou mais) e mesma loja
   var aus = {}, alertas = [];
   doAno.forEach(function(f){ for(var d = pfDt(f[2]); d <= pfDt(f[3]); d = new Date(d.getFullYear(), d.getMonth(), d.getDate()+1, 12)){ if(d.getFullYear()!==y) continue; var k = isoDia(d); (aus[k] = aus[k] || []).push(f[1]); } });
@@ -14385,20 +14396,20 @@ function pfDesenhar(){
   pes.forEach(function(p){
     var bars = doAno.filter(function(f){ return f[1]===p[0]; }).map(function(f){
       var a = pfDt(f[2]), b = new Date(pfDt(f[3]).getTime() + 864e5), l = pos(a), w = Math.max(.4, pos(b) - l), dd = pfDias(f, y);
-      return '<span class="bar t-'+f[4]+'" data-pfe="'+f[0]+'" style="left:'+l.toFixed(2)+'%; width:'+w.toFixed(2)+'%" title="'+escapeHtml(PF_TIPO[f[4]]+': '+pfBr(f[2])+' a '+pfBr(f[3])+' · '+dd.c+' dias ('+dd.u+' úteis)'+(f[5] ? ' · '+f[5] : ''))+'">'+(w > 3 ? dd.c+'d' : '')+'</span>';
+      return '<span class="bar t-'+f[4]+'"'+(f[6] ? '' : ' data-pfe="'+f[0]+'"')+' style="left:'+l.toFixed(2)+'%; width:'+w.toFixed(2)+'%" title="'+escapeHtml(PF_TIPO[f[4]]+': '+pfBr(f[2])+' a '+pfBr(f[3])+' · '+dd.c+' dias ('+dd.u+' úteis)'+(f[5] ? ' · '+f[5] : ''))+'">'+(w > 3 ? dd.c+'d' : '')+'</span>';
     }).join('');
     var t = tot[p[0]]||0;
     h += '<div class="pf-row"><span class="nm">'+escapeHtml(p[1])+'<small>'+escapeHtml([p[2], p[3]].filter(Boolean).join(' · '))+'</small></span><div class="pf-tl">'+marcas+cflH(p[0])+bars+hj+'</div><span class="tot'+(t > 30 ? ' alto' : '')+'">'+t+'d</span></div>';
   });
   document.getElementById('pfCal').innerHTML = h+'</div>';
-  var nAus = pes.filter(function(p){ return D.ferias.some(function(f){ return f[1]===p[0] && pfDt(f[2]) <= hoje && pfDt(f[3]) >= new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate(), 0); }); });
+  var nAus = pes.filter(function(p){ return TODOS.some(function(f){ return f[1]===p[0] && pfDt(f[2]) <= hoje && pfDt(f[3]) >= new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate(), 0); }); });
   document.getElementById('pfSub').textContent = pes.length+' gestor'+(pes.length!==1?'es':'')+' · '+doAno.length+' período'+(doAno.length!==1?'s':'')+' em '+y+(nAus.length ? ' · ausentes hoje: '+nAus.map(function(p){ return p[1]; }).join(', ') : '')+(ed ? ' · clique numa barra para editar' : '');
   // lista de períodos
   var L = doAno.slice().sort(function(a, b){ return a[2] < b[2] ? -1 : 1; });
   document.getElementById('pfLista').innerHTML = L.length ? '<table class="data-table pf-tab"><thead><tr><th>Gestor</th><th>Tipo</th><th>Início</th><th>Fim</th><th class="num">Dias</th><th class="num">Úteis</th><th>Obs.</th>'+(ed ? '<th></th>' : '')+'</tr></thead><tbody>'+
     L.map(function(f){ var dd = pfDias(f, y), p = nomeDe[f[1]] || [];
       return '<tr><td>'+escapeHtml(p[1]||'')+'</td><td><span class="t-'+f[4]+'" style="color:var(--c); font-weight:700">'+PF_TIPO[f[4]]+'</span></td><td class="mono">'+pfBr(f[2])+'</td><td class="mono">'+pfBr(f[3])+'</td><td class="num mono">'+dd.c+'</td><td class="num mono">'+dd.u+'</td><td>'+escapeHtml(f[5]||'')+'</td>'+
-        (ed ? '<td class="pf-acoes"><button type="button" class="tbtn" data-pfe="'+f[0]+'">Editar</button><button type="button" class="tbtn" data-pfx="'+f[0]+'">Excluir</button></td>' : '')+'</tr>'; }).join('')+'</tbody></table>'
+        (ed ? '<td class="pf-acoes">'+(f[6] ? '<span class="note-muted" title="Altere pela Agenda de visitas, em Clientes">da agenda</span>' : '<button type="button" class="tbtn" data-pfe="'+f[0]+'">Editar</button><button type="button" class="tbtn" data-pfx="'+f[0]+'">Excluir</button>')+'</td>' : '')+'</tr>'; }).join('')+'</tbody></table>'
     : '<p class="note-muted">Nenhum período em '+y+'.</p>';
   // gestores
   document.getElementById('pfGest').innerHTML = D.pessoas.length ? '<table class="data-table pf-tab"><thead><tr><th>Nome</th><th>Cargo</th><th>Loja</th><th>Usuário (agenda)</th><th>Situação</th>'+(ed ? '<th></th>' : '')+'</tr></thead><tbody>'+
@@ -14443,7 +14454,7 @@ function pfGravar(p, msg){
 }
 function pfExportar(){
   var D = PF.d; if(!D) return; var y = PF.ano, nomeDe = {}; D.pessoas.forEach(function(p){ nomeDe[p[0]] = p; });
-  var dados = D.ferias.filter(function(f){ return pfDias(f, y).c > 0; }).sort(function(a, b){ return a[2] < b[2] ? -1 : 1; }).map(function(f){ var p = nomeDe[f[1]]||[], dd = pfDias(f, y);
+  var dados = pfTodos().filter(function(f){ return pfDias(f, y).c > 0; }).sort(function(a, b){ return a[2] < b[2] ? -1 : 1; }).map(function(f){ var p = nomeDe[f[1]]||[], dd = pfDias(f, y);
     return [p[1]||'', p[2]||'', p[3]||'', PF_TIPO[f[4]], pfBr(f[2]), pfBr(f[3]), dd.c, dd.u, f[5]||'']; });
   carregarXlsx().catch(function(){ return null; }).then(function(X){ baixarPlanilha(X, 'escala_ferias_'+y, 'Férias '+y, ['Gestor', 'Cargo', 'Loja', 'Tipo', 'Início', 'Fim', 'Dias', 'Dias úteis', 'Observação'], dados, [28, 20, 14, 10, 12, 12, 8, 10, 40]); });
 }
