@@ -4468,7 +4468,7 @@ body.cx-on{overflow:hidden;}
 
       <!-- ============ PLANEJAMENTO ============ -->
       <section class="view-panel" data-view-panel="planejamento" style="display:none;">
-        <div class="pl-guias" id="plGuias" role="tablist"><button type="button" class="on" data-ano="2027v2" role="tab" aria-selected="true">2027</button><button type="button" data-ano="2027v3" role="tab" aria-selected="false" title="Versão enxuta para apresentar: meta pelo % da GM, sem inflação">2027 · nova</button><button type="button" data-ano="acoes2027" role="tab" aria-selected="false" title="Ações do ano: o que será feito, como, prazo e acompanhamento">Planos de ações</button></div>
+        <div class="pl-guias" id="plGuias" role="tablist"><!-- versão anterior do planejamento 2027, oculta a pedido (para mostrar de novo, tire o hidden) --><button type="button" data-ano="2027v2" role="tab" aria-selected="false" hidden>2027 (anterior)</button><button type="button" class="on" data-ano="2027v3" role="tab" aria-selected="true">2027</button><button type="button" data-ano="acoes2027" role="tab" aria-selected="false" title="Ações do ano: o que será feito, como, prazo e acompanhamento">Planos de ações</button></div>
         <div class="pa-wrap" id="paWrap" hidden></div>
         <div class="pl-wrap" id="plWrap">
           <div class="pl-stage" id="plStage"><div class="pl-msg status-txt">Carregando a apresentação…</div></div>
@@ -7460,7 +7460,7 @@ function ccTabela(){
 /* ============================================================
    PLANEJAMENTO: apresentação anual (conteúdo no banco, só para quem vê todas as lojas)
    ============================================================ */
-var PL = {ano:'2027v2', dados:{}, idx:0, carregando:{}, edit:false, rasc:null};
+var PL = {ano:'2027v3', dados:{}, idx:0, carregando:{}, edit:false, rasc:null};
 function plDoc(){ return PL.edit ? PL.rasc : PL.dados[PL.ano]; }
 function plEsc(t){ return escapeHtml(String(t==null?'':t)); }
 function plPct(v, casas){ var c = casas==null ? 1 : casas; return (v>=0?'+':'')+v.toFixed(c).replace('.',',')+'%'; }
