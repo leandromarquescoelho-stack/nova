@@ -2135,7 +2135,7 @@ table.users-table .u-save{font-size:11.5px; padding:6px 12px;}
 .pp-cfg input[type=color]{width:54px; height:32px; padding:0; border:1px solid var(--border-strong); border-radius:7px; background:none;}
 .pp-add{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:6px 0;} .pp-add input[type=text]{padding:7px 9px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); font:inherit; width:170px;}
 .pp-eb{border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:8px;}
-.pp-eh{display:flex; align-items:center; gap:6px; font-size:12.5px;} .pp-eb.pp-min{padding:5px 10px;} .pp-ec .pp-aplE{flex:1 1 220px;} .pp-ec .pp-aplE input{width:100%;} .pp-ebts button.pp-rm{color:#fff; background:#d93636; border-color:#d93636; font-weight:700;} .pp-ebts button.pp-rm:hover{background:#b82626;} .pp-cfg .pp-chk{flex-direction:row; align-items:center; align-self:flex-end; height:32px;} .pp-eh b{color:var(--text-muted);}
+.pp-eh{display:flex; align-items:center; gap:6px; font-size:12.5px;} .pp-eb.pp-min{padding:5px 10px;} .pp-eh{cursor:pointer;} .pp-itens{margin-top:6px;} .pp-itens[open]>summary{margin-bottom:4px;} .pp-ec .pp-aplE{flex:1 1 220px;} .pp-ec .pp-aplE input{width:100%;} .pp-ebts button.pp-rm{color:#fff; background:#d93636; border-color:#d93636; font-weight:700;} .pp-ebts button.pp-rm:hover{background:#b82626;} .pp-cfg .pp-chk{flex-direction:row; align-items:center; align-self:flex-end; height:32px;} .pp-eh b{color:var(--text-muted);}
 .pp-ebts{margin-left:auto; display:flex; gap:2px;} .pp-ebts button{border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); border-radius:6px; width:26px; height:24px; cursor:pointer;} .pp-frow .pp-zoom button, .pp-ec .pp-zoom button{border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); border-radius:6px; width:26px; height:24px; cursor:pointer;}
 .pp-ec{display:flex; flex-wrap:wrap; gap:6px; align-items:flex-end; margin-top:6px;} .pp-ec input[data-pp-k="de"], .pp-ec input[data-pp-k="por"]{width:78px;} .pp-ec input[data-pp-k="dsc"], .pp-ec input[data-pp-k="mg"]{width:64px;} .pp-ec input[data-pp-k="nome"]{width:150px;}
 .pp-ec .tbtn{height:30px; font-size:11.5px;} .pp-ec .pp-ico{width:30px; padding:0; justify-content:center; font-size:15px;} .pp-zoom{display:inline-flex; align-items:center; gap:2px; margin-right:8px; font-size:11px; color:var(--text-muted);} .pp-zoom span{min-width:34px; text-align:center;} .pp-ec .pp-mg{min-width:0;}
@@ -4385,10 +4385,12 @@ body.cx-on{overflow:hidden;}
                   </div></details>
                   <details class="pp-w pp-fontes" id="ppFontesD"><summary>Fontes: tipo, tamanho e cor dos textos</summary><div id="ppFontes"></div></details>
                 </div>
+                <details class="pp-fontes pp-itens" id="ppItensD" open><summary>Itens do folder <span class="note-muted" id="ppItensN"></span></summary>
                 <form class="pp-add" id="ppAddForm" autocomplete="off"><input type="text" id="ppAddPn" list="ppAddL" placeholder="Código da peça"><datalist id="ppAddL"></datalist><button type="submit" class="tbtn primary">+ Produto</button>
                   <button type="button" class="tbtn" id="ppAddFaixa">+ Faixa</button><button type="button" class="tbtn" id="ppAddTxt">+ Texto</button><button type="button" class="tbtn" id="ppAddImg">+ Imagem</button><button type="button" class="tbtn" id="ppMinTodos" title="Minimiza ou expande todos os itens do editor">Minimizar todos</button><input type="file" id="ppArq" accept="image/*" hidden></form>
                 <div class="note-muted" id="ppMsg" style="font-size:12px;min-height:16px"></div>
                 <div id="ppBlocos"></div>
+                </details>
               </div>
               <div class="pp-prev-w"><div class="pp-zbar" id="ppZbar"><span>Prévia:</span><button type="button" data-ppz="larg" title="Ocupa toda a largura do quadro (role para ver o resto)">Largura</button><button type="button" data-ppz="tela" title="Reduz até caber a arte inteira na tela">Arte inteira</button><button type="button" data-ppz="-" aria-label="Reduzir a prévia" title="Reduzir">&minus;</button><span class="pp-zv" id="ppZv"></span><button type="button" data-ppz="+" aria-label="Aumentar a prévia" title="Aumentar">+</button></div>
               <div class="pp-prev" id="ppPrev"></div></div>
@@ -6728,6 +6730,7 @@ function ppPrevia(){
 function ppDesenhar(){
   var ed = document.getElementById('ppBlocos'); if(!ed) return;
   ed.innerHTML = ppEditorHtml(); ppPrevia(); if(PP.minBt) PP.minBt();
+  var nI = document.getElementById('ppItensN'); if(nI) nI.textContent = PP.blocos.length ? '('+PP.blocos.length+')' : '';
 }
 function ppPdf(){
   if(!PP.blocos.length){ toast('Adicione pelo menos um produto ao folder.'); return; }
@@ -6792,7 +6795,7 @@ function ppRender(){
     cfg.querySelectorAll('[data-pp]').forEach(function(i){ var k = i.getAttribute('data-pp'); i.value = PP[k]; }); ppCfgVis();
     // grupos de opções: aberto/fechado lembrado no navegador
     var det = {}; try{ det = JSON.parse(localStorage.getItem('nc_pp_det')||'{}') || {}; }catch(x){}
-    cfg.querySelectorAll('details[id]').forEach(function(d){ if(det[d.id]!=null) d.open = !!det[d.id];
+    document.querySelectorAll('#ppWrap details[id]').forEach(function(d){ if(det[d.id]!=null) d.open = !!det[d.id];
       d.addEventListener('toggle', function(){ det[d.id] = d.open ? 1 : 0; try{ localStorage.setItem('nc_pp_det', JSON.stringify(det)); }catch(x){} }); });
     cfg.addEventListener('click', function(e){ var b = e.target.closest('[data-pp-arq]'); if(!b) return; PP.trocar = b.getAttribute('data-pp-arq'); document.getElementById('ppArq').click(); });
     document.getElementById('ppFontes').innerHTML = ppFontesHtml();
@@ -6835,7 +6838,9 @@ function ppRender(){
       delete b.dataset.conf; b.textContent = 'Começar de novo'; PP.blocos = []; ppGuardar(); ppDesenhar(); });
     var ed = document.getElementById('ppBlocos');
     ed.addEventListener('click', function(e){
-      var b = e.target.closest('button'); if(!b) return; var B = PP.blocos;
+      var b = e.target.closest('button'), B = PP.blocos;
+      // clique no título do item (fora dos botões) também minimiza/expande
+      if(!b){ var eh = !e.target.closest('.pp-ebts') && e.target.closest('.pp-eh'); if(eh){ var mb = eh.querySelector('[data-pp-min]'); if(mb) mb.click(); } return; }
       if(b.hasAttribute('data-pp-up')){ var i = +b.getAttribute('data-pp-up'); if(i > 0){ B.splice(i-1, 0, B.splice(i, 1)[0]); } }
       else if(b.hasAttribute('data-pp-dn')){ var j = +b.getAttribute('data-pp-dn'); if(j < B.length-1){ B.splice(j+1, 0, B.splice(j, 1)[0]); } }
       else if(b.hasAttribute('data-pp-min')){ var bm = B[+b.getAttribute('data-pp-min')]; bm.min = !bm.min; }
