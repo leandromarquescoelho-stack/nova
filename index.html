@@ -7957,8 +7957,8 @@ function plDiasUteis(y, cid){
   return r;
 }
 // planilha com as metas mês a mês (uma linha por loja e mês, pronta para importar)
-// l.seg = % das vendas da loja para seguradoras (vendido em 2026, gravado no conteúdo): divide a meta em seguradoras e clientes,
-// base para os objetivos dos vendedores (venda para seguradora não conta na meta do vendedor)
+// l.seg = % das vendas da loja para seguradoras (vendido em 2026, gravado no conteúdo): a planilha traz só o % de clientes (100 - seg),
+// base para as metas dos vendedores; seguradoras não têm meta
 function plMetasExcel(i){
   var sl = plDoc().slides[i]; if(!sl) return;
   var MES = ['01','02','03','04','05','06','07','08','09','10','11','12'], dados = [], MM = plMmDoc({slides:[sl]});
@@ -7966,10 +7966,10 @@ function plMetasExcel(i){
   MM.lojas.concat([MM.ecom]).forEach(function(l){
     var ps = Math.max(0, +l.seg||0), pc = 100 - ps;
     l.m.forEach(function(v, k){ var r = l.r26[k], vs = Math.round(v*ps/100);
-      dados.push([l.canal, l.cod, l.n, MES[k]+'/2027', v, r, r ? Math.round((v/r-1)*1000)/10 : null, r1(ps), vs, r1(pc), v - vs]); });
+      dados.push([l.canal, l.cod, l.n, MES[k]+'/2027', v, r, r ? Math.round((v/r-1)*1000)/10 : null, r1(pc), v - vs]); });
   });
   carregarXlsx().catch(function(){ return null; }).then(function(X){
-    baixarPlanilha(X, 'metas_2027_por_loja', 'Metas 2027', ['Canal','Código da loja','Loja','Mês','Meta 2027 - total do mês (R$)','Vendido no mesmo mês de 2026 (R$)','Crescimento (%)','% seguradoras (vendido em 2026)','Meta seguradoras (R$)','% clientes','Meta clientes - base dos vendedores (R$)'], dados, [12,14,26,9,26,30,14,18,20,11,24]);
+    baixarPlanilha(X, 'metas_2027_por_loja', 'Metas 2027', ['Canal','Código da loja','Loja','Mês','Meta 2027 - total do mês (R$)','Vendido no mesmo mês de 2026 (R$)','Crescimento (%)','% vendas para clientes (2026)','Meta x % clientes - base dos vendedores (R$)'], dados, [12,14,26,9,26,30,14,18,26]);
   });
 }
 function plDicaMostrar(el){
