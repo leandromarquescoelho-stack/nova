@@ -3258,6 +3258,7 @@ body.cx-on{overflow:hidden;}
 .dt-leg{display:flex; gap:16px; font-size:11.5px; color:var(--text-2); margin-top:4px;}
 .dt-leg i{display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:5px; vertical-align:-1px;}
 .dt-leg i.dt-lc{background:rgba(148,163,184,.35);}
+.dt-canais{margin-bottom:8px;}
 .dt-tab{width:100%;} .dt-tab td, .dt-tab th{text-align:center !important; padding-left:16px !important; padding-right:16px !important;}
 .dt-tab th.dt-th{cursor:pointer; user-select:none; white-space:nowrap;} .dt-tab th.dt-th:hover, .dt-tab th.dt-th.on{color:var(--text);}
 
@@ -9097,11 +9098,17 @@ function eventoMarca(x, yTop, yBase, evs){
 // e tabela por mês ordenada pela venda média por dia útil; dias úteis da cidade de São Paulo (nacionais, SP, Carnaval e municipais de SP)
 // ordem da tabela de Dias de trabalho (clique no cabeçalho): padrão = maior média por dia útil
 var DT_ORD = {k:'med', dir:'desc'};
+var DT_CANAIS = [];   // canais da tabela de Dias de trabalho (vazio = todos os do filtro)
 function renderDuTrabalho(y){
   var box = document.getElementById('duTrabBody'); if(!box) return;
   var ult = DAYS[N_DAYS-1], fer = feriadosAno(y).lista, fat = (salesDaily()||{}).fat || [];
   var fm = new Array(12).fill(0), tem = new Array(12).fill(false);
-  DAYS.forEach(function(d, i){ if(d.getFullYear()===y){ fm[d.getMonth()] += fat[i]||0; tem[d.getMonth()] = true; } });
+  // canais marcados nos botões acima da tabela (nenhum = todos): soma o resumo mensal só desses canais
+  var cs = DT_CANAIS, rs = resumoRows() || [];
+  if(cs.length && rs.length){
+    rs.forEach(function(r){ var mk = String(REAL.months[r.mi]||'').split('-'); if(+mk[0]!==y || !mk[1] || cs.indexOf(String(r.canal||'').toUpperCase())===-1) return;
+      var m = +mk[1]-1; fm[m] += r.fat||0; tem[m] = true; });
+  } else DAYS.forEach(function(d, i){ if(d.getFullYear()===y){ fm[d.getMonth()] += fat[i]||0; tem[d.getMonth()] = true; } });
   function ano(yy){ var c = contarDias(new Date(yy,0,1), new Date(yy,11,31), 'São Paulo'); return c; }
   var A = ano(y), B = ano(y-1);
   var M = MES_ABREV.map(function(l, mi){
@@ -9147,7 +9154,11 @@ function renderDuTrabalho(y){
       '</tbody><tfoot><tr><td><b>Total</b></td><td class="mono"><b>'+sc2+'</b></td><td class="mono"><b>'+T.reduce(function(a,o){ return a+o.ut; }, 0)+'</b></td><td class="mono"><b>'+(su>0 ? mi3(sf/su) : '—')+'</b></td><td class="mono"><b>'+mi3(sf)+'</b></td></tr></tfoot></table></div>' +
       (T.some(function(o){ return o.atual; }) ? '<p class="note-muted" style="margin:6px 0 0; font-size:11.5px">* mês em andamento: a média usa os dias úteis até '+String(ult.getDate()).padStart(2,'0')+'/'+String(ult.getMonth()+1).padStart(2,'0')+'.</p>' : '');
   } else tab = '<p class="note-muted">Sem vendas na base para '+y+'.</p>';
-  box.innerHTML = kp + '<div class="dt-grid"><div>'+svg+'</div><div>'+tab+'</div></div>';
+  var bts = '<div class="op-canais dt-canais" title="Clique nos canais para somar só eles (nenhum marcado = todos)">'+OP_CANAIS.map(function(c){ var on = cs.indexOf(c[0])!==-1;
+    return '<button type="button" data-dtc="'+c[0]+'" aria-pressed="'+on+'" style="--c:'+CN_COR[c[0]]+'"><i></i>'+c[1]+'</button>'; }).join('')+'</div>';
+  box.innerHTML = kp + '<div class="dt-grid"><div>'+svg+'</div><div>'+bts+tab+'</div></div>';
+  Array.prototype.forEach.call(box.querySelectorAll('[data-dtc]'), function(b){ b.addEventListener('click', function(){
+    var k = b.getAttribute('data-dtc'), i = DT_CANAIS.indexOf(k); if(i===-1) DT_CANAIS.push(k); else DT_CANAIS.splice(i, 1); renderDuTrabalho(y); }); });
   Array.prototype.forEach.call(box.querySelectorAll('[data-dt-ord]'), function(h){
     function ir(){ var k = h.getAttribute('data-dt-ord'); DT_ORD = DT_ORD.k===k ? {k:k, dir:DT_ORD.dir==='asc' ? 'desc' : 'asc'} : {k:k, dir:k==='mes' ? 'asc' : 'desc'}; renderDuTrabalho(y); }
     h.addEventListener('click', ir); h.addEventListener('keydown', function(e){ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); ir(); } });
