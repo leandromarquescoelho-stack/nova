@@ -16771,6 +16771,18 @@ function opBase(d){
   }
   var principal = {};
   Object.keys(lojCan).forEach(function(l){ var c = lojCan[l], b = null; Object.keys(c).forEach(function(k){ if(b===null || c[k] > c[b]) b = k; }); principal[l] = b; });
+  // mês em andamento: projeção pela média de venda de cada canal e loja (dia útil no balcão, dia corrido no E-commerce), somada nos totais
+  if(!fechado){
+    var hj = d.hoje || null, dp = opDiasProj(Y, M, dia, !!hj);
+    var leafs = [];
+    Object.keys(cl).forEach(function(c){ Object.keys(cl[c]).forEach(function(l){ var o = cl[c][l][Y]; if(!o) return;
+      var k = c==='ECOMMERCE' ? dp.c : dp.u, re = o.m[M] ? o.m[M].fat - (hj && hj[c] && hj[c][l] || 0) : 0;   // sem o dia em andamento
+      var v = o.m[M] ? (k.p > 0 ? re/k.p*k.t : o.m[M].fat) : 0; o.pM = v; leafs.push({c:c, l:l, v:v}); }); });
+    var soma = function(fn){ return leafs.reduce(function(a, x){ return a + (fn(x) ? x.v : 0); }, 0); }, inc = function(x){ return !lo || lo[x.l]; };
+    if(ano.T && ano.T[Y]) ano.T[Y].pM = soma(inc);
+    Object.keys(can).forEach(function(c){ if(can[c][Y]) can[c][Y].pM = soma(function(x){ return inc(x) && x.c===c; }); });
+    Object.keys(loj).forEach(function(l){ if(loj[l][Y]) loj[l][Y].pM = soma(function(x){ return inc(x) && x.l===l; }); });
+  }
   opProjetar([ano.T].concat(Object.keys(can).map(function(k){ return can[k]; }), Object.keys(loj).map(function(k){ return loj[k]; }),
     [].concat.apply([], Object.keys(cl).map(function(c){ return Object.keys(cl[c]).map(function(l){ return cl[c][l]; }); }))), Y, M, dia, fechado, Mf);
   var B = {Y:Y, M:M, Mf:Mf, dia:dia, fechado:fechado, anos:anos, ano:ano.T || {}, can:can, loj:loj, cl:cl, principal:principal,
@@ -16782,8 +16794,21 @@ function opBase(d){
   return B;
 }
 function opV(o, k){ if(!o) return 0; return OP.modo==='per' ? o[k+'P'] : (OP.modo==='proj' && o[k+'J']!=null ? o[k+'J'] : o[k]); }
+// dias para a projeção do mês em andamento: úteis (sem 24/12 e 31/12, como no planejamento) e corridos (E-commerce).
+// parcial = o último dia com venda ainda está em andamento (planilha salva nesse mesmo dia): ele fica fora da média.
+function opParcial(ult){
+  var c = REAL && REAL.carga, x = c && (c.arquivo_salvo_em || c.carregado_em), ul = ult ? String(ult).slice(0,10) : '';
+  if(!x || !ul) return false; var dx = new Date(x); if(isNaN(dx)) return false;
+  return dx.getFullYear()+'-'+String(dx.getMonth()+1).padStart(2,'0')+'-'+String(dx.getDate()).padStart(2,'0')===ul && dx.getHours() < 18;
+}
+function opDiasProj(Y, M, dia, parcial){
+  var util = function(d){ return tipoDia(d, null)==='util' && !(d.getMonth()===11 && (d.getDate()===24 || d.getDate()===31)); };
+  var nM = opDiasMes(Y, M), ate = parcial ? dia-1 : dia, u = {p:0, t:0}, cr = {p:ate, t:nM};
+  for(var k = 1; k <= nM; k++){ var d = new Date(Y, M-1, k); if(!util(d)) continue; u.t++; if(k <= ate) u.p++; }
+  return {u:u, c:cr};
+}
 /* "Considerar projeção": o ano atual vai até dezembro.
-   Mês em andamento = realizado ÷ dias úteis já passados × dias úteis do mês.
+   Mês em andamento = média de venda por dia útil (E-commerce: por dia corrido) até agora × dias do mês, por canal e loja.
    Meses que faltam = o mesmo mês do ano anterior × crescimento do ano até o último mês fechado (mantém a sazonalidade de cada canal e loja).
    Lucro bruto projetado com a margem do ano até agora. Os anos anteriores ficam com os 12 meses. */
 function opProjetar(grupos, Y, M, dia, fechado, Mf){
@@ -16796,7 +16821,7 @@ function opProjetar(grupos, Y, M, dia, fechado, Mf){
     for(var m2 = 1; m2 <= 12; m2++){
       var x = o.m[m2], v;
       if(m2 < M || (m2===M && fechado)) v = x ? x.fat : 0;
-      else if(m2===M) v = x ? (duP > 0 ? x.fat/duP*duM : x.fat) : 0;
+      else if(m2===M) v = o.pM!=null ? o.pM : (x ? (duP > 0 ? x.fat/duP*duM : x.fat) : 0);
       else v = cres!==null && a && a.m[m2] ? a.m[m2].fat*cres : medMes;
       var l = (m2 < M || (m2===M && fechado)) ? (x ? x.lb : 0) : v*mg;
       mj[m2] = {fat:v, lb:l}; fat += v; lb += l;
@@ -16821,6 +16846,14 @@ function vxOnePage(){
   var box = document.getElementById('opMsg'), seq = ++OP.seq;
   if(CURRENT_PROFILE && CURRENT_PROFILE.role==='vendedor'){ box.hidden = false; box.textContent = 'A OnePage não está liberada para o perfil vendedor.'; document.getElementById('opCorpo').hidden = true; return; }
   rpcMemo('bi_onepage', {}).then(function(d){
+    // dia em andamento: busca a venda de hoje por canal e loja para tirá-la da média da projeção
+    var ul = d && d.ult ? String(d.ult).slice(0,10) : '';
+    if(!d || d.hoje!==undefined || !opParcial(ul) || !window.DIMI || !DIMI.canal) return d;
+    return Promise.all(OP_CANAIS.map(function(c){ var id = DIMI.canal[c[0]]; return id===undefined ? null : rpcMemo('bi_lojas_periodo', {f:{canal:[id]}, per:{ini:ul, fim:ul}}).catch(function(){ return null; }); }))
+      .then(function(rs){ var h = {};
+        OP_CANAIS.forEach(function(c, i){ ((rs[i]||{}).linhas||[]).forEach(function(r){ var nm = dimNome('loja', r[1]); h[c[0]] = h[c[0]] || {}; h[c[0]][nm] = (h[c[0]][nm]||0) + c2(r[2]); }); });
+        var o = {}; Object.keys(d).forEach(function(k){ o[k] = d[k]; }); o.hoje = h; return o; });
+  }).then(function(d){
     if(seq!==OP.seq || VX.aba!=='onepage') return;
     var B = d && opBase(d);
     if(!B || !B.anos.length){ box.hidden = false; box.textContent = 'O histórico mensal ainda não chegou: ele entra na próxima carga do arquivo (guia "his").'; document.getElementById('opCorpo').hidden = true; return; }
@@ -16837,7 +16870,7 @@ function vxOnePage(){
 function opAlternarAno(y){ var j = OP.anos.indexOf(y); if(j===-1) OP.anos.push(y); else OP.anos.splice(j, 1); vxOnePage(); }
 function opDesenhar(B){
   var Y = B.Y, A = B.ano, a0 = A[Y], a1 = A[Y-1], per = OP.modo==='per';
-  document.getElementById('opSub').innerHTML = (per ? 'Mesmo período de cada ano: <b>'+opPerTxt(B)+'</b>' : OP.modo==='proj' ? 'Ano inteiro com <b>'+B.Yatu+' projetado</b> até dezembro (realizado até '+String(B.dia).padStart(2,'0')+'/'+OP_MES[B.Matu-1]+'; o resto pelo mesmo mês de '+(B.Yatu-1)+' × o crescimento do ano)' : 'Ano inteiro'+(B.fechado && B.M===12 ? '' : ' &middot; '+B.Yatu+' até '+String(B.dia).padStart(2,'0')+'/'+OP_MES[B.M-1])) +
+  document.getElementById('opSub').innerHTML = (per ? 'Mesmo período de cada ano: <b>'+opPerTxt(B)+'</b>' : OP.modo==='proj' ? 'Ano inteiro com <b>'+B.Yatu+' projetado</b> até dezembro (realizado até '+String(B.dia).padStart(2,'0')+'/'+OP_MES[B.Matu-1]+'; '+(B.fechAtu ? '' : OP_MES[B.Matu-1]+' pela média de venda por dia útil, E-commerce por dia corrido'+(B.Matu<12 ? '; ' : ''))+(B.Matu<12 ? 'os meses seguintes pelo mesmo mês de '+(B.Yatu-1)+' × o crescimento do ano' : '')+')' : 'Ano inteiro'+(B.fechado && B.M===12 ? '' : ' &middot; '+B.Yatu+' até '+String(B.dia).padStart(2,'0')+'/'+OP_MES[B.M-1])) +
     (B.livre ? ' &middot; histórico de '+B.anos[0]+' a '+B.Yatu : ' &middot; anos <b>'+B.vis.join(', ')+'</b> (referência '+Y+')')+(OP.canais.length ? ' &middot; <b>'+OP_CANAIS.filter(function(c){ return OP.canais.indexOf(c[0])!==-1; }).map(function(c){ return c[1]; }).join(' + ')+'</b>' : ' &middot; todos os canais')+(OP.lojas.length ? ' &middot; lojas: <b>'+OP.lojas.map(escapeHtml).join(', ')+'</b>' : '')+(state.regiao.length || state.canal.length ? ' &middot; com os filtros de loja e canal' : '');
   document.getElementById('opAnos').innerHTML = B.anos.map(function(y){ var on = OP.anos.indexOf(y)!==-1;
     return '<button type="button" data-opa="'+y+'" aria-pressed="'+on+'">'+y+'</button>'; }).join('');
