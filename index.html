@@ -3221,6 +3221,18 @@ body.cx-on{overflow:hidden;}
 .pl-itdel:hover{border-color:var(--critical);}
 .pl-itadd{align-self:flex-start; font:inherit; font-size:max(12px,2.2cqh); font-weight:700; padding:.9cqh 1.4cqw; border-radius:10px; border:1px dashed rgba(242,200,17,.7); background:rgba(242,200,17,.08); color:#F2C811; cursor:pointer;}
 
+/* conteúdo distribuído na altura do slide: tópicos esticam para ocupar a página e os cards ficam maiores e centralizados, sem sobrar espaço embaixo */
+.pl-fit > .pl-pontos{flex:1 1 auto;}
+.pl-fit > .pl-pontos .pl-ponto{flex:1 0 auto; align-items:center;}
+.pl-fit > .pl-pontos .pl-itadd{flex:0 0 auto;}
+.pl-fit > .pl-cards{margin:auto 0;}
+.pl-fit > .pl-cards .pl-card{padding:5cqh 1.8cqw 3.4cqh; min-height:52cqh; gap:1.4cqh;}
+.pl-fit > .pl-cards.ind .n{font-size:max(28px,8.4cqh);}
+.pl-fit > .pl-cards .pl-card b{font-size:max(17px,3.9cqh);}
+.pl-fit > .pl-cards .pl-card p{font-size:max(14px,3.2cqh); line-height:1.4;}
+.pl-fit > .pl-kpis{flex:0 0 auto;}
+.pl-fit > .pl-rod{margin-top:auto;}
+
 .cli-can-r{margin:.35em 0 .1em; font-size:12.5px; color:var(--text-2);} .cli-can-r b{font-size:14px; color:var(--text);} .cli-can-r span{font-size:11px; color:var(--text-muted); margin-left:.3em;}
 </style>
 <div class="login-screen" id="loginScreen">
@@ -7589,7 +7601,7 @@ function plSlide(sl, i, n, D){
     // no modo Editar, cada tópico tem ✕ para excluir e a lista tem "+ Adicionar" (ex.: página de ações)
     // destaques em card (ex.: aumento médio de preços GM e NOVA), editáveis no modo Editar
     var dq = (sl.destaques||[]).map(function(x, k){ var q = P+'destaques.'+k+'.'; return '<div class="pl-kpi pl-dq"><span>'+E(x.t,q+'t')+(x.d!=null && x.d!=='' ? '<small>'+E(x.d,q+'d')+'</small>' : '')+'</span><b>'+E(x.n,q+'n')+'</b></div>'; }).join('');
-    c = (sl.cresc26 ? plCresc26(D) : '') + (dq ? '<div class="pl-kpis pl-kpis2">'+dq+'</div>' : '') + '<div class="pl-pontos'+(sl.cresc26 || sl.itens.length>5 ? ' cp' : '')+'">'+sl.itens.map(function(x, k){ return '<div class="pl-ponto"><i>'+(k+1)+'</i><div><b>'+E(x.t,P+'itens.'+k+'.t')+'</b><p>'+E(x.d,P+'itens.'+k+'.d')+'</p></div>'+(PL.edit ? '<button type="button" class="pl-itdel" data-pl-itdel="'+i+'.'+k+'" title="Excluir este tópico" aria-label="Excluir este tópico">&#10005;</button>' : '')+'</div>'; }).join('') +
+    c = (sl.cresc26 ? plCresc26(D) : '') + (dq ? '<div class="pl-kpis pl-kpis2">'+dq+'</div>' : '') + '<div class="pl-pontos'+(sl.itens.length>7 ? ' cp' : '')+'">'+sl.itens.map(function(x, k){ return '<div class="pl-ponto"><i>'+(k+1)+'</i><div><b>'+E(x.t,P+'itens.'+k+'.t')+'</b><p>'+E(x.d,P+'itens.'+k+'.d')+'</p></div>'+(PL.edit ? '<button type="button" class="pl-itdel" data-pl-itdel="'+i+'.'+k+'" title="Excluir este tópico" aria-label="Excluir este tópico">&#10005;</button>' : '')+'</div>'; }).join('') +
       (PL.edit ? '<button type="button" class="pl-itadd" data-pl-itadd="'+i+'">+ Adicionar</button>' : '')+'</div>' +
       (sl.fonte!=null ? '<div class="pl-rod">'+E(sl.fonte,P+'fonte')+'</div>' : '');
   }
