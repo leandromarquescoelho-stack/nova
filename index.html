@@ -7569,10 +7569,21 @@ function plSlide(sl, i, n, D){
   function N(v, p, txt){ return DK(p, '<span class="pl-ed" data-p="'+p+'" data-num="1">'+txt+'</span>'); }
   var topo = '<div class="pl-top"><span class="pl-tag">'+E(D.titulo,'titulo')+'</span><span class="pl-topd"><span class="pl-pg">'+(i+1)+' / '+n+'</span><span class="pl-logo pl-logo-mini" role="img" aria-label="NOVA Chevrolet"></span></span></div>';
   var h = '<h3 class="pl-h">'+E(sl.titulo,P+'titulo')+'</h3>', c = '';
+  // bloco do % da GM: critério das metas (parâmetros na página de metas por loja; editáveis aqui no modo Editar)
+  // semMeta: na capa de metas o total já aparece no destaque, então o bloco não repete o valor
+  function GMB(semMeta){ var c = '';
+  if(sl.gm){ var kM = -1; D.slides.forEach(function(x, j){ if(x.tipo==='metasmes' && kM<0) kM = j; });
+      var sM = D.slides[kM], g = sM && sM.gm!=null ? +sM.gm : null, MMg = plMmDoc(D);
+      if(g!=null && MMg){ var sg = function(a){ return a.reduce(function(x,y){ return x+y; }, 0); }, Lg = MMg.lojas.concat([MMg.ecom]), mt = sg(Lg.map(function(l){ return sg(l.m); })), b6 = sg(Lg.map(function(l){ return sg(l.r26); }));
+        var fi = +sM.inf||0, n1 = function(v){ return v.toLocaleString('pt-BR', {maximumFractionDigits:2}); };
+        c += '<div class="pl-gm"><div class="pl-gm-v">'+N(g, 'slides.'+kM+'.gm', plPct(g, g%1 ? 1 : 0))+'<small>% GM</small></div><div><b>'+E(sl.gm.t,P+'gm.t')+'</b><p>'+E(sl.gm.d,P+'gm.d')+'</p>' +
+          '<p class="c">Meta = inflação '+N(fi, 'slides.'+kM+'.inf', n1(fi)+'%')+' + GM '+n1(g)+'% = <b style="display:inline">'+plPct(fi+g, (fi+g)%1 ? 1 : 0)+'</b> em cada loja.'+(semMeta ? '' : ' '+DH('Meta 2027: <b style="display:inline">R$ '+(mt/1e6).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1})+' mi</b> ('+plPct((mt/b6-1)*100)+' sobre o vendido em 2026)', 'Cada loja e o E-commerce crescem a inflação mais o % da GM sobre a própria base: a inflação só mantém a quantidade de peças vendida, e o % da GM é o crescimento de verdade. Lojas com mínimo por mês ou base ajustada ficam acima do %. Detalhe na página de metas por loja.'))+'</p></div></div>'; } }
+    return c; }
+
   if(sl.tipo==='capa'){
     return '<div class="pl-slide pl-capa">'+topo+'<h2 class="pl-big">'+E(sl.titulo,P+'titulo')+'</h2><div class="pl-sub">'+E(sl.sub,P+'sub')+'</div>' +
       (sl.destaque ? '<div class="pl-meta"><div><span>'+E(sl.destaque.rotulo,P+'destaque.rotulo')+'</span><em>'+E(sl.destaque.nota,P+'destaque.nota')+'</em></div><b>'+plCapaValor(sl, D, P, E, DH)+'</b></div>' : '') +
-      '<div class="pl-rod">'+E(sl.rodape,P+'rodape')+(D.data!=null ? ' · Atualizado em '+E(D.data,'data') : '')+'</div>'+plVersao(D)+'</div>';
+      GMB(true)+'<div class="pl-rod">'+E(sl.rodape,P+'rodape')+(D.data!=null ? ' · Atualizado em '+E(D.data,'data') : '')+'</div>'+plVersao(D)+'</div>';
   }
   if(sl.tipo==='pontos'){
     // no modo Editar, cada tópico tem ✕ para excluir e a lista tem "+ Adicionar" (ex.: página de ações)
@@ -7583,14 +7594,8 @@ function plSlide(sl, i, n, D){
       (sl.fonte!=null ? '<div class="pl-rod">'+E(sl.fonte,P+'fonte')+'</div>' : '');
   }
   if(sl.tipo==='cards'){
-    c = '<div class="pl-cards'+(sl.gm ? ' ind' : '')+'">'+sl.itens.map(function(x, k){ var q = P+'itens.'+k+'.'; return '<div class="pl-card"><span class="n">'+E(x.n,q+'n')+'</span><b>'+E(x.t,q+'t')+'</b><p>'+E(x.d,q+'d')+'</p>'+(x.acao!=null ? '<div class="ac">'+E(x.acao,q+'acao')+'</div>' : '')+'</div>'; }).join('')+'</div>';
-    // bloco do % da GM: o parâmetro único das metas (fica na página de metas por loja; editável aqui no modo Editar)
-    if(sl.gm){ var kM = -1; D.slides.forEach(function(x, j){ if(x.tipo==='metasmes' && kM<0) kM = j; });
-      var sM = D.slides[kM], g = sM && sM.gm!=null ? +sM.gm : null, MMg = plMmDoc(D);
-      if(g!=null && MMg){ var sg = function(a){ return a.reduce(function(x,y){ return x+y; }, 0); }, Lg = MMg.lojas.concat([MMg.ecom]), mt = sg(Lg.map(function(l){ return sg(l.m); })), b6 = sg(Lg.map(function(l){ return sg(l.r26); }));
-        var fi = +sM.inf||0, n1 = function(v){ return v.toLocaleString('pt-BR', {maximumFractionDigits:2}); };
-        c += '<div class="pl-gm"><div class="pl-gm-v">'+N(g, 'slides.'+kM+'.gm', plPct(g, g%1 ? 1 : 0))+'<small>% GM</small></div><div><b>'+E(sl.gm.t,P+'gm.t')+'</b><p>'+E(sl.gm.d,P+'gm.d')+'</p>' +
-          '<p class="c">Meta = inflação '+N(fi, 'slides.'+kM+'.inf', n1(fi)+'%')+' + GM '+n1(g)+'% = <b style="display:inline">'+plPct(fi+g, (fi+g)%1 ? 1 : 0)+'</b> em cada loja. '+DH('Meta 2027: <b style="display:inline">R$ '+(mt/1e6).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1})+' mi</b> ('+plPct((mt/b6-1)*100)+' sobre o vendido em 2026)', 'Cada loja e o E-commerce crescem a inflação mais o % da GM sobre a própria base: a inflação só mantém a quantidade de peças vendida, e o % da GM é o crescimento de verdade. Lojas com mínimo por mês ou base ajustada ficam acima do %. Detalhe na página de metas por loja.')+'</p></div></div>'; } }
+    c = '<div class="pl-cards'+(sl.gm || sl.ind ? ' ind' : '')+'">'+sl.itens.map(function(x, k){ var q = P+'itens.'+k+'.'; return '<div class="pl-card"><span class="n">'+E(x.n,q+'n')+'</span><b>'+E(x.t,q+'t')+'</b><p>'+E(x.d,q+'d')+'</p>'+(x.acao!=null ? '<div class="ac">'+E(x.acao,q+'acao')+'</div>' : '')+'</div>'; }).join('')+'</div>';
+    c += GMB(false);
     if(sl.fonte!=null) c += '<div class="pl-rod">'+E(sl.fonte,P+'fonte')+'</div>';
   }
   if(sl.tipo==='tabela'){
@@ -7710,7 +7715,7 @@ function plSlide(sl, i, n, D){
       // Cresc.: sempre o crescimento real sobre 2026; o parâmetro da loja (l.p) só aparece, editável, no modo Editar
       var gR = (a/b-1)*100, cr = plPct(gR)+plCrV(a-b, fM), mot = l.motivo || (l.base ? 'Base ajustada' : '') || (l.piso ? 'Mínimo de R$ '+fK(l.piso)+' mil/mês' : '') || (l.naj ? 'Meta ajustada em '+l.naj+(l.naj>1 ? ' meses' : ' mês') : '');
       if(o.pPath && PL.edit){ var pz = o.pPath.replace(/\.p$/, '.piso');
-        cr = '<div class="mm-edpar"><div><span class="mm-plab">cresc.</span>'+(sl.gm!=null ? '<span class="pl-auto" title="Inflação + % da GM, editados na página O que esperar para 2027">'+plPct(gR)+'</span>' : N(l.p!=null ? l.p : +gR.toFixed(1), o.pPath, plPct(l.p!=null ? l.p : gR)))+'</div>' +
+        cr = '<div class="mm-edpar"><div><span class="mm-plab">cresc.</span>'+(sl.gm!=null ? '<span class="pl-auto" title="Inflação + % da GM, editados na capa de Metas">'+plPct(gR)+'</span>' : N(l.p!=null ? l.p : +gR.toFixed(1), o.pPath, plPct(l.p!=null ? l.p : gR)))+'</div>' +
           '<div><span class="mm-plab" data-dica="Meta mínima de cada mês. Digite em milhões (5 ou 0,4), em milhares (400 ou 400 mil) ou em reais (400.000): o valor é reconhecido pelo tamanho. Só sobe os meses que ficariam abaixo desse valor; os meses acima continuam como estão. 0 = sem mínimo.">mín. R$ mi</span>'+N(l.piso ? +(l.piso/1e6).toFixed(2) : 0, pz, l.piso ? (l.piso/1e6).toLocaleString('pt-BR', {maximumFractionDigits:2}) : '0').replace('data-num="1"', 'data-num="1" data-mult="1000000"')+'</div></div>'; cr = '<div class="pl-dica" data-dica="Crescimento real sobre o vendido em 2026: '+plPct(gR)+'.">'+cr+'</div>'; }
       else if(o.pPath && mot) cr += '<span class="mm-du mm-base" data-dica="'+plEsc((l.baseNota ? l.baseNota+': R$ '+fM(l.base)+' mi. ' : '')+'Parâmetro da loja: '+plPct(l.p!=null ? l.p : gR)+(l.base ? ' sobre a base ajustada' : '')+'.'+(l.piso ? ' Nenhum mês abaixo de R$ '+fR(l.piso)+', o que soma à meta do ano.' : '')+(l.naj ? ' '+l.naj+(l.naj>1 ? ' meses com meta definida' : ' mês com meta definida')+' à mão (destacado em amarelo); a diferença entra na meta do ano.' : '')+' Sobre o vendido em 2026: '+plPct(gR)+'.')+'">'+plEsc(mot)+'</span>';
       var q = [0,1,2,3].map(function(t){ return soma(l.m.slice(t*3, t*3+3)); });
