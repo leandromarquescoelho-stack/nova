@@ -3258,7 +3258,8 @@ body.cx-on{overflow:hidden;}
 .dt-leg{display:flex; gap:16px; font-size:11.5px; color:var(--text-2); margin-top:4px;}
 .dt-leg i{display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:5px; vertical-align:-1px;}
 .dt-leg i.dt-lc{background:rgba(148,163,184,.35);}
-.dt-tab td, .dt-tab th{text-align:right;} .dt-tab td:first-child, .dt-tab th:first-child{text-align:left;}
+.dt-tab td, .dt-tab th{text-align:center !important;}
+.dt-tab th.dt-th{cursor:pointer; user-select:none; white-space:nowrap;} .dt-tab th.dt-th:hover, .dt-tab th.dt-th.on{color:var(--text);}
 
 .cli-can-r{margin:.35em 0 .1em; font-size:12.5px; color:var(--text-2);} .cli-can-r b{font-size:14px; color:var(--text);} .cli-can-r span{font-size:11px; color:var(--text-muted); margin-left:.3em;}
 </style>
@@ -4653,14 +4654,14 @@ body.cx-on{overflow:hidden;}
       <section class="view-panel" data-view-panel="diasuteis" style="display:none;">
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-head">
-          <div><h2>Dias de trabalho</h2><div class="psub">Dias corridos e dias úteis (seg a sex, sem feriados nacionais, estaduais e da cidade de São Paulo) de cada mês, com a venda média por dia útil &middot; usa os filtros aplicados &middot; passe o mouse nas colunas para ver os feriados</div></div>
+          <div><h2>Dias de trabalho</h2><div class="psub">Dias corridos e dias úteis (seg a sex, sem feriados nacionais, estaduais e da cidade de São Paulo) de cada mês, com a venda média por dia útil &middot; usa os filtros aplicados &middot; passe o mouse nas colunas para ver os feriados &middot; o ano vale para toda a página</div></div>
+          <select class="fsel" id="duAno" aria-label="Ano"></select>
         </div>
         <div id="duTrabBody"></div>
       </div>
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-head">
           <div><h2>Dias úteis por mês</h2><div class="psub">Segunda a sexta, sem feriados nacionais, do estado de SP e do município de cada loja &middot; e-commerce conta todos os dias</div></div>
-          <select class="fsel" id="duAno" aria-label="Ano"></select>
         </div>
         <div id="duMesBody"></div>
       </div>
@@ -9094,6 +9095,8 @@ function eventoMarca(x, yTop, yBase, evs){
 }
 // "Dias de trabalho": cartões do ano (corridos e úteis contra o ano anterior), colunas por mês (corridos, com os úteis dentro)
 // e tabela por mês ordenada pela venda média por dia útil; dias úteis da cidade de São Paulo (nacionais, SP, Carnaval e municipais de SP)
+// ordem da tabela de Dias de trabalho (clique no cabeçalho): padrão = maior média por dia útil
+var DT_ORD = {k:'med', dir:'desc'};
 function renderDuTrabalho(y){
   var box = document.getElementById('duTrabBody'); if(!box) return;
   var ult = DAYS[N_DAYS-1], fer = feriadosAno(y).lista, fat = (salesDaily()||{}).fat || [];
@@ -9129,20 +9132,26 @@ function renderDuTrabalho(y){
   svg += '</svg><div class="dt-leg"><span><i class="dt-lc"></i>Dias corridos</span><span><i style="background:'+corU(uMax)+'"></i>Dias úteis (verde = mais, vermelho = menos)</span></div>';
   // tabela ordenada pela venda média por dia útil
   function mi3(v){ return Math.abs(v)>=1e6 ? 'R$ '+(v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:3, maximumFractionDigits:3})+' mi' : 'R$ '+(v/1e3).toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1})+' mil'; }
-  var T = M.filter(function(o){ return o.tem; }).sort(function(a, b){ return b.med-a.med; });
+  var O = DT_ORD, kf = {mes:function(o){ return o.mi; }, cor:function(o){ return o.cor; }, ut:function(o){ return o.ut; }, med:function(o){ return o.med; }, fat:function(o){ return o.f; }}[O.k];
+  var T = M.filter(function(o){ return o.tem; }).sort(function(a, b){ var d = kf(a)-kf(b); return (O.dir==='asc' ? d : -d) || a.mi-b.mi; });
+  function th(k, t){ var on = O.k===k; return '<th class="dt-th'+(on?' on':'')+'" data-dt-ord="'+k+'" tabindex="0" role="button" aria-sort="'+(on ? (O.dir==='asc'?'ascending':'descending') : 'none')+'" title="Clique para classificar">'+t+(on ? (O.dir==='asc' ? ' ▲' : ' ▼') : '')+'</th>'; }
   function esc(v, lo, hi, inv){ var t = hi>lo ? (v-lo)/(hi-lo) : 1; if(inv) t = 1-t; return 'background:hsla('+Math.round(4+124*t)+',60%,45%,.28)'; }
   var tab = '';
   if(T.length){
     var mds = T.map(function(o){ return o.med; }), fs = T.map(function(o){ return o.f; }), cs = T.map(function(o){ return o.cor; });
     var sf = 0, su = 0, sc2 = 0; T.forEach(function(o){ sf += o.f; su += o.atual ? contarDias(new Date(y,o.mi,1), ult, 'São Paulo').uteis : o.ut; sc2 += o.cor; });
     var lo = function(a){ return Math.min.apply(null, a); }, hi = function(a){ return Math.max.apply(null, a); };
-    tab = '<div class="table-scroll"><table class="data-table du-tab dt-tab"><thead><tr><th>Mês</th><th>Dias corridos</th><th>Dias úteis</th><th>Média por dia útil</th><th>Faturamento</th></tr></thead><tbody>' +
+    tab = '<div class="table-scroll"><table class="data-table du-tab dt-tab"><thead><tr>'+th('mes','Mês')+th('cor','Dias corridos')+th('ut','Dias úteis')+th('med','Média por dia útil')+th('fat','Faturamento')+'</tr></thead><tbody>' +
       T.map(function(o){ return '<tr><td>'+MES_NOME[o.mi]+(o.atual?'*':'')+'</td><td class="mono" style="'+esc(o.cor, lo(cs), hi(cs))+'">'+o.cor+'</td><td class="mono" style="'+esc(o.ut, uMin, uMax)+'">'+o.ut+'</td>' +
         '<td class="mono" style="'+esc(o.med, lo(mds), hi(mds))+'"><b>'+mi3(o.med)+'</b></td><td class="mono" style="'+esc(o.f, lo(fs), hi(fs))+'">'+mi3(o.f)+'</td></tr>'; }).join('') +
       '</tbody><tfoot><tr><td><b>Total</b></td><td class="mono"><b>'+sc2+'</b></td><td class="mono"><b>'+T.reduce(function(a,o){ return a+o.ut; }, 0)+'</b></td><td class="mono"><b>'+(su>0 ? mi3(sf/su) : '—')+'</b></td><td class="mono"><b>'+mi3(sf)+'</b></td></tr></tfoot></table></div>' +
       (T.some(function(o){ return o.atual; }) ? '<p class="note-muted" style="margin:6px 0 0; font-size:11.5px">* mês em andamento: a média usa os dias úteis até '+String(ult.getDate()).padStart(2,'0')+'/'+String(ult.getMonth()+1).padStart(2,'0')+'.</p>' : '');
   } else tab = '<p class="note-muted">Sem vendas na base para '+y+'.</p>';
   box.innerHTML = kp + '<div class="dt-grid"><div>'+svg+'</div><div>'+tab+'</div></div>';
+  Array.prototype.forEach.call(box.querySelectorAll('[data-dt-ord]'), function(h){
+    function ir(){ var k = h.getAttribute('data-dt-ord'); DT_ORD = DT_ORD.k===k ? {k:k, dir:DT_ORD.dir==='asc' ? 'desc' : 'asc'} : {k:k, dir:k==='mes' ? 'asc' : 'desc'}; renderDuTrabalho(y); }
+    h.addEventListener('click', ir); h.addEventListener('keydown', function(e){ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); ir(); } });
+  });
 }
 function renderDiasUteis(){
   var box = document.getElementById('duMesBody'); if(!box) return;
