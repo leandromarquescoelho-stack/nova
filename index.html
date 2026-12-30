@@ -3070,6 +3070,9 @@ table.data-table.pf-tab .pf-acoes .tbtn{ display:inline-flex; height:22px; paddi
 .heat td{ text-align:center; padding:7px 4px; border-radius:5px; font-family:'JetBrains Mono',monospace; color:var(--text); white-space:nowrap; }
 .heat td.rl{ text-align:left; font-family:inherit; font-weight:700; color:var(--text-2); background:none; }
 .heat td.tot{ background:none; color:var(--text-2); }
+.heat tr.heat-tot td{ background:rgba(148,163,184,.10); border-top:2px solid var(--border-strong); font-weight:800; color:var(--text); }
+.heat tr.heat-tot td.rl{ color:var(--text); }
+.heat tr.heat-tot td.tot{ background:rgba(148,163,184,.10); font-weight:800; }
 /* ---- qualidade do cadastro ---- */
 .dq-row{ display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--border); font-size:12px; }
 .dq-row:last-child{ border-bottom:none; }
@@ -15832,24 +15835,35 @@ function renderHeatLoja(){
   if(!lojas.length){ box.innerHTML = '<p style="color:var(--text-muted); font-size:12px;">Sem dados para os filtros atuais.</p>'; return; }
   var head = '<tr><th class="rl">Loja</th>' + REAL.monthLabels.map(function(l,i){ return '<th>'+l+(parcial && i===nM-1?'*':'')+'</th>'; }).join('') +
     '<th>Total</th><th title="crescimento: escolha os meses na caixa ao lado da métrica">'+(cp ? cp.rot : '')+'</th></tr>';
+  // linha de total: soma das lojas por mês (o mês em andamento soma as projeções de cada loja)
+  var TT = new Array(nM).fill(0), TP = null, TA = 0, TB = 0;
   var body = lojas.map(function(o){
+    o.v.forEach(function(v,i){ TT[i] += v; });
     var cmp = o.v.slice(0, parcial ? nM-1 : nM), mx = Math.max.apply(null, cmp.concat([1]));
     var pos = cmp.filter(function(v){ return v>0; }), mn = pos.length ? Math.min.apply(null, pos) : 0;
     var pj = parcial && projAtiva() ? projMes(function(r){ return r.loja===o.k; }) : null;
     var tds = o.v.map(function(v,i){
       var a = v>0 ? 0.08 + 0.55*Math.min(1, heatCor==='vv' ? (mx>mn ? Math.max(0, (v-mn)/(mx-mn)) : 1) : v/mx) : 0.03;
       var pv = pj && i===nM-1 && pj.real>0 ? v*pj.proj/pj.real : null;
+      if(pj && i===nM-1) TP = (TP||0) + (pv!=null ? pv : v);
       return '<td style="background:'+heatBg(a, parcial && i===nM-1)+'" title="'+o.k+' · '+REAL.monthLabels[i]+': '+cheio(v)+(pv?' · projeção de fechamento '+cheio(pv):'')+'">'+(v>0?curto(v):'—') +
         (pv ? '<div class="proj-mini">proj. '+curto(pv)+'</div>' : '')+'</td>';
     }).join('');
     var va = cp ? o.v[cp.a] : 0, vb = cp ? o.v[cp.b] : 0;
     if(cp && cp.proj && pj && pj.real>0) va = o.v[cp.a]*pj.proj/pj.real;
     var dlt = cp && vb>0 ? (va-vb)/vb*100 : null;
+    TA += va; TB += vb;
     var fis = LOJA_INFO[o.k] ? LOJA_INFO[o.k].fisica : true;
     return '<tr'+fkAttr('regiao', o.k)+'><td class="rl">'+(fis?'':'🛒 ')+o.k+'</td>'+tds+'<td class="tot">'+curto(o.t)+'</td>' +
       '<td class="tot" style="color:'+(dlt===null?'var(--text-muted)':(dlt>=0?'var(--good)':'var(--critical)'))+'">'+(dlt===null?'—':fmtPct(dlt))+'</td></tr>';
   }).join('');
-  box.innerHTML = '<table class="heat"><thead>'+head+'</thead><tbody>'+body+'</tbody></table>';
+  var TG = TT.reduce(function(a,b){ return a+b; }, 0), dT = cp && TB>0 ? (TA-TB)/TB*100 : null;
+  var foot = '<tr class="heat-tot"><td class="rl">Total</td>' + TT.map(function(v,i){
+      var pv = TP!=null && i===nM-1 ? TP : null;
+      return '<td title="Total · '+REAL.monthLabels[i]+': '+cheio(v)+(pv?' · projeção de fechamento '+cheio(pv):'')+'">'+(v>0?curto(v):'—')+(pv ? '<div class="proj-mini">proj. '+curto(pv)+'</div>' : '')+'</td>';
+    }).join('') + '<td class="tot" title="Total geral: '+cheio(TG)+'">'+curto(TG)+'</td>' +
+    '<td class="tot" style="color:'+(dT===null?'var(--text-muted)':(dT>=0?'var(--good)':'var(--critical)'))+'">'+(dT===null?'—':fmtPct(dT))+'</td></tr>';
+  box.innerHTML = '<table class="heat"><thead>'+head+'</thead><tbody>'+body+'</tbody><tfoot>'+foot+'</tfoot></table>';
   document.getElementById('heatNota').textContent = HEAT_MET[heatMet].nota + ' ' + (parcial ? '* mês em andamento, fora da escala de cor'+(projAtiva()?'; "proj." é a projeção de fechamento por dias úteis':'')+'. ' : '') +
     'Usa os filtros aplicados; o período selecionado não se aplica.';
 }
