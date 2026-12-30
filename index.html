@@ -3262,6 +3262,18 @@ body.cx-on{overflow:hidden;}
 .dt-tab{width:100%;} .dt-tab td, .dt-tab th{text-align:center !important; padding-left:16px !important; padding-right:16px !important;}
 .dt-tab th.dt-th{cursor:pointer; user-select:none; white-space:nowrap;} .dt-tab th.dt-th:hover, .dt-tab th.dt-th.on{color:var(--text);}
 
+.pl-capa.cheia{gap:1.6cqh; padding-top:9cqh;}
+.pl-capa.cheia .pl-big{font-size:max(26px,8cqh);}
+.pl-capa.cheia .pl-gm, .pl-capa.cheia .pl-merc{margin-top:0; padding-top:1.2cqh; padding-bottom:1.2cqh;}
+.pl-capa.cheia .pl-gm-v{font-size:max(28px,8cqh);}
+.pl-capa.cheia .pl-gm p, .pl-capa.cheia .pl-merc p{font-size:max(12.5px,2.6cqh);}
+/* capa de Metas: referência do mercado (ex.: projeção do Sindipeças para a reposição), editável no modo Editar */
+.pl-merc{display:grid; grid-template-columns:auto 1fr; gap:2cqw; align-items:center; padding:1.4cqh 2cqw; border-radius:14px; background:var(--surface); border:1px solid var(--border-strong);}
+.pl-merc-v{font-family:'Sora',sans-serif; font-weight:800; font-size:max(26px,7cqh); line-height:1; color:#60a5fa; text-align:center; min-width:14cqw;}
+.pl-merc-v small{display:block; font-family:inherit; font-size:max(10.5px,1.9cqh); color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; margin-top:.7cqh;}
+.pl-merc b{display:block; font-size:max(15px,3.4cqh); margin-bottom:.4cqh;}
+.pl-merc p{margin:0; font-size:max(13px,2.7cqh); color:var(--text-2); line-height:1.4;}
+
 .cli-can-r{margin:.35em 0 .1em; font-size:12.5px; color:var(--text-2);} .cli-can-r b{font-size:14px; color:var(--text);} .cli-can-r span{font-size:11px; color:var(--text-muted); margin-left:.3em;}
 </style>
 <div class="login-screen" id="loginScreen">
@@ -7628,9 +7640,9 @@ function plSlide(sl, i, n, D){
     return c; }
 
   if(sl.tipo==='capa'){
-    return '<div class="pl-slide pl-capa">'+topo+'<h2 class="pl-big">'+E(sl.titulo,P+'titulo')+'</h2><div class="pl-sub">'+E(sl.sub,P+'sub')+'</div>' +
+    return '<div class="pl-slide pl-capa'+(sl.gm && sl.merc ? ' cheia' : '')+'">'+topo+'<h2 class="pl-big">'+E(sl.titulo,P+'titulo')+'</h2><div class="pl-sub">'+E(sl.sub,P+'sub')+'</div>' +
       (sl.destaque ? '<div class="pl-meta"><div><span>'+E(sl.destaque.rotulo,P+'destaque.rotulo')+'</span><em>'+E(sl.destaque.nota,P+'destaque.nota')+'</em></div><b>'+plCapaValor(sl, D, P, E, DH)+'</b></div>' : '') +
-      GMB(true)+'<div class="pl-rod">'+E(sl.rodape,P+'rodape')+(D.data!=null ? ' · Atualizado em '+E(D.data,'data') : '')+'</div>'+plVersao(D)+'</div>';
+      GMB(true)+(sl.merc ? '<div class="pl-merc"><div class="pl-merc-v">'+E(sl.merc.n,P+'merc.n')+'<small>'+E(sl.merc.r,P+'merc.r')+'</small></div><div><b>'+E(sl.merc.t,P+'merc.t')+'</b><p>'+E(sl.merc.d,P+'merc.d')+'</p></div></div>' : '')+'<div class="pl-rod">'+E(sl.rodape,P+'rodape')+(D.data!=null ? ' · Atualizado em '+E(D.data,'data') : '')+'</div>'+plVersao(D)+'</div>';
   }
   if(sl.tipo==='pontos'){
     // no modo Editar, cada tópico tem ✕ para excluir e a lista tem "+ Adicionar" (ex.: página de ações)
